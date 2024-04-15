@@ -1,7 +1,7 @@
 import pandas as pd
 
-from ... import bday
-from . import core
+from .. import bday
+from . import common
 
 
 def _convert_prices_to_rates(prices: pd.Series, bd: pd.Series) -> pd.Series:
@@ -86,10 +86,10 @@ def _process_raw_df(df: pd.DataFrame, trade_date: pd.Timestamp) -> pd.DataFrame:
     # Contract code format was changed in 22/05/2006
     if trade_date < pd.Timestamp("2006-05-22"):
         df["ExpirationDate"] = df["ExpirationCode"].apply(
-            core.get_old_expiration_date, args=(trade_date,)
+            common.get_old_expiration_date, args=(trade_date,)
         )
     else:
-        df["ExpirationDate"] = df["ExpirationCode"].apply(core.get_expiration_date)
+        df["ExpirationDate"] = df["ExpirationCode"].apply(common.get_expiration_date)
 
     df["BDToExpiration"] = bday.count_bdays(trade_date, df["ExpirationDate"])
     # Convert to nullable integer, since other columns use this data type
@@ -152,13 +152,13 @@ def _process_raw_df(df: pd.DataFrame, trade_date: pd.Timestamp) -> pd.DataFrame:
 
 def fetch_di(trade_date: pd.Timestamp, return_raw: bool = False) -> pd.DataFrame:
     """
-    Gets the DI futures data for a given date from B3.
+    Fetchs the DI futures data for a given date from B3.
 
     This function fetches and processes the DI futures data from B3 for a specific
     trade date. It's the primary external interface for accessing DI data.
 
     Args:
-        trade_date: a datetime-like object representing the trade date.
+        trade_date (pd.Timestamp): The trade date to fetch the DI futures data.
         raw (bool): If True, returns the raw data as a Pandas pd.DataFrame.
             Defaults to False.
 
@@ -166,14 +166,14 @@ def fetch_di(trade_date: pd.Timestamp, return_raw: bool = False) -> pd.DataFrame
         pd.DataFrame: A Pandas pd.DataFrame containing processed DI futures data.
 
     Examples:
-        >>> get_di("2023-12-28")
+        >>> from pyield.futures import di
+        >>> di.fetch_di(pd.Timestamp("2021-01-04"))
 
     Notes:
         - BDToExpiration: number of business days to ExpirationDate.
         - OpenContracts: number of open contracts at the start of the trading day.
-        - closed_contracts: number of closed contracts at the end of the trading day.
     """
-    df_raw = core._fetch_raw_df(trade_date)
+    df_raw = common._fetch_raw_df(asset_code="DI1", trade_date=trade_date)
     if return_raw:
         return df_raw
     return _process_raw_df(df_raw, trade_date)
