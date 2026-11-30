@@ -8,7 +8,7 @@ Consulta dos leilões de operações compromissadas (repos) realizados pelo BCB.
 
 Fonte oficial (API OData): https://olinda.bcb.gov.br/olinda/servico/leiloes\_selic/versao/v1/aplicacao\#!/recursos/leiloes\_compromissadas
 
-Exemplo de chamada bruta (CSV): https://olinda.bcb.gov.br/olinda/servico/leiloes\_selic/versao/v1/odata/leiloes\_compromissadas(dataLancamentoInicio=@dataLancamentoInicio,dataLancamentoFim=@dataLancamentoFim,horaInicio=@horaInicio,dataLiquidacao=@dataLiquidacao,dataRetorno=@dataRetorno,publicoPermitidoLeilao=@publicoPermitidoLeilao,nomeTipoOferta=@nomeTipoOferta)?@dataLancamentoInicio='2025-08-21'&amp;@dataLancamentoFim='2025-08-21'&amp;$format=text/csv
+Exemplo de chamada bruta (CSV): https://olinda.bcb.gov.br/olinda/servico/leiloes\_selic/versao/v1/odata/leiloes\_compromissadas(dataLancamentoInicio=@dataLancamentoInicio,dataLancamentoFim=@dataLancamentoFim,horaInicio=@horaInicio,dataLiquidacao=@dataLiquidacao,dataRetorno=@dataRetorno,publicoPermitidoLeilao=@publicoPermitidoLeilao,nomeTipoOferta=@nomeTipoOferta)?@dataLancamentoInicio='2025-08-21'&@dataLancamentoFim='2025-08-21'&$format=text/csv
 
 Exemplo (CSV original): id , dataMovimento, horaInicio, publicoPermitidoLeilao, numeroComunicado, nomeTipoOferta , ofertante , prazoDiasCorridos, dataLiquidacao, dataRetorno, volumeAceito, taxaCorte, percentualCorte ac1b013d13d6fb1d9d9e251b800010ee, 2025-08-21 , 09:00 , SomenteDealer , null , Tomador , Banco Central, 1, 2025-08-21 , 2025-08-22 , 647707406, "14,9" , 0 ac1b013d13d6fb1d9d9e251b8000121e, 2025-08-21 , 12:00 , TodoMercado , 43716 , Compromissada 1047, Banco Central, 91, 2025-08-22 , 2025-11-21 , 5000000, "99,78" , "64,13"
 

@@ -98,7 +98,7 @@ A aderência histórica é evidência de compatibilidade com a fórmula, não ac
 
 ## Verificação do VNA-base da NTN-C
 
-O teste em `tests/vna/test_calcular_base_ntnc.py` exercita a função pública `yd.vna.calcular_base` com os números-índice do IGP-M da FGV disponibilizados pelo Ipeadata. Usa o JSON já preservado em `tests/igpm/data/igpm_ipeadata_202609.json` e o Parquet oficial de NTN-C, sem alterar os valores de referência. Complementa o teste de reconstrução que já existia em `tests/igpm/test_indices.py`.
+O teste em `tests/vna/test_calcular_base_ntnc.py` exercita a função pública `yd.vna.calcular_base` com os números-índice do IGP-M da FGV reconstruídos com a série 28655 do SGS/BCB. Usa o JSON preservado em `tests/igpm/data/igpm_sgs_28655_202609.json` e o Parquet oficial de NTN-C, sem alterar os valores de referência. Complementa o teste de reconstrução que já existia em `tests/igpm/test_indices.py`.
 
 | Série por anos de vencimento | Referências verificadas | Origem do cálculo | Resultado |
 | --- | ---: | --- | --- |

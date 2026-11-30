@@ -1,4 +1,4 @@
-[![PyPI version](<https://img.shields.io/pypi/v/pyield.svg>)](<https://pypi.python.org/pypi/pyield>) [![Made with Python](<https://img.shields.io/badge/Python-%3E=3.12-blue?logo=python&amp;logoColor=white>)](<https://python.org>) [![Powered by Polars](<https://img.shields.io/badge/Powered by-Polars-blue>)](<https://pola.rs/>) [![License](<https://img.shields.io/badge/License-MIT-blue>)](<https://github.com/crdcj/PYield/blob/main/LICENSE>)
+[![PyPI version](<https://img.shields.io/pypi/v/pyield.svg>)](<https://pypi.python.org/pypi/pyield>) [![Made with Python](<https://img.shields.io/badge/Python-%3E=3.12-blue?logo=python&logoColor=white>)](<https://python.org>) [![Powered by Polars](<https://img.shields.io/badge/Powered by-Polars-blue>)](<https://pola.rs/>) [![License](<https://img.shields.io/badge/License-MIT-blue>)](<https://github.com/crdcj/PYield/blob/main/LICENSE>)
 
 # PYield: Toolkit de Renda Fixa Brasileira
 

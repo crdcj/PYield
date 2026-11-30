@@ -4,6 +4,7 @@ Cada versão tem uma página com as mudanças, o racional das decisões e as ori
 
 | Versão | Principais mudanças |
 | --- | --- |
+| [0.66.1](<https://crdcj.github.io/PYield/release-0.66.1/index.md>) | Números-índice do IGP-M pelo SGS/BCB (série 28655), disponíveis junto com a variação mensal; `origem_indice` da NTN-C em `yd.vna.contexto` passa a `SGS/BCB`; correção de `ComputeError` em `yd.futuro.intradia` com Polars 2.2.0. |
 | [0.66.0](<https://crdcj.github.io/PYield/release-0.66.0/index.md>) | `yd.interpolar` dedicada ao cálculo em lote, com datas e método obrigatórios e parâmetros nomeados; `Interpolador` aceita sequência de prazos; prazo negativo sem taxa e prazo de tipo não inteiro com erro no interpolador. |
 | [0.65.0](<https://crdcj.github.io/PYield/release-0.65.0/index.md>) | Projeção vigente de IPCA e IGP-M pela página de projeções da ANBIMA, com data de coleta e de validade, em `yd.ipca.taxa_projetada` e no novo `yd.igpm.taxa_projetada`; mês de referência das séries mensais como `competencia` (`Date`). |
 | [0.64.1](<https://crdcj.github.io/PYield/release-0.64.1/index.md>) | Timeout de leitura menor na primeira tentativa e dobrado na retentativa, com limites revistos por fonte; correção de `ComputeError` em `yd.cpm.contratos`. |

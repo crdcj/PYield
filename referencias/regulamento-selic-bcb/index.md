@@ -7,7 +7,7 @@ Esta é a referência normativa adotada pelo PYield para determinar a posição 
 - Órgão: Banco Central do Brasil (BCB).
 - Norma: Resolução BCB nº 55, de 16 de dezembro de 2020.
 - Objeto: Regulamento do Sistema Especial de Liquidação e de Custódia (Selic).
-- [Versão vigente no Banco Central](<https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=55&amp;tipo=Resolução+BCB>).
+- [Versão vigente no Banco Central](<https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=55&tipo=Resolução+BCB>).
 - Versão consultada em 14/08/2026, indicada pelo BCB como atualizada em 02/09/2024.
 
 ## Titularidade dos fluxos

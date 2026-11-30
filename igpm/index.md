@@ -1,14 +1,14 @@
 # IGP-M
 
-As escalas e a cobertura dos números-índice foram ajustadas na [0.63.0](<https://crdcj.github.io/PYield/release-0.63.0/index.md#cobertura-e-organizacao-do-igp-m>).
+As escalas e a cobertura dos números-índice foram ajustadas na [0.63.0](<https://crdcj.github.io/PYield/release-0.63.0/index.md#cobertura-e-organizacao-do-igp-m>). A fonte dos números-índice passou a ser o SGS/BCB na [0.66.1](<https://crdcj.github.io/PYield/release-0.66.1/index.md#numeros-indice-do-igp-m-pelo-sgsbcb>).
 
 As taxas mensais são retornadas como `Decimal` em `yd.igpm.taxa()` e como `Decimal(18, 4)` na coluna `taxa` de `yd.igpm.taxa_serie()`. A unidade é decimal: `Decimal("0.0027")` representa 0,27%. Os valores são convertidos diretamente do texto do SGS/BCB, sem passagem por `float`.
 
 Quando indisponível, a consulta escalar retorna `Decimal("NaN")`; use `.is_nan()` para verificar. A consulta de série retorna um DataFrame vazio com o mesmo esquema. A série de taxas representa a variação mensal.
 
-Os números-índice são obtidos com `yd.igpm.indice(data)` e `yd.igpm.indice_serie(inicio, fim)` ou `yd.igpm.indice_serie(ultimos=n)`. A fonte é a FGV/Conjuntura Econômica, disponibilizada pelo [Ipeadata](<https://www.ipeadata.gov.br/api/>) na série `IGP12_IGPM12`. O retorno escalar usa `Decimal` com três casas e a coluna `indice` usa `Decimal(18, 3)`. A cobertura começa em **agosto de 1994**, base 100 da série. A coluna `competencia` (`Date`) identifica o mês pelo seu primeiro dia, como nas demais séries mensais da biblioteca. O índice indisponível retorna `Decimal("NaN")` na consulta escalar.
+Os números-índice são obtidos com `yd.igpm.indice(data)` e `yd.igpm.indice_serie(inicio, fim)` ou `yd.igpm.indice_serie(ultimos=n)`. A fonte é a FGV, pela série 28655 do SGS/BCB, que publica a variação mensal compatível com o número-índice, com dez casas percentuais. A biblioteca encadeia essas variações a partir de agosto de 1994 = 100 e arredonda cada índice para três casas. O resultado reproduz os números-índice da FGV; a conferência cobriu agosto de 1994 a outubro de 2026, com a série `IGP12_IGPM12` do [Ipeadata](<https://www.ipeadata.gov.br/api/>). O retorno escalar usa `Decimal` com três casas e a coluna `indice` usa `Decimal(18, 3)`. A cobertura começa em **agosto de 1994**, base 100 da série. A coluna `competencia` (`Date`) identifica o mês pelo seu primeiro dia, como nas demais séries mensais da biblioteca. O índice indisponível retorna `Decimal("NaN")` na consulta escalar.
 
-O corte acompanha a base do índice: julho de 1994 ainda tem quatro casas decimais na fonte (`92.9684`); de agosto de 1994 em diante, três casas preservam os valores. A biblioteca cobre esse período para manter um esquema simples e coerente com seu uso em cálculos financeiros em reais. Competências anteriores ao corte são omitidas nas séries e retornam `Decimal("NaN")` na consulta escalar. Um intervalo que atravesse o corte retorna somente agosto de 1994 em diante; um intervalo inteiramente anterior retorna DataFrame vazio, com o mesmo esquema. A seleção por `ultimos` também respeita esse limite.
+O corte acompanha a base do índice: julho de 1994 ainda tem quatro casas decimais no Ipeadata (`92.9684`); de agosto de 1994 em diante, três casas preservam os valores. A biblioteca cobre esse período para manter um esquema simples e coerente com seu uso em cálculos financeiros em reais. Competências anteriores ao corte são omitidas nas séries e retornam `Decimal("NaN")` na consulta escalar. Um intervalo que atravesse o corte retorna somente agosto de 1994 em diante; um intervalo inteiramente anterior retorna DataFrame vazio, com o mesmo esquema. A seleção por `ultimos` também respeita esse limite.
 
 Para consultar os valores anteriores com sua precisão original, acesse a [série completa na API do Ipeadata](<https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO=> "IGP12_IGPM12")). Essa consulta é feita diretamente na fonte, fora da API de índices do PYield. A biblioteca omite esses índices, em vez de retorná-los com precisão reduzida. A cobertura das taxas mensais segue a série SGS 189. A projeção da ANBIMA, em `yd.igpm.taxa_projetada().valor_projetado`, também retorna `Decimal` com quatro casas.
 
@@ -80,7 +80,7 @@ Seleciona as divulgações previstas a partir de hoje, sem incluir prévias dece
 
 Obtém o número-índice do IGP-M para um mês específico.
 
-Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série `IGP12_IGPM12`, com base agosto de 1994 = 100.
+Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal compatível com o número-índice), com base agosto de 1994 = 100.
 
 Parameters:
 
@@ -113,7 +113,7 @@ Decimal('NaN')
 
 Obtém os números-índice mensais do IGP-M por intervalo ou últimos meses.
 
-Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série `IGP12_IGPM12`, com base agosto de 1994 = 100.
+Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal compatível com o número-índice), com base agosto de 1994 = 100.
 
 Parameters:
 
@@ -137,13 +137,13 @@ Returns:
 
 **Notes**
 
-Os números do JSON são lidos diretamente como Decimal, sem passagem por float. A cobertura começa em agosto de 1994, base 100 da série, com três casas decimais. Os valores anteriores, que exigem mais casas, ficam fora do escopo da biblioteca e podem ser consultados diretamente na série original do Ipeadata. Valores ausentes e competências anteriores ao corte são omitidos; intervalos inteiramente anteriores retornam vazios. O limite também se aplica à seleção por ultimos.
+O SGS publica a variação mensal com dez casas percentuais, não o número-índice. Cada índice é o anterior multiplicado por `1 + variação / 100` e arredondado para três casas, a partir de agosto de 1994 = 100. As variações são lidas do texto do JSON diretamente como Decimal, sem passagem por float. O encadeamento reproduz os números-índice da FGV; a conferência cobriu agosto de 1994 a outubro de 2026, com a série `IGP12_IGPM12` do Ipeadata. A cobertura começa em agosto de 1994, base 100 da série, com três casas decimais. Os valores anteriores, que exigem mais casas, ficam fora do escopo da biblioteca e podem ser consultados diretamente na série `IGP12_IGPM12` do Ipeadata. Competências anteriores ao corte são omitidas; intervalos inteiramente anteriores retornam vazios. O limite também se aplica à seleção por ultimos.
 
 Raises:
 
 | Type | Description |
 | --- | --- |
-| `ValueError` | Se não informar `inicio` nem `ultimos`, se `ultimos` for menor ou igual a zero ou se alguma data for inválida. |
+| `ValueError` | Se não informar `inicio` nem `ultimos`, se `ultimos` for menor ou igual a zero, se alguma data for inválida ou se a série do SGS vier com competência ausente ou fora de ordem. |
 
 Examples:
 

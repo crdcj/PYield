@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="pt" class="no-js">
   <head>
@@ -13,6 +15,7 @@
       
       
         <link rel="canonical" href="https://crdcj.github.io/PYield/igpm/">
+      
       
       
         <link rel="describedby" href="../llms.txt">
@@ -31,7 +34,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.2">
+      <meta name="generator" content="zensical-0.1.4">
     
     
       
@@ -42,7 +45,8 @@
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.ebb7f775.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
       
       
 
@@ -339,6 +343,33 @@
     
   
   Visão geral
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-0.66.1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0.66.1
 
     
   </span>
@@ -2108,7 +2139,9 @@
 
 <h1 id="igp-m">IGP-M</h1>
 <p>As escalas e a cobertura dos números-índice foram ajustadas na
-<a href="../release-0.63.0/#cobertura-e-organizacao-do-igp-m">0.63.0</a>.</p>
+<a href="../release-0.63.0/#cobertura-e-organizacao-do-igp-m">0.63.0</a>.
+A fonte dos números-índice passou a ser o SGS/BCB na
+<a href="../release-0.66.1/#numeros-indice-do-igp-m-pelo-sgsbcb">0.66.1</a>.</p>
 <p>As taxas mensais são retornadas como <code>Decimal</code> em <code>yd.igpm.taxa()</code> e como
 <code>Decimal(18, 4)</code> na coluna <code>taxa</code> de <code>yd.igpm.taxa_serie()</code>. A unidade é decimal:
 <code>Decimal("0.0027")</code> representa 0,27%. Os valores são convertidos diretamente
@@ -2118,15 +2151,19 @@ do texto do SGS/BCB, sem passagem por <code>float</code>.</p>
 com o mesmo esquema. A série de taxas representa a variação mensal.</p>
 <p>Os números-índice são obtidos com <code>yd.igpm.indice(data)</code> e
 <code>yd.igpm.indice_serie(inicio, fim)</code> ou <code>yd.igpm.indice_serie(ultimos=n)</code>.
-A fonte é a FGV/Conjuntura Econômica, disponibilizada pelo
-<a href="https://www.ipeadata.gov.br/api/">Ipeadata</a> na série <code>IGP12_IGPM12</code>.
+A fonte é a FGV, pela série 28655 do SGS/BCB, que publica a variação mensal
+compatível com o número-índice, com dez casas percentuais. A biblioteca encadeia
+essas variações a partir de agosto de 1994 = 100 e arredonda cada índice para
+três casas. O resultado reproduz os números-índice da FGV; a conferência cobriu
+agosto de 1994 a outubro de 2026, com a série <code>IGP12_IGPM12</code> do
+<a href="https://www.ipeadata.gov.br/api/">Ipeadata</a>.
 O retorno escalar usa <code>Decimal</code> com três casas e a coluna <code>indice</code> usa
 <code>Decimal(18, 3)</code>. A cobertura começa em <strong>agosto de 1994</strong>, base 100 da série.
 A coluna <code>competencia</code> (<code>Date</code>) identifica o mês pelo seu primeiro dia, como nas
 demais séries mensais da biblioteca. O índice indisponível retorna
 <code>Decimal("NaN")</code> na consulta escalar.</p>
 <p>O corte acompanha a base do índice: julho de 1994 ainda tem quatro casas
-decimais na fonte (<code>92.9684</code>); de agosto de 1994 em diante, três casas preservam
+decimais no Ipeadata (<code>92.9684</code>); de agosto de 1994 em diante, três casas preservam
 os valores. A biblioteca cobre esse período para manter um esquema simples e
 coerente com seu uso em cálculos financeiros em reais. Competências anteriores
 ao corte são omitidas nas séries e retornam <code>Decimal("NaN")</code> na consulta
@@ -2418,8 +2455,8 @@ e não comprova que os índices já tenham sido publicados:</p>
     <div class="doc doc-contents ">
 
         <p>Obtém o número-índice do IGP-M para um mês específico.</p>
-<p>Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série
-<code>IGP12_IGPM12</code>, com base agosto de 1994 = 100.</p>
+<p>Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal
+compatível com o número-índice), com base agosto de 1994 = 100.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2513,22 +2550,7 @@ escopo desta consulta.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyield/igpm/_indices.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-124">124</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-125">125</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-126">126</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-127">127</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-128">128</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-129">129</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-130">130</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-131">131</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-132">132</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-133">133</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-134">134</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-135">135</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-136">136</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-137">137</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-138">138</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-139">139</a></span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-139">139</a></span>
 <span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-140">140</a></span>
 <span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-141">141</a></span>
 <span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-142">142</a></span>
@@ -2543,37 +2565,52 @@ escopo desta consulta.</p>
 <span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-151">151</a></span>
 <span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-152">152</a></span>
 <span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-153">153</a></span>
-<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-154">154</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyield.igpm.indice--source--__span-0-124"><a id="pyield.igpm.indice--source--__codelineno-0-124" name="pyield.igpm.indice--source--__codelineno-0-124"></a><span class="k">def</span><span class="w"> </span><span class="nf">indice</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">DateLike</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Decimal</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice--source--__span-0-125"><a id="pyield.igpm.indice--source--__codelineno-0-125" name="pyield.igpm.indice--source--__codelineno-0-125"></a><span class="w">    </span><span class="sd">"""Obtém o número-índice do IGP-M para um mês específico.</span>
-</span><span id="pyield.igpm.indice--source--__span-0-126"><a id="pyield.igpm.indice--source--__codelineno-0-126" name="pyield.igpm.indice--source--__codelineno-0-126"></a>
-</span><span id="pyield.igpm.indice--source--__span-0-127"><a id="pyield.igpm.indice--source--__codelineno-0-127" name="pyield.igpm.indice--source--__codelineno-0-127"></a><span class="sd">    Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série</span>
-</span><span id="pyield.igpm.indice--source--__span-0-128"><a id="pyield.igpm.indice--source--__codelineno-0-128" name="pyield.igpm.indice--source--__codelineno-0-128"></a><span class="sd">    ``IGP12_IGPM12``, com base agosto de 1994 = 100.</span>
-</span><span id="pyield.igpm.indice--source--__span-0-129"><a id="pyield.igpm.indice--source--__codelineno-0-129" name="pyield.igpm.indice--source--__codelineno-0-129"></a>
-</span><span id="pyield.igpm.indice--source--__span-0-130"><a id="pyield.igpm.indice--source--__codelineno-0-130" name="pyield.igpm.indice--source--__codelineno-0-130"></a><span class="sd">    Args:</span>
-</span><span id="pyield.igpm.indice--source--__span-0-131"><a id="pyield.igpm.indice--source--__codelineno-0-131" name="pyield.igpm.indice--source--__codelineno-0-131"></a><span class="sd">        data: Qualquer data dentro do mês desejado, nos formatos da biblioteca.</span>
-</span><span id="pyield.igpm.indice--source--__span-0-132"><a id="pyield.igpm.indice--source--__codelineno-0-132" name="pyield.igpm.indice--source--__codelineno-0-132"></a>
-</span><span id="pyield.igpm.indice--source--__span-0-133"><a id="pyield.igpm.indice--source--__codelineno-0-133" name="pyield.igpm.indice--source--__codelineno-0-133"></a><span class="sd">    Returns:</span>
-</span><span id="pyield.igpm.indice--source--__span-0-134"><a id="pyield.igpm.indice--source--__codelineno-0-134" name="pyield.igpm.indice--source--__codelineno-0-134"></a><span class="sd">        Decimal: Número-índice com três casas decimais ou ``Decimal('NaN')``</span>
-</span><span id="pyield.igpm.indice--source--__span-0-135"><a id="pyield.igpm.indice--source--__codelineno-0-135" name="pyield.igpm.indice--source--__codelineno-0-135"></a><span class="sd">        se a data for nula, vazia, anterior a agosto de 1994 ou o índice não</span>
-</span><span id="pyield.igpm.indice--source--__span-0-136"><a id="pyield.igpm.indice--source--__codelineno-0-136" name="pyield.igpm.indice--source--__codelineno-0-136"></a><span class="sd">        estiver disponível.</span>
-</span><span id="pyield.igpm.indice--source--__span-0-137"><a id="pyield.igpm.indice--source--__codelineno-0-137" name="pyield.igpm.indice--source--__codelineno-0-137"></a>
-</span><span id="pyield.igpm.indice--source--__span-0-138"><a id="pyield.igpm.indice--source--__codelineno-0-138" name="pyield.igpm.indice--source--__codelineno-0-138"></a><span class="sd">    Notes:</span>
-</span><span id="pyield.igpm.indice--source--__span-0-139"><a id="pyield.igpm.indice--source--__codelineno-0-139" name="pyield.igpm.indice--source--__codelineno-0-139"></a><span class="sd">        A cobertura começa em agosto de 1994, base 100 da série. Os dados</span>
-</span><span id="pyield.igpm.indice--source--__span-0-140"><a id="pyield.igpm.indice--source--__codelineno-0-140" name="pyield.igpm.indice--source--__codelineno-0-140"></a><span class="sd">        anteriores permanecem disponíveis diretamente no Ipeadata, fora do</span>
-</span><span id="pyield.igpm.indice--source--__span-0-141"><a id="pyield.igpm.indice--source--__codelineno-0-141" name="pyield.igpm.indice--source--__codelineno-0-141"></a><span class="sd">        escopo desta consulta.</span>
-</span><span id="pyield.igpm.indice--source--__span-0-142"><a id="pyield.igpm.indice--source--__codelineno-0-142" name="pyield.igpm.indice--source--__codelineno-0-142"></a>
-</span><span id="pyield.igpm.indice--source--__span-0-143"><a id="pyield.igpm.indice--source--__codelineno-0-143" name="pyield.igpm.indice--source--__codelineno-0-143"></a><span class="sd">    Examples:</span>
-</span><span id="pyield.igpm.indice--source--__span-0-144"><a id="pyield.igpm.indice--source--__codelineno-0-144" name="pyield.igpm.indice--source--__codelineno-0-144"></a><span class="sd">        &gt;&gt;&gt; yd.igpm.indice("01-06-2000")</span>
-</span><span id="pyield.igpm.indice--source--__span-0-145"><a id="pyield.igpm.indice--source--__codelineno-0-145" name="pyield.igpm.indice--source--__codelineno-0-145"></a><span class="sd">        Decimal('183.745')</span>
-</span><span id="pyield.igpm.indice--source--__span-0-146"><a id="pyield.igpm.indice--source--__codelineno-0-146" name="pyield.igpm.indice--source--__codelineno-0-146"></a><span class="sd">        &gt;&gt;&gt; yd.igpm.indice("01-06-1989")</span>
-</span><span id="pyield.igpm.indice--source--__span-0-147"><a id="pyield.igpm.indice--source--__codelineno-0-147" name="pyield.igpm.indice--source--__codelineno-0-147"></a><span class="sd">        Decimal('NaN')</span>
-</span><span id="pyield.igpm.indice--source--__span-0-148"><a id="pyield.igpm.indice--source--__codelineno-0-148" name="pyield.igpm.indice--source--__codelineno-0-148"></a><span class="sd">    """</span>
-</span><span id="pyield.igpm.indice--source--__span-0-149"><a id="pyield.igpm.indice--source--__codelineno-0-149" name="pyield.igpm.indice--source--__codelineno-0-149"></a>    <span class="k">if</span> <span class="n">any_is_empty</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
-</span><span id="pyield.igpm.indice--source--__span-0-150"><a id="pyield.igpm.indice--source--__codelineno-0-150" name="pyield.igpm.indice--source--__codelineno-0-150"></a>        <span class="k">return</span> <span class="n">Decimal</span><span class="p">(</span><span class="s2">"NaN"</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice--source--__span-0-151"><a id="pyield.igpm.indice--source--__codelineno-0-151" name="pyield.igpm.indice--source--__codelineno-0-151"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">indice_serie</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice--source--__span-0-152"><a id="pyield.igpm.indice--source--__codelineno-0-152" name="pyield.igpm.indice--source--__codelineno-0-152"></a>    <span class="k">if</span> <span class="n">df</span><span class="o">.</span><span class="n">is_empty</span><span class="p">():</span>
-</span><span id="pyield.igpm.indice--source--__span-0-153"><a id="pyield.igpm.indice--source--__codelineno-0-153" name="pyield.igpm.indice--source--__codelineno-0-153"></a>        <span class="k">return</span> <span class="n">Decimal</span><span class="p">(</span><span class="s2">"NaN"</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice--source--__span-0-154"><a id="pyield.igpm.indice--source--__codelineno-0-154" name="pyield.igpm.indice--source--__codelineno-0-154"></a>    <span class="k">return</span> <span class="n">df</span><span class="o">.</span><span class="n">item</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"indice"</span><span class="p">)</span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-154">154</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-155">155</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#pyield.igpm.indice--source--__codelineno-0-169">169</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyield.igpm.indice--source--__span-0-139"><a id="pyield.igpm.indice--source--__codelineno-0-139" name="pyield.igpm.indice--source--__codelineno-0-139"></a><span class="k">def</span><span class="w"> </span><span class="nf">indice</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">DateLike</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Decimal</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice--source--__span-0-140"><a id="pyield.igpm.indice--source--__codelineno-0-140" name="pyield.igpm.indice--source--__codelineno-0-140"></a><span class="w">    </span><span class="sd">"""Obtém o número-índice do IGP-M para um mês específico.</span>
+</span><span id="pyield.igpm.indice--source--__span-0-141"><a id="pyield.igpm.indice--source--__codelineno-0-141" name="pyield.igpm.indice--source--__codelineno-0-141"></a>
+</span><span id="pyield.igpm.indice--source--__span-0-142"><a id="pyield.igpm.indice--source--__codelineno-0-142" name="pyield.igpm.indice--source--__codelineno-0-142"></a><span class="sd">    Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal</span>
+</span><span id="pyield.igpm.indice--source--__span-0-143"><a id="pyield.igpm.indice--source--__codelineno-0-143" name="pyield.igpm.indice--source--__codelineno-0-143"></a><span class="sd">    compatível com o número-índice), com base agosto de 1994 = 100.</span>
+</span><span id="pyield.igpm.indice--source--__span-0-144"><a id="pyield.igpm.indice--source--__codelineno-0-144" name="pyield.igpm.indice--source--__codelineno-0-144"></a>
+</span><span id="pyield.igpm.indice--source--__span-0-145"><a id="pyield.igpm.indice--source--__codelineno-0-145" name="pyield.igpm.indice--source--__codelineno-0-145"></a><span class="sd">    Args:</span>
+</span><span id="pyield.igpm.indice--source--__span-0-146"><a id="pyield.igpm.indice--source--__codelineno-0-146" name="pyield.igpm.indice--source--__codelineno-0-146"></a><span class="sd">        data: Qualquer data dentro do mês desejado, nos formatos da biblioteca.</span>
+</span><span id="pyield.igpm.indice--source--__span-0-147"><a id="pyield.igpm.indice--source--__codelineno-0-147" name="pyield.igpm.indice--source--__codelineno-0-147"></a>
+</span><span id="pyield.igpm.indice--source--__span-0-148"><a id="pyield.igpm.indice--source--__codelineno-0-148" name="pyield.igpm.indice--source--__codelineno-0-148"></a><span class="sd">    Returns:</span>
+</span><span id="pyield.igpm.indice--source--__span-0-149"><a id="pyield.igpm.indice--source--__codelineno-0-149" name="pyield.igpm.indice--source--__codelineno-0-149"></a><span class="sd">        Decimal: Número-índice com três casas decimais ou ``Decimal('NaN')``</span>
+</span><span id="pyield.igpm.indice--source--__span-0-150"><a id="pyield.igpm.indice--source--__codelineno-0-150" name="pyield.igpm.indice--source--__codelineno-0-150"></a><span class="sd">        se a data for nula, vazia, anterior a agosto de 1994 ou o índice não</span>
+</span><span id="pyield.igpm.indice--source--__span-0-151"><a id="pyield.igpm.indice--source--__codelineno-0-151" name="pyield.igpm.indice--source--__codelineno-0-151"></a><span class="sd">        estiver disponível.</span>
+</span><span id="pyield.igpm.indice--source--__span-0-152"><a id="pyield.igpm.indice--source--__codelineno-0-152" name="pyield.igpm.indice--source--__codelineno-0-152"></a>
+</span><span id="pyield.igpm.indice--source--__span-0-153"><a id="pyield.igpm.indice--source--__codelineno-0-153" name="pyield.igpm.indice--source--__codelineno-0-153"></a><span class="sd">    Notes:</span>
+</span><span id="pyield.igpm.indice--source--__span-0-154"><a id="pyield.igpm.indice--source--__codelineno-0-154" name="pyield.igpm.indice--source--__codelineno-0-154"></a><span class="sd">        A cobertura começa em agosto de 1994, base 100 da série. Os dados</span>
+</span><span id="pyield.igpm.indice--source--__span-0-155"><a id="pyield.igpm.indice--source--__codelineno-0-155" name="pyield.igpm.indice--source--__codelineno-0-155"></a><span class="sd">        anteriores permanecem disponíveis diretamente no Ipeadata, fora do</span>
+</span><span id="pyield.igpm.indice--source--__span-0-156"><a id="pyield.igpm.indice--source--__codelineno-0-156" name="pyield.igpm.indice--source--__codelineno-0-156"></a><span class="sd">        escopo desta consulta.</span>
+</span><span id="pyield.igpm.indice--source--__span-0-157"><a id="pyield.igpm.indice--source--__codelineno-0-157" name="pyield.igpm.indice--source--__codelineno-0-157"></a>
+</span><span id="pyield.igpm.indice--source--__span-0-158"><a id="pyield.igpm.indice--source--__codelineno-0-158" name="pyield.igpm.indice--source--__codelineno-0-158"></a><span class="sd">    Examples:</span>
+</span><span id="pyield.igpm.indice--source--__span-0-159"><a id="pyield.igpm.indice--source--__codelineno-0-159" name="pyield.igpm.indice--source--__codelineno-0-159"></a><span class="sd">        &gt;&gt;&gt; yd.igpm.indice("01-06-2000")</span>
+</span><span id="pyield.igpm.indice--source--__span-0-160"><a id="pyield.igpm.indice--source--__codelineno-0-160" name="pyield.igpm.indice--source--__codelineno-0-160"></a><span class="sd">        Decimal('183.745')</span>
+</span><span id="pyield.igpm.indice--source--__span-0-161"><a id="pyield.igpm.indice--source--__codelineno-0-161" name="pyield.igpm.indice--source--__codelineno-0-161"></a><span class="sd">        &gt;&gt;&gt; yd.igpm.indice("01-06-1989")</span>
+</span><span id="pyield.igpm.indice--source--__span-0-162"><a id="pyield.igpm.indice--source--__codelineno-0-162" name="pyield.igpm.indice--source--__codelineno-0-162"></a><span class="sd">        Decimal('NaN')</span>
+</span><span id="pyield.igpm.indice--source--__span-0-163"><a id="pyield.igpm.indice--source--__codelineno-0-163" name="pyield.igpm.indice--source--__codelineno-0-163"></a><span class="sd">    """</span>
+</span><span id="pyield.igpm.indice--source--__span-0-164"><a id="pyield.igpm.indice--source--__codelineno-0-164" name="pyield.igpm.indice--source--__codelineno-0-164"></a>    <span class="k">if</span> <span class="n">any_is_empty</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+</span><span id="pyield.igpm.indice--source--__span-0-165"><a id="pyield.igpm.indice--source--__codelineno-0-165" name="pyield.igpm.indice--source--__codelineno-0-165"></a>        <span class="k">return</span> <span class="n">Decimal</span><span class="p">(</span><span class="s2">"NaN"</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice--source--__span-0-166"><a id="pyield.igpm.indice--source--__codelineno-0-166" name="pyield.igpm.indice--source--__codelineno-0-166"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">indice_serie</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice--source--__span-0-167"><a id="pyield.igpm.indice--source--__codelineno-0-167" name="pyield.igpm.indice--source--__codelineno-0-167"></a>    <span class="k">if</span> <span class="n">df</span><span class="o">.</span><span class="n">is_empty</span><span class="p">():</span>
+</span><span id="pyield.igpm.indice--source--__span-0-168"><a id="pyield.igpm.indice--source--__codelineno-0-168" name="pyield.igpm.indice--source--__codelineno-0-168"></a>        <span class="k">return</span> <span class="n">Decimal</span><span class="p">(</span><span class="s2">"NaN"</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice--source--__span-0-169"><a id="pyield.igpm.indice--source--__codelineno-0-169" name="pyield.igpm.indice--source--__codelineno-0-169"></a>    <span class="k">return</span> <span class="n">df</span><span class="o">.</span><span class="n">item</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"indice"</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2592,8 +2629,8 @@ escopo desta consulta.</p>
     <div class="doc doc-contents ">
 
         <p>Obtém os números-índice mensais do IGP-M por intervalo ou últimos meses.</p>
-<p>Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série
-<code>IGP12_IGPM12</code>, com base agosto de 1994 = 100.</p>
+<p>Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal
+compatível com o número-índice), com base agosto de 1994 = 100.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2704,12 +2741,18 @@ tem prioridade sobre <code>inicio</code> e <code>fim</code>.</p>
 
 <details class="notes" open>
   <summary>Notes</summary>
-  <p>Os números do JSON são lidos diretamente como Decimal, sem passagem
-por float. A cobertura começa em agosto de 1994, base 100 da série,
+  <p>O SGS publica a variação mensal com dez casas percentuais, não o
+número-índice. Cada índice é o anterior multiplicado por
+<code>1 + variação / 100</code> e arredondado para três casas, a partir de
+agosto de 1994 = 100. As variações são lidas do texto do JSON
+diretamente como Decimal, sem passagem por float. O encadeamento
+reproduz os números-índice da FGV; a conferência cobriu agosto de 1994
+a outubro de 2026, com a série <code>IGP12_IGPM12</code> do Ipeadata.
+A cobertura começa em agosto de 1994, base 100 da série,
 com três casas decimais. Os valores anteriores, que exigem mais casas,
 ficam fora do escopo da biblioteca e podem ser consultados diretamente
-na série original do Ipeadata. Valores ausentes e competências anteriores
-ao corte são omitidos; intervalos inteiramente anteriores retornam vazios.
+na série <code>IGP12_IGPM12</code> do Ipeadata. Competências anteriores
+ao corte são omitidas; intervalos inteiramente anteriores retornam vazios.
 O limite também se aplica à seleção por ultimos.</p>
 </details>
 
@@ -2729,7 +2772,8 @@ O limite também se aplica à seleção por ultimos.</p>
             <td>
               <div class="doc-md-description">
                 <p>Se não informar <code>inicio</code> nem <code>ultimos</code>, se <code>ultimos</code>
-for menor ou igual a zero ou se alguma data for inválida.</p>
+for menor ou igual a zero, se alguma data for inválida ou se a
+série do SGS vier com competência ausente ou fora de ordem.</p>
               </div>
             </td>
           </tr>
@@ -2753,15 +2797,7 @@ for menor ou igual a zero ou se alguma data for inválida.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyield/igpm/_indices.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-52"> 52</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-53"> 53</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-54"> 54</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-55"> 55</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-56"> 56</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-57"> 57</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-58"> 58</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-59"> 59</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-60"> 60</a></span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-60"> 60</a></span>
 <span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-61"> 61</a></span>
 <span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-62"> 62</a></span>
 <span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-63"> 63</a></span>
@@ -2822,76 +2858,98 @@ for menor ou igual a zero ou se alguma data for inválida.</p>
 <span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-118">118</a></span>
 <span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-119">119</a></span>
 <span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-120">120</a></span>
-<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-121">121</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyield.igpm.indice_serie--source--__span-0-52"><a id="pyield.igpm.indice_serie--source--__codelineno-0-52" name="pyield.igpm.indice_serie--source--__codelineno-0-52"></a><span class="k">def</span><span class="w"> </span><span class="nf">indice_serie</span><span class="p">(</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-53"><a id="pyield.igpm.indice_serie--source--__codelineno-0-53" name="pyield.igpm.indice_serie--source--__codelineno-0-53"></a>    <span class="n">inicio</span><span class="p">:</span> <span class="n">DateLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-54"><a id="pyield.igpm.indice_serie--source--__codelineno-0-54" name="pyield.igpm.indice_serie--source--__codelineno-0-54"></a>    <span class="n">fim</span><span class="p">:</span> <span class="n">DateLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-55"><a id="pyield.igpm.indice_serie--source--__codelineno-0-55" name="pyield.igpm.indice_serie--source--__codelineno-0-55"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-56"><a id="pyield.igpm.indice_serie--source--__codelineno-0-56" name="pyield.igpm.indice_serie--source--__codelineno-0-56"></a>    <span class="n">ultimos</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-57"><a id="pyield.igpm.indice_serie--source--__codelineno-0-57" name="pyield.igpm.indice_serie--source--__codelineno-0-57"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-58"><a id="pyield.igpm.indice_serie--source--__codelineno-0-58" name="pyield.igpm.indice_serie--source--__codelineno-0-58"></a><span class="w">    </span><span class="sd">"""Obtém os números-índice mensais do IGP-M por intervalo ou últimos meses.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-59"><a id="pyield.igpm.indice_serie--source--__codelineno-0-59" name="pyield.igpm.indice_serie--source--__codelineno-0-59"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-60"><a id="pyield.igpm.indice_serie--source--__codelineno-0-60" name="pyield.igpm.indice_serie--source--__codelineno-0-60"></a><span class="sd">    Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-61"><a id="pyield.igpm.indice_serie--source--__codelineno-0-61" name="pyield.igpm.indice_serie--source--__codelineno-0-61"></a><span class="sd">    ``IGP12_IGPM12``, com base agosto de 1994 = 100.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-62"><a id="pyield.igpm.indice_serie--source--__codelineno-0-62" name="pyield.igpm.indice_serie--source--__codelineno-0-62"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-63"><a id="pyield.igpm.indice_serie--source--__codelineno-0-63" name="pyield.igpm.indice_serie--source--__codelineno-0-63"></a><span class="sd">    Args:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-64"><a id="pyield.igpm.indice_serie--source--__codelineno-0-64" name="pyield.igpm.indice_serie--source--__codelineno-0-64"></a><span class="sd">        inicio: Qualquer data no primeiro mês do intervalo.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-65"><a id="pyield.igpm.indice_serie--source--__codelineno-0-65" name="pyield.igpm.indice_serie--source--__codelineno-0-65"></a><span class="sd">        fim: Qualquer data no último mês do intervalo. Se ``None``, usa a</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-66"><a id="pyield.igpm.indice_serie--source--__codelineno-0-66" name="pyield.igpm.indice_serie--source--__codelineno-0-66"></a><span class="sd">            data atual no Brasil.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-67"><a id="pyield.igpm.indice_serie--source--__codelineno-0-67" name="pyield.igpm.indice_serie--source--__codelineno-0-67"></a><span class="sd">        ultimos: Número de meses mais recentes a recuperar. Se informado,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-68"><a id="pyield.igpm.indice_serie--source--__codelineno-0-68" name="pyield.igpm.indice_serie--source--__codelineno-0-68"></a><span class="sd">            tem prioridade sobre ``inicio`` e ``fim``.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-69"><a id="pyield.igpm.indice_serie--source--__codelineno-0-69" name="pyield.igpm.indice_serie--source--__codelineno-0-69"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-70"><a id="pyield.igpm.indice_serie--source--__codelineno-0-70" name="pyield.igpm.indice_serie--source--__codelineno-0-70"></a><span class="sd">    Returns:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-71"><a id="pyield.igpm.indice_serie--source--__codelineno-0-71" name="pyield.igpm.indice_serie--source--__codelineno-0-71"></a><span class="sd">        DataFrame com os números-índice em ordem crescente de competência.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-72"><a id="pyield.igpm.indice_serie--source--__codelineno-0-72" name="pyield.igpm.indice_serie--source--__codelineno-0-72"></a><span class="sd">        Retorna vazio, preservando o esquema, se não houver dados no intervalo.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-73"><a id="pyield.igpm.indice_serie--source--__codelineno-0-73" name="pyield.igpm.indice_serie--source--__codelineno-0-73"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-74"><a id="pyield.igpm.indice_serie--source--__codelineno-0-74" name="pyield.igpm.indice_serie--source--__codelineno-0-74"></a><span class="sd">    Output Columns:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-75"><a id="pyield.igpm.indice_serie--source--__codelineno-0-75" name="pyield.igpm.indice_serie--source--__codelineno-0-75"></a><span class="sd">        * competencia (Date): primeiro dia do mês de referência.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-76"><a id="pyield.igpm.indice_serie--source--__codelineno-0-76" name="pyield.igpm.indice_serie--source--__codelineno-0-76"></a><span class="sd">        * indice (Decimal(18, 3)): número-índice do IGP-M.</span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-121">121</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-135">135</a></span>
+<span class="normal"><a href="#pyield.igpm.indice_serie--source--__codelineno-0-136">136</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyield.igpm.indice_serie--source--__span-0-60"><a id="pyield.igpm.indice_serie--source--__codelineno-0-60" name="pyield.igpm.indice_serie--source--__codelineno-0-60"></a><span class="k">def</span><span class="w"> </span><span class="nf">indice_serie</span><span class="p">(</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-61"><a id="pyield.igpm.indice_serie--source--__codelineno-0-61" name="pyield.igpm.indice_serie--source--__codelineno-0-61"></a>    <span class="n">inicio</span><span class="p">:</span> <span class="n">DateLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-62"><a id="pyield.igpm.indice_serie--source--__codelineno-0-62" name="pyield.igpm.indice_serie--source--__codelineno-0-62"></a>    <span class="n">fim</span><span class="p">:</span> <span class="n">DateLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-63"><a id="pyield.igpm.indice_serie--source--__codelineno-0-63" name="pyield.igpm.indice_serie--source--__codelineno-0-63"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-64"><a id="pyield.igpm.indice_serie--source--__codelineno-0-64" name="pyield.igpm.indice_serie--source--__codelineno-0-64"></a>    <span class="n">ultimos</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-65"><a id="pyield.igpm.indice_serie--source--__codelineno-0-65" name="pyield.igpm.indice_serie--source--__codelineno-0-65"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-66"><a id="pyield.igpm.indice_serie--source--__codelineno-0-66" name="pyield.igpm.indice_serie--source--__codelineno-0-66"></a><span class="w">    </span><span class="sd">"""Obtém os números-índice mensais do IGP-M por intervalo ou últimos meses.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-67"><a id="pyield.igpm.indice_serie--source--__codelineno-0-67" name="pyield.igpm.indice_serie--source--__codelineno-0-67"></a>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-68"><a id="pyield.igpm.indice_serie--source--__codelineno-0-68" name="pyield.igpm.indice_serie--source--__codelineno-0-68"></a><span class="sd">    Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-69"><a id="pyield.igpm.indice_serie--source--__codelineno-0-69" name="pyield.igpm.indice_serie--source--__codelineno-0-69"></a><span class="sd">    compatível com o número-índice), com base agosto de 1994 = 100.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-70"><a id="pyield.igpm.indice_serie--source--__codelineno-0-70" name="pyield.igpm.indice_serie--source--__codelineno-0-70"></a>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-71"><a id="pyield.igpm.indice_serie--source--__codelineno-0-71" name="pyield.igpm.indice_serie--source--__codelineno-0-71"></a><span class="sd">    Args:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-72"><a id="pyield.igpm.indice_serie--source--__codelineno-0-72" name="pyield.igpm.indice_serie--source--__codelineno-0-72"></a><span class="sd">        inicio: Qualquer data no primeiro mês do intervalo.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-73"><a id="pyield.igpm.indice_serie--source--__codelineno-0-73" name="pyield.igpm.indice_serie--source--__codelineno-0-73"></a><span class="sd">        fim: Qualquer data no último mês do intervalo. Se ``None``, usa a</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-74"><a id="pyield.igpm.indice_serie--source--__codelineno-0-74" name="pyield.igpm.indice_serie--source--__codelineno-0-74"></a><span class="sd">            data atual no Brasil.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-75"><a id="pyield.igpm.indice_serie--source--__codelineno-0-75" name="pyield.igpm.indice_serie--source--__codelineno-0-75"></a><span class="sd">        ultimos: Número de meses mais recentes a recuperar. Se informado,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-76"><a id="pyield.igpm.indice_serie--source--__codelineno-0-76" name="pyield.igpm.indice_serie--source--__codelineno-0-76"></a><span class="sd">            tem prioridade sobre ``inicio`` e ``fim``.</span>
 </span><span id="pyield.igpm.indice_serie--source--__span-0-77"><a id="pyield.igpm.indice_serie--source--__codelineno-0-77" name="pyield.igpm.indice_serie--source--__codelineno-0-77"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-78"><a id="pyield.igpm.indice_serie--source--__codelineno-0-78" name="pyield.igpm.indice_serie--source--__codelineno-0-78"></a><span class="sd">    Notes:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-79"><a id="pyield.igpm.indice_serie--source--__codelineno-0-79" name="pyield.igpm.indice_serie--source--__codelineno-0-79"></a><span class="sd">        Os números do JSON são lidos diretamente como Decimal, sem passagem</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-80"><a id="pyield.igpm.indice_serie--source--__codelineno-0-80" name="pyield.igpm.indice_serie--source--__codelineno-0-80"></a><span class="sd">        por float. A cobertura começa em agosto de 1994, base 100 da série,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-81"><a id="pyield.igpm.indice_serie--source--__codelineno-0-81" name="pyield.igpm.indice_serie--source--__codelineno-0-81"></a><span class="sd">        com três casas decimais. Os valores anteriores, que exigem mais casas,</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-82"><a id="pyield.igpm.indice_serie--source--__codelineno-0-82" name="pyield.igpm.indice_serie--source--__codelineno-0-82"></a><span class="sd">        ficam fora do escopo da biblioteca e podem ser consultados diretamente</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-83"><a id="pyield.igpm.indice_serie--source--__codelineno-0-83" name="pyield.igpm.indice_serie--source--__codelineno-0-83"></a><span class="sd">        na série original do Ipeadata. Valores ausentes e competências anteriores</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-84"><a id="pyield.igpm.indice_serie--source--__codelineno-0-84" name="pyield.igpm.indice_serie--source--__codelineno-0-84"></a><span class="sd">        ao corte são omitidos; intervalos inteiramente anteriores retornam vazios.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-85"><a id="pyield.igpm.indice_serie--source--__codelineno-0-85" name="pyield.igpm.indice_serie--source--__codelineno-0-85"></a><span class="sd">        O limite também se aplica à seleção por ultimos.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-86"><a id="pyield.igpm.indice_serie--source--__codelineno-0-86" name="pyield.igpm.indice_serie--source--__codelineno-0-86"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-87"><a id="pyield.igpm.indice_serie--source--__codelineno-0-87" name="pyield.igpm.indice_serie--source--__codelineno-0-87"></a><span class="sd">    Raises:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-88"><a id="pyield.igpm.indice_serie--source--__codelineno-0-88" name="pyield.igpm.indice_serie--source--__codelineno-0-88"></a><span class="sd">        ValueError: Se não informar ``inicio`` nem ``ultimos``, se ``ultimos``</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-89"><a id="pyield.igpm.indice_serie--source--__codelineno-0-89" name="pyield.igpm.indice_serie--source--__codelineno-0-89"></a><span class="sd">            for menor ou igual a zero ou se alguma data for inválida.</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-90"><a id="pyield.igpm.indice_serie--source--__codelineno-0-90" name="pyield.igpm.indice_serie--source--__codelineno-0-90"></a>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-91"><a id="pyield.igpm.indice_serie--source--__codelineno-0-91" name="pyield.igpm.indice_serie--source--__codelineno-0-91"></a><span class="sd">    Examples:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-92"><a id="pyield.igpm.indice_serie--source--__codelineno-0-92" name="pyield.igpm.indice_serie--source--__codelineno-0-92"></a><span class="sd">        &gt;&gt;&gt; yd.igpm.indice_serie("01-06-2000", "31-07-2000")</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-93"><a id="pyield.igpm.indice_serie--source--__codelineno-0-93" name="pyield.igpm.indice_serie--source--__codelineno-0-93"></a><span class="sd">        shape: (2, 2)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-94"><a id="pyield.igpm.indice_serie--source--__codelineno-0-94" name="pyield.igpm.indice_serie--source--__codelineno-0-94"></a><span class="sd">        ┌─────────────┬───────────────┐</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-95"><a id="pyield.igpm.indice_serie--source--__codelineno-0-95" name="pyield.igpm.indice_serie--source--__codelineno-0-95"></a><span class="sd">        │ competencia ┆ indice        │</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-96"><a id="pyield.igpm.indice_serie--source--__codelineno-0-96" name="pyield.igpm.indice_serie--source--__codelineno-0-96"></a><span class="sd">        │ ---         ┆ ---           │</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-97"><a id="pyield.igpm.indice_serie--source--__codelineno-0-97" name="pyield.igpm.indice_serie--source--__codelineno-0-97"></a><span class="sd">        │ date        ┆ decimal[18,3] │</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-98"><a id="pyield.igpm.indice_serie--source--__codelineno-0-98" name="pyield.igpm.indice_serie--source--__codelineno-0-98"></a><span class="sd">        ╞═════════════╪═══════════════╡</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-99"><a id="pyield.igpm.indice_serie--source--__codelineno-0-99" name="pyield.igpm.indice_serie--source--__codelineno-0-99"></a><span class="sd">        │ 2000-06-01  ┆ 183.745       │</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-100"><a id="pyield.igpm.indice_serie--source--__codelineno-0-100" name="pyield.igpm.indice_serie--source--__codelineno-0-100"></a><span class="sd">        │ 2000-07-01  ┆ 186.634       │</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-101"><a id="pyield.igpm.indice_serie--source--__codelineno-0-101" name="pyield.igpm.indice_serie--source--__codelineno-0-101"></a><span class="sd">        └─────────────┴───────────────┘</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-102"><a id="pyield.igpm.indice_serie--source--__codelineno-0-102" name="pyield.igpm.indice_serie--source--__codelineno-0-102"></a><span class="sd">    """</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-103"><a id="pyield.igpm.indice_serie--source--__codelineno-0-103" name="pyield.igpm.indice_serie--source--__codelineno-0-103"></a>    <span class="k">if</span> <span class="n">ultimos</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-104"><a id="pyield.igpm.indice_serie--source--__codelineno-0-104" name="pyield.igpm.indice_serie--source--__codelineno-0-104"></a>        <span class="k">if</span> <span class="n">ultimos</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-105"><a id="pyield.igpm.indice_serie--source--__codelineno-0-105" name="pyield.igpm.indice_serie--source--__codelineno-0-105"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"O número de meses deve ser maior que 0."</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-106"><a id="pyield.igpm.indice_serie--source--__codelineno-0-106" name="pyield.igpm.indice_serie--source--__codelineno-0-106"></a>        <span class="k">return</span> <span class="n">_processar_historico</span><span class="p">(</span><span class="n">_parsear_historico</span><span class="p">(</span><span class="n">_buscar_historico</span><span class="p">()))</span><span class="o">.</span><span class="n">tail</span><span class="p">(</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-107"><a id="pyield.igpm.indice_serie--source--__codelineno-0-107" name="pyield.igpm.indice_serie--source--__codelineno-0-107"></a>            <span class="n">ultimos</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-108"><a id="pyield.igpm.indice_serie--source--__codelineno-0-108" name="pyield.igpm.indice_serie--source--__codelineno-0-108"></a>        <span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-109"><a id="pyield.igpm.indice_serie--source--__codelineno-0-109" name="pyield.igpm.indice_serie--source--__codelineno-0-109"></a>    <span class="k">if</span> <span class="n">inicio</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-110"><a id="pyield.igpm.indice_serie--source--__codelineno-0-110" name="pyield.igpm.indice_serie--source--__codelineno-0-110"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Informe 'inicio' ou 'ultimos'."</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-111"><a id="pyield.igpm.indice_serie--source--__codelineno-0-111" name="pyield.igpm.indice_serie--source--__codelineno-0-111"></a>    <span class="n">data_inicio</span> <span class="o">=</span> <span class="n">converter_datas</span><span class="p">(</span><span class="n">inicio</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-112"><a id="pyield.igpm.indice_serie--source--__codelineno-0-112" name="pyield.igpm.indice_serie--source--__codelineno-0-112"></a>    <span class="n">data_fim</span> <span class="o">=</span> <span class="n">converter_datas</span><span class="p">(</span><span class="n">fim</span><span class="p">)</span> <span class="k">if</span> <span class="n">fim</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">relogio</span><span class="o">.</span><span class="n">hoje</span><span class="p">()</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-113"><a id="pyield.igpm.indice_serie--source--__codelineno-0-113" name="pyield.igpm.indice_serie--source--__codelineno-0-113"></a>    <span class="k">if</span> <span class="n">data_inicio</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">data_fim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-114"><a id="pyield.igpm.indice_serie--source--__codelineno-0-114" name="pyield.igpm.indice_serie--source--__codelineno-0-114"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"As datas do intervalo devem ser informadas."</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-115"><a id="pyield.igpm.indice_serie--source--__codelineno-0-115" name="pyield.igpm.indice_serie--source--__codelineno-0-115"></a>    <span class="n">competencia_inicio</span> <span class="o">=</span> <span class="n">data_inicio</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">day</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-116"><a id="pyield.igpm.indice_serie--source--__codelineno-0-116" name="pyield.igpm.indice_serie--source--__codelineno-0-116"></a>    <span class="n">competencia_fim</span> <span class="o">=</span> <span class="n">data_fim</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">day</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-117"><a id="pyield.igpm.indice_serie--source--__codelineno-0-117" name="pyield.igpm.indice_serie--source--__codelineno-0-117"></a>    <span class="k">if</span> <span class="n">competencia_inicio</span> <span class="o">&gt;</span> <span class="n">competencia_fim</span> <span class="ow">or</span> <span class="n">competencia_fim</span> <span class="o">&lt;</span> <span class="n">_PRIMEIRA_COMPETENCIA</span><span class="p">:</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-118"><a id="pyield.igpm.indice_serie--source--__codelineno-0-118" name="pyield.igpm.indice_serie--source--__codelineno-0-118"></a>        <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">_ESQUEMA</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-119"><a id="pyield.igpm.indice_serie--source--__codelineno-0-119" name="pyield.igpm.indice_serie--source--__codelineno-0-119"></a>    <span class="k">return</span> <span class="n">_processar_historico</span><span class="p">(</span><span class="n">_parsear_historico</span><span class="p">(</span><span class="n">_buscar_historico</span><span class="p">()))</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-120"><a id="pyield.igpm.indice_serie--source--__codelineno-0-120" name="pyield.igpm.indice_serie--source--__codelineno-0-120"></a>        <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"competencia"</span><span class="p">)</span><span class="o">.</span><span class="n">is_between</span><span class="p">(</span><span class="n">competencia_inicio</span><span class="p">,</span> <span class="n">competencia_fim</span><span class="p">)</span>
-</span><span id="pyield.igpm.indice_serie--source--__span-0-121"><a id="pyield.igpm.indice_serie--source--__codelineno-0-121" name="pyield.igpm.indice_serie--source--__codelineno-0-121"></a>    <span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-78"><a id="pyield.igpm.indice_serie--source--__codelineno-0-78" name="pyield.igpm.indice_serie--source--__codelineno-0-78"></a><span class="sd">    Returns:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-79"><a id="pyield.igpm.indice_serie--source--__codelineno-0-79" name="pyield.igpm.indice_serie--source--__codelineno-0-79"></a><span class="sd">        DataFrame com os números-índice em ordem crescente de competência.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-80"><a id="pyield.igpm.indice_serie--source--__codelineno-0-80" name="pyield.igpm.indice_serie--source--__codelineno-0-80"></a><span class="sd">        Retorna vazio, preservando o esquema, se não houver dados no intervalo.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-81"><a id="pyield.igpm.indice_serie--source--__codelineno-0-81" name="pyield.igpm.indice_serie--source--__codelineno-0-81"></a>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-82"><a id="pyield.igpm.indice_serie--source--__codelineno-0-82" name="pyield.igpm.indice_serie--source--__codelineno-0-82"></a><span class="sd">    Output Columns:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-83"><a id="pyield.igpm.indice_serie--source--__codelineno-0-83" name="pyield.igpm.indice_serie--source--__codelineno-0-83"></a><span class="sd">        * competencia (Date): primeiro dia do mês de referência.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-84"><a id="pyield.igpm.indice_serie--source--__codelineno-0-84" name="pyield.igpm.indice_serie--source--__codelineno-0-84"></a><span class="sd">        * indice (Decimal(18, 3)): número-índice do IGP-M.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-85"><a id="pyield.igpm.indice_serie--source--__codelineno-0-85" name="pyield.igpm.indice_serie--source--__codelineno-0-85"></a>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-86"><a id="pyield.igpm.indice_serie--source--__codelineno-0-86" name="pyield.igpm.indice_serie--source--__codelineno-0-86"></a><span class="sd">    Notes:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-87"><a id="pyield.igpm.indice_serie--source--__codelineno-0-87" name="pyield.igpm.indice_serie--source--__codelineno-0-87"></a><span class="sd">        O SGS publica a variação mensal com dez casas percentuais, não o</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-88"><a id="pyield.igpm.indice_serie--source--__codelineno-0-88" name="pyield.igpm.indice_serie--source--__codelineno-0-88"></a><span class="sd">        número-índice. Cada índice é o anterior multiplicado por</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-89"><a id="pyield.igpm.indice_serie--source--__codelineno-0-89" name="pyield.igpm.indice_serie--source--__codelineno-0-89"></a><span class="sd">        ``1 + variação / 100`` e arredondado para três casas, a partir de</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-90"><a id="pyield.igpm.indice_serie--source--__codelineno-0-90" name="pyield.igpm.indice_serie--source--__codelineno-0-90"></a><span class="sd">        agosto de 1994 = 100. As variações são lidas do texto do JSON</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-91"><a id="pyield.igpm.indice_serie--source--__codelineno-0-91" name="pyield.igpm.indice_serie--source--__codelineno-0-91"></a><span class="sd">        diretamente como Decimal, sem passagem por float. O encadeamento</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-92"><a id="pyield.igpm.indice_serie--source--__codelineno-0-92" name="pyield.igpm.indice_serie--source--__codelineno-0-92"></a><span class="sd">        reproduz os números-índice da FGV; a conferência cobriu agosto de 1994</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-93"><a id="pyield.igpm.indice_serie--source--__codelineno-0-93" name="pyield.igpm.indice_serie--source--__codelineno-0-93"></a><span class="sd">        a outubro de 2026, com a série ``IGP12_IGPM12`` do Ipeadata.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-94"><a id="pyield.igpm.indice_serie--source--__codelineno-0-94" name="pyield.igpm.indice_serie--source--__codelineno-0-94"></a><span class="sd">        A cobertura começa em agosto de 1994, base 100 da série,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-95"><a id="pyield.igpm.indice_serie--source--__codelineno-0-95" name="pyield.igpm.indice_serie--source--__codelineno-0-95"></a><span class="sd">        com três casas decimais. Os valores anteriores, que exigem mais casas,</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-96"><a id="pyield.igpm.indice_serie--source--__codelineno-0-96" name="pyield.igpm.indice_serie--source--__codelineno-0-96"></a><span class="sd">        ficam fora do escopo da biblioteca e podem ser consultados diretamente</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-97"><a id="pyield.igpm.indice_serie--source--__codelineno-0-97" name="pyield.igpm.indice_serie--source--__codelineno-0-97"></a><span class="sd">        na série ``IGP12_IGPM12`` do Ipeadata. Competências anteriores</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-98"><a id="pyield.igpm.indice_serie--source--__codelineno-0-98" name="pyield.igpm.indice_serie--source--__codelineno-0-98"></a><span class="sd">        ao corte são omitidas; intervalos inteiramente anteriores retornam vazios.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-99"><a id="pyield.igpm.indice_serie--source--__codelineno-0-99" name="pyield.igpm.indice_serie--source--__codelineno-0-99"></a><span class="sd">        O limite também se aplica à seleção por ultimos.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-100"><a id="pyield.igpm.indice_serie--source--__codelineno-0-100" name="pyield.igpm.indice_serie--source--__codelineno-0-100"></a>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-101"><a id="pyield.igpm.indice_serie--source--__codelineno-0-101" name="pyield.igpm.indice_serie--source--__codelineno-0-101"></a><span class="sd">    Raises:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-102"><a id="pyield.igpm.indice_serie--source--__codelineno-0-102" name="pyield.igpm.indice_serie--source--__codelineno-0-102"></a><span class="sd">        ValueError: Se não informar ``inicio`` nem ``ultimos``, se ``ultimos``</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-103"><a id="pyield.igpm.indice_serie--source--__codelineno-0-103" name="pyield.igpm.indice_serie--source--__codelineno-0-103"></a><span class="sd">            for menor ou igual a zero, se alguma data for inválida ou se a</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-104"><a id="pyield.igpm.indice_serie--source--__codelineno-0-104" name="pyield.igpm.indice_serie--source--__codelineno-0-104"></a><span class="sd">            série do SGS vier com competência ausente ou fora de ordem.</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-105"><a id="pyield.igpm.indice_serie--source--__codelineno-0-105" name="pyield.igpm.indice_serie--source--__codelineno-0-105"></a>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-106"><a id="pyield.igpm.indice_serie--source--__codelineno-0-106" name="pyield.igpm.indice_serie--source--__codelineno-0-106"></a><span class="sd">    Examples:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-107"><a id="pyield.igpm.indice_serie--source--__codelineno-0-107" name="pyield.igpm.indice_serie--source--__codelineno-0-107"></a><span class="sd">        &gt;&gt;&gt; yd.igpm.indice_serie("01-06-2000", "31-07-2000")</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-108"><a id="pyield.igpm.indice_serie--source--__codelineno-0-108" name="pyield.igpm.indice_serie--source--__codelineno-0-108"></a><span class="sd">        shape: (2, 2)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-109"><a id="pyield.igpm.indice_serie--source--__codelineno-0-109" name="pyield.igpm.indice_serie--source--__codelineno-0-109"></a><span class="sd">        ┌─────────────┬───────────────┐</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-110"><a id="pyield.igpm.indice_serie--source--__codelineno-0-110" name="pyield.igpm.indice_serie--source--__codelineno-0-110"></a><span class="sd">        │ competencia ┆ indice        │</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-111"><a id="pyield.igpm.indice_serie--source--__codelineno-0-111" name="pyield.igpm.indice_serie--source--__codelineno-0-111"></a><span class="sd">        │ ---         ┆ ---           │</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-112"><a id="pyield.igpm.indice_serie--source--__codelineno-0-112" name="pyield.igpm.indice_serie--source--__codelineno-0-112"></a><span class="sd">        │ date        ┆ decimal[18,3] │</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-113"><a id="pyield.igpm.indice_serie--source--__codelineno-0-113" name="pyield.igpm.indice_serie--source--__codelineno-0-113"></a><span class="sd">        ╞═════════════╪═══════════════╡</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-114"><a id="pyield.igpm.indice_serie--source--__codelineno-0-114" name="pyield.igpm.indice_serie--source--__codelineno-0-114"></a><span class="sd">        │ 2000-06-01  ┆ 183.745       │</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-115"><a id="pyield.igpm.indice_serie--source--__codelineno-0-115" name="pyield.igpm.indice_serie--source--__codelineno-0-115"></a><span class="sd">        │ 2000-07-01  ┆ 186.634       │</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-116"><a id="pyield.igpm.indice_serie--source--__codelineno-0-116" name="pyield.igpm.indice_serie--source--__codelineno-0-116"></a><span class="sd">        └─────────────┴───────────────┘</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-117"><a id="pyield.igpm.indice_serie--source--__codelineno-0-117" name="pyield.igpm.indice_serie--source--__codelineno-0-117"></a><span class="sd">    """</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-118"><a id="pyield.igpm.indice_serie--source--__codelineno-0-118" name="pyield.igpm.indice_serie--source--__codelineno-0-118"></a>    <span class="k">if</span> <span class="n">ultimos</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-119"><a id="pyield.igpm.indice_serie--source--__codelineno-0-119" name="pyield.igpm.indice_serie--source--__codelineno-0-119"></a>        <span class="k">if</span> <span class="n">ultimos</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-120"><a id="pyield.igpm.indice_serie--source--__codelineno-0-120" name="pyield.igpm.indice_serie--source--__codelineno-0-120"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"O número de meses deve ser maior que 0."</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-121"><a id="pyield.igpm.indice_serie--source--__codelineno-0-121" name="pyield.igpm.indice_serie--source--__codelineno-0-121"></a>        <span class="k">return</span> <span class="n">_processar_historico</span><span class="p">(</span><span class="n">_parsear_historico</span><span class="p">(</span><span class="n">_buscar_historico</span><span class="p">()))</span><span class="o">.</span><span class="n">tail</span><span class="p">(</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-122"><a id="pyield.igpm.indice_serie--source--__codelineno-0-122" name="pyield.igpm.indice_serie--source--__codelineno-0-122"></a>            <span class="n">ultimos</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-123"><a id="pyield.igpm.indice_serie--source--__codelineno-0-123" name="pyield.igpm.indice_serie--source--__codelineno-0-123"></a>        <span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-124"><a id="pyield.igpm.indice_serie--source--__codelineno-0-124" name="pyield.igpm.indice_serie--source--__codelineno-0-124"></a>    <span class="k">if</span> <span class="n">inicio</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-125"><a id="pyield.igpm.indice_serie--source--__codelineno-0-125" name="pyield.igpm.indice_serie--source--__codelineno-0-125"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Informe 'inicio' ou 'ultimos'."</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-126"><a id="pyield.igpm.indice_serie--source--__codelineno-0-126" name="pyield.igpm.indice_serie--source--__codelineno-0-126"></a>    <span class="n">data_inicio</span> <span class="o">=</span> <span class="n">converter_datas</span><span class="p">(</span><span class="n">inicio</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-127"><a id="pyield.igpm.indice_serie--source--__codelineno-0-127" name="pyield.igpm.indice_serie--source--__codelineno-0-127"></a>    <span class="n">data_fim</span> <span class="o">=</span> <span class="n">converter_datas</span><span class="p">(</span><span class="n">fim</span><span class="p">)</span> <span class="k">if</span> <span class="n">fim</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">relogio</span><span class="o">.</span><span class="n">hoje</span><span class="p">()</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-128"><a id="pyield.igpm.indice_serie--source--__codelineno-0-128" name="pyield.igpm.indice_serie--source--__codelineno-0-128"></a>    <span class="k">if</span> <span class="n">data_inicio</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">data_fim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-129"><a id="pyield.igpm.indice_serie--source--__codelineno-0-129" name="pyield.igpm.indice_serie--source--__codelineno-0-129"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"As datas do intervalo devem ser informadas."</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-130"><a id="pyield.igpm.indice_serie--source--__codelineno-0-130" name="pyield.igpm.indice_serie--source--__codelineno-0-130"></a>    <span class="n">competencia_inicio</span> <span class="o">=</span> <span class="n">data_inicio</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">day</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-131"><a id="pyield.igpm.indice_serie--source--__codelineno-0-131" name="pyield.igpm.indice_serie--source--__codelineno-0-131"></a>    <span class="n">competencia_fim</span> <span class="o">=</span> <span class="n">data_fim</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">day</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-132"><a id="pyield.igpm.indice_serie--source--__codelineno-0-132" name="pyield.igpm.indice_serie--source--__codelineno-0-132"></a>    <span class="k">if</span> <span class="n">competencia_inicio</span> <span class="o">&gt;</span> <span class="n">competencia_fim</span> <span class="ow">or</span> <span class="n">competencia_fim</span> <span class="o">&lt;</span> <span class="n">_PRIMEIRA_COMPETENCIA</span><span class="p">:</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-133"><a id="pyield.igpm.indice_serie--source--__codelineno-0-133" name="pyield.igpm.indice_serie--source--__codelineno-0-133"></a>        <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">_ESQUEMA</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-134"><a id="pyield.igpm.indice_serie--source--__codelineno-0-134" name="pyield.igpm.indice_serie--source--__codelineno-0-134"></a>    <span class="k">return</span> <span class="n">_processar_historico</span><span class="p">(</span><span class="n">_parsear_historico</span><span class="p">(</span><span class="n">_buscar_historico</span><span class="p">()))</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-135"><a id="pyield.igpm.indice_serie--source--__codelineno-0-135" name="pyield.igpm.indice_serie--source--__codelineno-0-135"></a>        <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"competencia"</span><span class="p">)</span><span class="o">.</span><span class="n">is_between</span><span class="p">(</span><span class="n">competencia_inicio</span><span class="p">,</span> <span class="n">competencia_fim</span><span class="p">)</span>
+</span><span id="pyield.igpm.indice_serie--source--__span-0-136"><a id="pyield.igpm.indice_serie--source--__codelineno-0-136" name="pyield.igpm.indice_serie--source--__codelineno-0-136"></a>    <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -3188,9 +3246,7 @@ recém-divulgada só é retornada a partir da sua data de validade.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyield/anbima/projecoes.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-185">185</a></span>
-<span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-186">186</a></span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-186">186</a></span>
 <span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-187">187</a></span>
 <span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-188">188</a></span>
 <span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-189">189</a></span>
@@ -3235,54 +3291,56 @@ recém-divulgada só é retornada a partir da sua data de validade.</p>
 <span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-228">228</a></span>
 <span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-229">229</a></span>
 <span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-230">230</a></span>
-<span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyield.igpm.taxa_projetada--source--__span-0-184"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-184" name="pyield.igpm.taxa_projetada--source--__codelineno-0-184"></a><span class="k">def</span><span class="w"> </span><span class="nf">igpm_taxa_projetada</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">ProjecaoIndicador</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-185"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-185" name="pyield.igpm.taxa_projetada--source--__codelineno-0-185"></a><span class="w">    </span><span class="sd">"""Obtém a projeção do IGP-M vigente hoje, segundo a ANBIMA.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-186"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-186" name="pyield.igpm.taxa_projetada--source--__codelineno-0-186"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-187"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-187" name="pyield.igpm.taxa_projetada--source--__codelineno-0-187"></a><span class="sd">    A função consulta a página de projeções do Grupo Consultivo Permanente</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-188"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-188" name="pyield.igpm.taxa_projetada--source--__codelineno-0-188"></a><span class="sd">    Macroeconômico da ANBIMA e seleciona, entre as projeções do mês corrente,</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-189"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-189" name="pyield.igpm.taxa_projetada--source--__codelineno-0-189"></a><span class="sd">    a de maior data de validade que não seja posterior à data de hoje no</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-190"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-190" name="pyield.igpm.taxa_projetada--source--__codelineno-0-190"></a><span class="sd">    Brasil.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-191"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-191" name="pyield.igpm.taxa_projetada--source--__codelineno-0-191"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-192"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-192" name="pyield.igpm.taxa_projetada--source--__codelineno-0-192"></a><span class="sd">    Returns:</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-193"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-193" name="pyield.igpm.taxa_projetada--source--__codelineno-0-193"></a><span class="sd">        ProjecaoIndicador | None: Objeto contendo:</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-194"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-194" name="pyield.igpm.taxa_projetada--source--__codelineno-0-194"></a><span class="sd">            - competencia (dt.date): Primeiro dia do mês de referência da</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-195"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-195" name="pyield.igpm.taxa_projetada--source--__codelineno-0-195"></a><span class="sd">              projeção (ex.: ``dt.date(2026, 11, 1)``).</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-196"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-196" name="pyield.igpm.taxa_projetada--source--__codelineno-0-196"></a><span class="sd">            - valor_projetado (Decimal): Valor projetado do IGP-M em unidade</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-197"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-197" name="pyield.igpm.taxa_projetada--source--__codelineno-0-197"></a><span class="sd">              decimal, com quatro casas decimais (0.0078 representa 0,78%).</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-198"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-198" name="pyield.igpm.taxa_projetada--source--__codelineno-0-198"></a><span class="sd">            - data_coleta (dt.date): Dia em que a ANBIMA coletou as</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-199"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-199" name="pyield.igpm.taxa_projetada--source--__codelineno-0-199"></a><span class="sd">              projeções.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-200"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-200" name="pyield.igpm.taxa_projetada--source--__codelineno-0-200"></a><span class="sd">            - data_validade (dt.date): Data a partir da qual a projeção vale</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-201"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-201" name="pyield.igpm.taxa_projetada--source--__codelineno-0-201"></a><span class="sd">              para a atualização do Valor Nominal dos títulos indexados ao</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-202"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-202" name="pyield.igpm.taxa_projetada--source--__codelineno-0-202"></a><span class="sd">              IGP-M.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-203"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-203" name="pyield.igpm.taxa_projetada--source--__codelineno-0-203"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-204"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-204" name="pyield.igpm.taxa_projetada--source--__codelineno-0-204"></a><span class="sd">        Retorna ``None`` quando nenhuma projeção do mês corrente está</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-205"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-205" name="pyield.igpm.taxa_projetada--source--__codelineno-0-205"></a><span class="sd">        vigente, o que ocorre entre a divulgação do IGP-M fechado e a data de</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-206"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-206" name="pyield.igpm.taxa_projetada--source--__codelineno-0-206"></a><span class="sd">        validade da primeira projeção do mês seguinte. Nesse intervalo, a</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-207"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-207" name="pyield.igpm.taxa_projetada--source--__codelineno-0-207"></a><span class="sd">        atualização do VNA usa o índice oficial.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-208"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-208" name="pyield.igpm.taxa_projetada--source--__codelineno-0-208"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-209"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-209" name="pyield.igpm.taxa_projetada--source--__codelineno-0-209"></a><span class="sd">    Raises:</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-210"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-210" name="pyield.igpm.taxa_projetada--source--__codelineno-0-210"></a><span class="sd">        ConnectionError: Se houver erro de conexão com o site da ANBIMA.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-211"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-211" name="pyield.igpm.taxa_projetada--source--__codelineno-0-211"></a><span class="sd">        ValueError: Se a página não tiver a estrutura esperada.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-212"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-212" name="pyield.igpm.taxa_projetada--source--__codelineno-0-212"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-213"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-213" name="pyield.igpm.taxa_projetada--source--__codelineno-0-213"></a><span class="sd">    Notes:</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-214"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-214" name="pyield.igpm.taxa_projetada--source--__codelineno-0-214"></a><span class="sd">        Fonte: ANBIMA, página "Projeções IPCA e IGP-M"</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-215"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-215" name="pyield.igpm.taxa_projetada--source--__codelineno-0-215"></a><span class="sd">        (https://www.anbima.com.br/pt_br/informar/estatisticas/precos-e-indices/projecao-de-inflacao-gp-m.htm),</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-216"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-216" name="pyield.igpm.taxa_projetada--source--__codelineno-0-216"></a><span class="sd">        lida do conteúdo que o portal carrega dinamicamente.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-217"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-217" name="pyield.igpm.taxa_projetada--source--__codelineno-0-217"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-218"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-218" name="pyield.igpm.taxa_projetada--source--__codelineno-0-218"></a><span class="sd">        A coleta ocorre no dia da divulgação de cada prévia e do IGP-M</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-219"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-219" name="pyield.igpm.taxa_projetada--source--__codelineno-0-219"></a><span class="sd">        fechado; o resultado é publicado por volta das 17h30 e passa a valer</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-220"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-220" name="pyield.igpm.taxa_projetada--source--__codelineno-0-220"></a><span class="sd">        na data de validade informada pela ANBIMA. Uma projeção</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-221"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-221" name="pyield.igpm.taxa_projetada--source--__codelineno-0-221"></a><span class="sd">        recém-divulgada só é retornada a partir da sua data de validade.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-222"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-222" name="pyield.igpm.taxa_projetada--source--__codelineno-0-222"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-223"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-223" name="pyield.igpm.taxa_projetada--source--__codelineno-0-223"></a><span class="sd">        O valor é convertido do texto da página para Decimal, dividido por</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-224"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-224" name="pyield.igpm.taxa_projetada--source--__codelineno-0-224"></a><span class="sd">        100 e arredondado em quatro casas decimais, com empate para o par.</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-225"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-225" name="pyield.igpm.taxa_projetada--source--__codelineno-0-225"></a>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-226"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-226" name="pyield.igpm.taxa_projetada--source--__codelineno-0-226"></a><span class="sd">    Examples:</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-227"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-227" name="pyield.igpm.taxa_projetada--source--__codelineno-0-227"></a><span class="sd">        &gt;&gt;&gt; projecao = yd.igpm.taxa_projetada()</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-228"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-228" name="pyield.igpm.taxa_projetada--source--__codelineno-0-228"></a><span class="sd">        &gt;&gt;&gt; projecao is None or projecao.data_validade &lt;= yd.hoje()</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-229"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-229" name="pyield.igpm.taxa_projetada--source--__codelineno-0-229"></a><span class="sd">        True</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-230"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-230" name="pyield.igpm.taxa_projetada--source--__codelineno-0-230"></a><span class="sd">    """</span>
-</span><span id="pyield.igpm.taxa_projetada--source--__span-0-231"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-231" name="pyield.igpm.taxa_projetada--source--__codelineno-0-231"></a>    <span class="k">return</span> <span class="n">_projecao_vigente</span><span class="p">(</span><span class="s2">"IGP-M"</span><span class="p">)</span>
+<span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-231">231</a></span>
+<span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-232">232</a></span>
+<span class="normal"><a href="#pyield.igpm.taxa_projetada--source--__codelineno-0-233">233</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyield.igpm.taxa_projetada--source--__span-0-186"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-186" name="pyield.igpm.taxa_projetada--source--__codelineno-0-186"></a><span class="k">def</span><span class="w"> </span><span class="nf">igpm_taxa_projetada</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">ProjecaoIndicador</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-187"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-187" name="pyield.igpm.taxa_projetada--source--__codelineno-0-187"></a><span class="w">    </span><span class="sd">"""Obtém a projeção do IGP-M vigente hoje, segundo a ANBIMA.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-188"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-188" name="pyield.igpm.taxa_projetada--source--__codelineno-0-188"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-189"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-189" name="pyield.igpm.taxa_projetada--source--__codelineno-0-189"></a><span class="sd">    A função consulta a página de projeções do Grupo Consultivo Permanente</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-190"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-190" name="pyield.igpm.taxa_projetada--source--__codelineno-0-190"></a><span class="sd">    Macroeconômico da ANBIMA e seleciona, entre as projeções do mês corrente,</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-191"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-191" name="pyield.igpm.taxa_projetada--source--__codelineno-0-191"></a><span class="sd">    a de maior data de validade que não seja posterior à data de hoje no</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-192"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-192" name="pyield.igpm.taxa_projetada--source--__codelineno-0-192"></a><span class="sd">    Brasil.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-193"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-193" name="pyield.igpm.taxa_projetada--source--__codelineno-0-193"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-194"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-194" name="pyield.igpm.taxa_projetada--source--__codelineno-0-194"></a><span class="sd">    Returns:</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-195"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-195" name="pyield.igpm.taxa_projetada--source--__codelineno-0-195"></a><span class="sd">        ProjecaoIndicador | None: Objeto contendo:</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-196"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-196" name="pyield.igpm.taxa_projetada--source--__codelineno-0-196"></a><span class="sd">            - competencia (dt.date): Primeiro dia do mês de referência da</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-197"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-197" name="pyield.igpm.taxa_projetada--source--__codelineno-0-197"></a><span class="sd">              projeção (ex.: ``dt.date(2026, 11, 1)``).</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-198"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-198" name="pyield.igpm.taxa_projetada--source--__codelineno-0-198"></a><span class="sd">            - valor_projetado (Decimal): Valor projetado do IGP-M em unidade</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-199"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-199" name="pyield.igpm.taxa_projetada--source--__codelineno-0-199"></a><span class="sd">              decimal, com quatro casas decimais (0.0078 representa 0,78%).</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-200"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-200" name="pyield.igpm.taxa_projetada--source--__codelineno-0-200"></a><span class="sd">            - data_coleta (dt.date): Dia em que a ANBIMA coletou as</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-201"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-201" name="pyield.igpm.taxa_projetada--source--__codelineno-0-201"></a><span class="sd">              projeções.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-202"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-202" name="pyield.igpm.taxa_projetada--source--__codelineno-0-202"></a><span class="sd">            - data_validade (dt.date): Data a partir da qual a projeção vale</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-203"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-203" name="pyield.igpm.taxa_projetada--source--__codelineno-0-203"></a><span class="sd">              para a atualização do Valor Nominal dos títulos indexados ao</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-204"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-204" name="pyield.igpm.taxa_projetada--source--__codelineno-0-204"></a><span class="sd">              IGP-M.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-205"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-205" name="pyield.igpm.taxa_projetada--source--__codelineno-0-205"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-206"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-206" name="pyield.igpm.taxa_projetada--source--__codelineno-0-206"></a><span class="sd">        Retorna ``None`` quando nenhuma projeção do mês corrente está</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-207"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-207" name="pyield.igpm.taxa_projetada--source--__codelineno-0-207"></a><span class="sd">        vigente, o que ocorre entre a divulgação do IGP-M fechado e a data de</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-208"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-208" name="pyield.igpm.taxa_projetada--source--__codelineno-0-208"></a><span class="sd">        validade da primeira projeção do mês seguinte. Nesse intervalo, a</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-209"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-209" name="pyield.igpm.taxa_projetada--source--__codelineno-0-209"></a><span class="sd">        atualização do VNA usa o índice oficial.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-210"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-210" name="pyield.igpm.taxa_projetada--source--__codelineno-0-210"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-211"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-211" name="pyield.igpm.taxa_projetada--source--__codelineno-0-211"></a><span class="sd">    Raises:</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-212"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-212" name="pyield.igpm.taxa_projetada--source--__codelineno-0-212"></a><span class="sd">        ConnectionError: Se houver erro de conexão com o site da ANBIMA.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-213"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-213" name="pyield.igpm.taxa_projetada--source--__codelineno-0-213"></a><span class="sd">        ValueError: Se a página não tiver a estrutura esperada.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-214"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-214" name="pyield.igpm.taxa_projetada--source--__codelineno-0-214"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-215"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-215" name="pyield.igpm.taxa_projetada--source--__codelineno-0-215"></a><span class="sd">    Notes:</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-216"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-216" name="pyield.igpm.taxa_projetada--source--__codelineno-0-216"></a><span class="sd">        Fonte: ANBIMA, página "Projeções IPCA e IGP-M"</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-217"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-217" name="pyield.igpm.taxa_projetada--source--__codelineno-0-217"></a><span class="sd">        (https://www.anbima.com.br/pt_br/informar/estatisticas/precos-e-indices/projecao-de-inflacao-gp-m.htm),</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-218"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-218" name="pyield.igpm.taxa_projetada--source--__codelineno-0-218"></a><span class="sd">        lida do conteúdo que o portal carrega dinamicamente.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-219"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-219" name="pyield.igpm.taxa_projetada--source--__codelineno-0-219"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-220"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-220" name="pyield.igpm.taxa_projetada--source--__codelineno-0-220"></a><span class="sd">        A coleta ocorre no dia da divulgação de cada prévia e do IGP-M</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-221"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-221" name="pyield.igpm.taxa_projetada--source--__codelineno-0-221"></a><span class="sd">        fechado; o resultado é publicado por volta das 17h30 e passa a valer</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-222"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-222" name="pyield.igpm.taxa_projetada--source--__codelineno-0-222"></a><span class="sd">        na data de validade informada pela ANBIMA. Uma projeção</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-223"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-223" name="pyield.igpm.taxa_projetada--source--__codelineno-0-223"></a><span class="sd">        recém-divulgada só é retornada a partir da sua data de validade.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-224"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-224" name="pyield.igpm.taxa_projetada--source--__codelineno-0-224"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-225"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-225" name="pyield.igpm.taxa_projetada--source--__codelineno-0-225"></a><span class="sd">        O valor é convertido do texto da página para Decimal, dividido por</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-226"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-226" name="pyield.igpm.taxa_projetada--source--__codelineno-0-226"></a><span class="sd">        100 e arredondado em quatro casas decimais, com empate para o par.</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-227"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-227" name="pyield.igpm.taxa_projetada--source--__codelineno-0-227"></a>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-228"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-228" name="pyield.igpm.taxa_projetada--source--__codelineno-0-228"></a><span class="sd">    Examples:</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-229"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-229" name="pyield.igpm.taxa_projetada--source--__codelineno-0-229"></a><span class="sd">        &gt;&gt;&gt; projecao = yd.igpm.taxa_projetada()</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-230"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-230" name="pyield.igpm.taxa_projetada--source--__codelineno-0-230"></a><span class="sd">        &gt;&gt;&gt; projecao is None or projecao.data_validade &lt;= yd.hoje()</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-231"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-231" name="pyield.igpm.taxa_projetada--source--__codelineno-0-231"></a><span class="sd">        True</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-232"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-232" name="pyield.igpm.taxa_projetada--source--__codelineno-0-232"></a><span class="sd">    """</span>
+</span><span id="pyield.igpm.taxa_projetada--source--__span-0-233"><a id="pyield.igpm.taxa_projetada--source--__codelineno-0-233" name="pyield.igpm.taxa_projetada--source--__codelineno-0-233"></a>    <span class="k">return</span> <span class="n">_projecao_vigente</span><span class="p">(</span><span class="s2">"IGP-M"</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -3670,7 +3728,8 @@ Para acompanhar as últimas competências, sem fixar os valores:</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["navigation.instant","content.action.copy"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copiado para área de transferência","clipboard.copy":"Copiar para área de transferência","clipboard.error":"Could not copy to clipboard","search.result.more.one":"mais 1 nesta página","search.result.more.other":"# mais nesta página","search.result.none":"Nenhum documento encontrado","search.result.one":"1 documento encontrado","search.result.other":"# documentos encontrados","search.result.placeholder":"Digite para iniciar a busca","search.result.term.missing":"Ausente","select.version":"Selecione a versão"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.3cb411a8.min.js"></script>
+      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
       
         <script src="../javascripts/mathjax.js"></script>
       

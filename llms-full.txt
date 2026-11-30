@@ -921,7 +921,7 @@ Consulta dos leilões de operações compromissadas (repos) realizados pelo BCB.
 
 Fonte oficial (API OData): https://olinda.bcb.gov.br/olinda/servico/leiloes\_selic/versao/v1/aplicacao\#!/recursos/leiloes\_compromissadas
 
-Exemplo de chamada bruta (CSV): https://olinda.bcb.gov.br/olinda/servico/leiloes\_selic/versao/v1/odata/leiloes\_compromissadas(dataLancamentoInicio=@dataLancamentoInicio,dataLancamentoFim=@dataLancamentoFim,horaInicio=@horaInicio,dataLiquidacao=@dataLiquidacao,dataRetorno=@dataRetorno,publicoPermitidoLeilao=@publicoPermitidoLeilao,nomeTipoOferta=@nomeTipoOferta)?@dataLancamentoInicio='2025-08-21'&amp;@dataLancamentoFim='2025-08-21'&amp;$format=text/csv
+Exemplo de chamada bruta (CSV): https://olinda.bcb.gov.br/olinda/servico/leiloes\_selic/versao/v1/odata/leiloes\_compromissadas(dataLancamentoInicio=@dataLancamentoInicio,dataLancamentoFim=@dataLancamentoFim,horaInicio=@horaInicio,dataLiquidacao=@dataLiquidacao,dataRetorno=@dataRetorno,publicoPermitidoLeilao=@publicoPermitidoLeilao,nomeTipoOferta=@nomeTipoOferta)?@dataLancamentoInicio='2025-08-21'&@dataLancamentoFim='2025-08-21'&$format=text/csv
 
 Exemplo (CSV original): id , dataMovimento, horaInicio, publicoPermitidoLeilao, numeroComunicado, nomeTipoOferta , ofertante , prazoDiasCorridos, dataLiquidacao, dataRetorno, volumeAceito, taxaCorte, percentualCorte ac1b013d13d6fb1d9d9e251b800010ee, 2025-08-21 , 09:00 , SomenteDealer , null , Tomador , Banco Central, 1, 2025-08-21 , 2025-08-22 , 647707406, "14,9" , 0 ac1b013d13d6fb1d9d9e251b8000121e, 2025-08-21 , 12:00 , TodoMercado , 43716 , Compromissada 1047, Banco Central, 91, 2025-08-22 , 2025-11-21 , 5000000, "99,78" , "64,13"
 
@@ -2836,15 +2836,15 @@ shape: (1, 1)
 
 # IGP-M
 
-As escalas e a cobertura dos números-índice foram ajustadas na [0.63.0](<https://crdcj.github.io/PYield/release-0.63.0/index.md#cobertura-e-organizacao-do-igp-m>).
+As escalas e a cobertura dos números-índice foram ajustadas na [0.63.0](<https://crdcj.github.io/PYield/release-0.63.0/index.md#cobertura-e-organizacao-do-igp-m>). A fonte dos números-índice passou a ser o SGS/BCB na [0.66.1](<https://crdcj.github.io/PYield/release-0.66.1/index.md#numeros-indice-do-igp-m-pelo-sgsbcb>).
 
 As taxas mensais são retornadas como `Decimal` em `yd.igpm.taxa()` e como `Decimal(18, 4)` na coluna `taxa` de `yd.igpm.taxa_serie()`. A unidade é decimal: `Decimal("0.0027")` representa 0,27%. Os valores são convertidos diretamente do texto do SGS/BCB, sem passagem por `float`.
 
 Quando indisponível, a consulta escalar retorna `Decimal("NaN")`; use `.is_nan()` para verificar. A consulta de série retorna um DataFrame vazio com o mesmo esquema. A série de taxas representa a variação mensal.
 
-Os números-índice são obtidos com `yd.igpm.indice(data)` e `yd.igpm.indice_serie(inicio, fim)` ou `yd.igpm.indice_serie(ultimos=n)`. A fonte é a FGV/Conjuntura Econômica, disponibilizada pelo [Ipeadata](<https://www.ipeadata.gov.br/api/>) na série `IGP12_IGPM12`. O retorno escalar usa `Decimal` com três casas e a coluna `indice` usa `Decimal(18, 3)`. A cobertura começa em **agosto de 1994**, base 100 da série. A coluna `competencia` (`Date`) identifica o mês pelo seu primeiro dia, como nas demais séries mensais da biblioteca. O índice indisponível retorna `Decimal("NaN")` na consulta escalar.
+Os números-índice são obtidos com `yd.igpm.indice(data)` e `yd.igpm.indice_serie(inicio, fim)` ou `yd.igpm.indice_serie(ultimos=n)`. A fonte é a FGV, pela série 28655 do SGS/BCB, que publica a variação mensal compatível com o número-índice, com dez casas percentuais. A biblioteca encadeia essas variações a partir de agosto de 1994 = 100 e arredonda cada índice para três casas. O resultado reproduz os números-índice da FGV; a conferência cobriu agosto de 1994 a outubro de 2026, com a série `IGP12_IGPM12` do [Ipeadata](<https://www.ipeadata.gov.br/api/>). O retorno escalar usa `Decimal` com três casas e a coluna `indice` usa `Decimal(18, 3)`. A cobertura começa em **agosto de 1994**, base 100 da série. A coluna `competencia` (`Date`) identifica o mês pelo seu primeiro dia, como nas demais séries mensais da biblioteca. O índice indisponível retorna `Decimal("NaN")` na consulta escalar.
 
-O corte acompanha a base do índice: julho de 1994 ainda tem quatro casas decimais na fonte (`92.9684`); de agosto de 1994 em diante, três casas preservam os valores. A biblioteca cobre esse período para manter um esquema simples e coerente com seu uso em cálculos financeiros em reais. Competências anteriores ao corte são omitidas nas séries e retornam `Decimal("NaN")` na consulta escalar. Um intervalo que atravesse o corte retorna somente agosto de 1994 em diante; um intervalo inteiramente anterior retorna DataFrame vazio, com o mesmo esquema. A seleção por `ultimos` também respeita esse limite.
+O corte acompanha a base do índice: julho de 1994 ainda tem quatro casas decimais no Ipeadata (`92.9684`); de agosto de 1994 em diante, três casas preservam os valores. A biblioteca cobre esse período para manter um esquema simples e coerente com seu uso em cálculos financeiros em reais. Competências anteriores ao corte são omitidas nas séries e retornam `Decimal("NaN")` na consulta escalar. Um intervalo que atravesse o corte retorna somente agosto de 1994 em diante; um intervalo inteiramente anterior retorna DataFrame vazio, com o mesmo esquema. A seleção por `ultimos` também respeita esse limite.
 
 Para consultar os valores anteriores com sua precisão original, acesse a [série completa na API do Ipeadata](<https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO=> "IGP12_IGPM12")). Essa consulta é feita diretamente na fonte, fora da API de índices do PYield. A biblioteca omite esses índices, em vez de retorná-los com precisão reduzida. A cobertura das taxas mensais segue a série SGS 189. A projeção da ANBIMA, em `yd.igpm.taxa_projetada().valor_projetado`, também retorna `Decimal` com quatro casas.
 
@@ -2916,7 +2916,7 @@ Seleciona as divulgações previstas a partir de hoje, sem incluir prévias dece
 
 Obtém o número-índice do IGP-M para um mês específico.
 
-Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série `IGP12_IGPM12`, com base agosto de 1994 = 100.
+Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal compatível com o número-índice), com base agosto de 1994 = 100.
 
 Parameters:
 
@@ -2949,7 +2949,7 @@ Decimal('NaN')
 
 Obtém os números-índice mensais do IGP-M por intervalo ou últimos meses.
 
-Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série `IGP12_IGPM12`, com base agosto de 1994 = 100.
+Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal compatível com o número-índice), com base agosto de 1994 = 100.
 
 Parameters:
 
@@ -2973,13 +2973,13 @@ Returns:
 
 **Notes**
 
-Os números do JSON são lidos diretamente como Decimal, sem passagem por float. A cobertura começa em agosto de 1994, base 100 da série, com três casas decimais. Os valores anteriores, que exigem mais casas, ficam fora do escopo da biblioteca e podem ser consultados diretamente na série original do Ipeadata. Valores ausentes e competências anteriores ao corte são omitidos; intervalos inteiramente anteriores retornam vazios. O limite também se aplica à seleção por ultimos.
+O SGS publica a variação mensal com dez casas percentuais, não o número-índice. Cada índice é o anterior multiplicado por `1 + variação / 100` e arredondado para três casas, a partir de agosto de 1994 = 100. As variações são lidas do texto do JSON diretamente como Decimal, sem passagem por float. O encadeamento reproduz os números-índice da FGV; a conferência cobriu agosto de 1994 a outubro de 2026, com a série `IGP12_IGPM12` do Ipeadata. A cobertura começa em agosto de 1994, base 100 da série, com três casas decimais. Os valores anteriores, que exigem mais casas, ficam fora do escopo da biblioteca e podem ser consultados diretamente na série `IGP12_IGPM12` do Ipeadata. Competências anteriores ao corte são omitidas; intervalos inteiramente anteriores retornam vazios. O limite também se aplica à seleção por ultimos.
 
 Raises:
 
 | Type | Description |
 | --- | --- |
-| `ValueError` | Se não informar `inicio` nem `ultimos`, se `ultimos` for menor ou igual a zero ou se alguma data for inválida. |
+| `ValueError` | Se não informar `inicio` nem `ultimos`, se `ultimos` for menor ou igual a zero, se alguma data for inválida ou se a série do SGS vier com competência ausente ou fora de ordem. |
 
 Examples:
 
@@ -3124,7 +3124,7 @@ A taxa é mensal e decimal: março registra deflação de 0,34%. Para acompanhar
 >>> df = yd.igpm.taxa_serie(ultimos=12)
 ```
 
-[![PyPI version](<https://img.shields.io/pypi/v/pyield.svg>)](<https://pypi.python.org/pypi/pyield>) [![Made with Python](<https://img.shields.io/badge/Python-%3E=3.12-blue?logo=python&amp;logoColor=white>)](<https://python.org>) [![Powered by Polars](<https://img.shields.io/badge/Powered by-Polars-blue>)](<https://pola.rs/>) [![License](<https://img.shields.io/badge/License-MIT-blue>)](<https://github.com/crdcj/PYield/blob/main/LICENSE>)
+[![PyPI version](<https://img.shields.io/pypi/v/pyield.svg>)](<https://pypi.python.org/pypi/pyield>) [![Made with Python](<https://img.shields.io/badge/Python-%3E=3.12-blue?logo=python&logoColor=white>)](<https://python.org>) [![Powered by Polars](<https://img.shields.io/badge/Powered by-Polars-blue>)](<https://pola.rs/>) [![License](<https://img.shields.io/badge/License-MIT-blue>)](<https://github.com/crdcj/PYield/blob/main/LICENSE>)
 
 # PYield: Toolkit de Renda Fixa Brasileira
 
@@ -7439,7 +7439,7 @@ A aderência histórica é evidência de compatibilidade com a fórmula, não ac
 
 ## Verificação do VNA-base da NTN-C
 
-O teste em `tests/vna/test_calcular_base_ntnc.py` exercita a função pública `yd.vna.calcular_base` com os números-índice do IGP-M da FGV disponibilizados pelo Ipeadata. Usa o JSON já preservado em `tests/igpm/data/igpm_ipeadata_202609.json` e o Parquet oficial de NTN-C, sem alterar os valores de referência. Complementa o teste de reconstrução que já existia em `tests/igpm/test_indices.py`.
+O teste em `tests/vna/test_calcular_base_ntnc.py` exercita a função pública `yd.vna.calcular_base` com os números-índice do IGP-M da FGV reconstruídos com a série 28655 do SGS/BCB. Usa o JSON preservado em `tests/igpm/data/igpm_sgs_28655_202609.json` e o Parquet oficial de NTN-C, sem alterar os valores de referência. Complementa o teste de reconstrução que já existia em `tests/igpm/test_indices.py`.
 
 | Série por anos de vencimento | Referências verificadas | Origem do cálculo | Resultado |
 | --- | ---: | --- | --- |
@@ -7512,7 +7512,7 @@ Esta é a referência normativa adotada pelo PYield para determinar a posição 
 - Órgão: Banco Central do Brasil (BCB).
 - Norma: Resolução BCB nº 55, de 16 de dezembro de 2020.
 - Objeto: Regulamento do Sistema Especial de Liquidação e de Custódia (Selic).
-- [Versão vigente no Banco Central](<https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=55&amp;tipo=Resolução+BCB>).
+- [Versão vigente no Banco Central](<https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=55&tipo=Resolução+BCB>).
 - Versão consultada em 14/08/2026, indicada pelo BCB como atualizada em 02/09/2024.
 
 ## Titularidade dos fluxos
@@ -8248,12 +8248,61 @@ Fora o prazo negativo em `yd.interpolar`, os valores de `yd.Interpolador` e de `
 
 As funções de curva zero de NTN-B1 e NTN-C passam a interpolar com `yd.Interpolador`, como as demais funções de títulos. A taxa interpolada de cada fluxo pode mudar no último dígito, na ordem de 1e-15; os valores cobertos pelos testes não mudaram.
 
+# Novidades na versão 0.66.1
+
+Os números-índice do IGP-M passam a ser obtidos no SGS do Banco Central e ficam disponíveis assim que a variação mensal é publicada. A versão também corrige a consulta intradia de derivativos, que gerava erro com o Polars 2.2.0.
+
+Há uma mudança incompatível: em `yd.vna.contexto`, a coluna `origem_indice` da NTN-C passa de `"FGV/Ipeadata"` para `"SGS/BCB"`. Os valores dos índices, as assinaturas, as colunas e os tipos de `yd.igpm.indice` e `yd.igpm.indice_serie` não mudam.
+
+## Números-índice do IGP-M pelo SGS/BCB
+
+`yd.igpm.indice` e `yd.igpm.indice_serie` consultavam a série `IGP12_IGPM12` do Ipeadata. O índice de novembro de 2026 foi divulgado pela FGV em 27/11/2026 e, em 30/11/2026, o Ipeadata ainda terminava em outubro. Nesse intervalo, a consulta do índice retornava `Decimal("NaN")`, embora `yd.igpm.taxa` já informasse a variação do mês.
+
+A fonte agora é a série 28655 do SGS/BCB, "variação mensal compatível com o número-índice", que o Banco Central publica com dez casas percentuais. O SGS não tem uma série com o número-índice do IGP-M. A biblioteca o reconstrói: parte de agosto de 1994 = 100 e, a cada mês, multiplica o índice anterior por `1 + variação / 100` e arredonda o resultado para três casas, em `Decimal`.
+
+```python
+yd.igpm.indice("30-11-2026")
+# antes: Decimal('NaN')
+# agora: Decimal('1259.360')
+```
+
+A série 189, usada em `yd.igpm.taxa`, não serve para esse cálculo, porque tem duas casas percentuais: com 1,24% em novembro, o resultado seria 1259,329 em vez de 1259,360.
+
+Os valores retornados são os mesmos de antes. O encadeamento reproduz as 386 competências de agosto de 1994 a setembro de 2026 do JSON do Ipeadata preservado nos testes, e também outubro de 2026. O índice de novembro de 2026 coincide com o do comunicado da FGV. A cobertura continua começando em agosto de 1994; os valores anteriores seguem disponíveis diretamente no [Ipeadata](<https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO=> "IGP12_IGPM12")).
+
+Como cada índice depende do anterior, um mês ausente ou fora de ordem na resposta do SGS deslocaria todos os índices seguintes. Nesse caso a consulta gera `ValueError`, que informa a competência esperada e a recebida, em vez de retornar valores incorretos.
+
+## `origem_indice` da NTN-C em `yd.vna.contexto`
+
+A coluna `origem_indice` identifica de onde vêm `indice_anterior` e `indice_atual`. Para a NTN-C, o valor acompanha a nova fonte:
+
+```python
+yd.vna.contexto("NTN-C", "30-11-2026", "01-01-2031")["origem_indice"].item()
+# antes: 'FGV/Ipeadata'
+# agora: 'SGS/BCB'
+```
+
+É o mesmo texto que `origem_inflacao` já usa para a taxa do IGP-M. As duas colunas apontam o SGS, em séries distintas: a 189 para a taxa e a 28655 para os números-índice. Quem compara ou filtra por `"FGV/Ipeadata"` deve trocar o texto:
+
+```python
+df.filter(pl.col("origem_indice") == "SGS/BCB")
+```
+
+Para a NTN-B, o valor continua `"IBGE"`.
+
+## Consulta intradia de derivativos com Polars 2.2.0
+
+`yd.futuro.intradia("DOL")` gerava `ComputeError` com o Polars 2.2.0, publicado em 24/11/2026. A resposta da B3 para o dólar reúne futuros e opções, e algumas chaves só aparecem depois da linha 2.000. O esquema era inferido pelas 100 primeiras linhas; até o Polars 2.1.0, as chaves seguintes eram descartadas em silêncio, e a partir do 2.2.0 passaram a gerar erro.
+
+O esquema agora é inferido com a resposta inteira. As colunas de `yd.futuro.intradia` não mudam. Nas respostas preservadas nos testes, os valores dos contratos futuros são os mesmos de antes; a inferência parcial afetava linhas de opções, que essa função não retorna.
+
 # Notas de versão
 
 Cada versão tem uma página com as mudanças, o racional das decisões e as orientações de migração. Consulte também as [releases do GitHub](<https://github.com/crdcj/PYield/releases>) para as publicações.
 
 | Versão | Principais mudanças |
 | --- | --- |
+| [0.66.1](<https://crdcj.github.io/PYield/release-0.66.1/index.md>) | Números-índice do IGP-M pelo SGS/BCB (série 28655), disponíveis junto com a variação mensal; `origem_indice` da NTN-C em `yd.vna.contexto` passa a `SGS/BCB`; correção de `ComputeError` em `yd.futuro.intradia` com Polars 2.2.0. |
 | [0.66.0](<https://crdcj.github.io/PYield/release-0.66.0/index.md>) | `yd.interpolar` dedicada ao cálculo em lote, com datas e método obrigatórios e parâmetros nomeados; `Interpolador` aceita sequência de prazos; prazo negativo sem taxa e prazo de tipo não inteiro com erro no interpolador. |
 | [0.65.0](<https://crdcj.github.io/PYield/release-0.65.0/index.md>) | Projeção vigente de IPCA e IGP-M pela página de projeções da ANBIMA, com data de coleta e de validade, em `yd.ipca.taxa_projetada` e no novo `yd.igpm.taxa_projetada`; mês de referência das séries mensais como `competencia` (`Date`). |
 | [0.64.1](<https://crdcj.github.io/PYield/release-0.64.1/index.md>) | Timeout de leitura menor na primeira tentativa e dobrado na retentativa, com limites revistos por fonte; correção de `ComputeError` em `yd.cpm.contratos`. |
@@ -9537,7 +9586,7 @@ O contexto descreve os dados da vigência, incluindo a distinção entre taxa me
 | `competencia_anterior` | Primeiro dia do mês anterior à `competencia` |
 | `indice_anterior` | Número-índice de `competencia_anterior` |
 | `indice_atual` | Número-índice de `competencia`, o mês do início da vigência |
-| `origem_indice` | `IBGE` para IPCA ou `FGV/Ipeadata` para IGP-M; nula se ambos os índices estiverem ausentes |
+| `origem_indice` | `IBGE` para IPCA ou `SGS/BCB` para IGP-M; nula se ambos os índices estiverem ausentes |
 | `inflacao` | Taxa mensal publicada ou projeção informada, em unidade decimal |
 
 Para NTN-B, uma data entre 15/07 e 14/08 seleciona os índices de junho e julho. Para NTN-C, uma data de setembro seleciona os índices de agosto e setembro. Os índices usam `Decimal(18, 2)` para IPCA e `Decimal(18, 3)` para IGP-M, inclusive quando nulos. A cobertura dos números-índice do IGP-M começa em agosto de 1994. Competências anteriores ficam nulas; no contexto de agosto de 1994, `indice_anterior` é nulo e `indice_atual` pode trazer `100.000`. Consulte o [corte histórico do IGP-M](<https://crdcj.github.io/PYield/igpm/index.md>) para acessar o período anterior diretamente na fonte.
@@ -9554,7 +9603,7 @@ indices = contexto.select(
 #  Decimal('7640.15'), Decimal('7652.37'))
 ```
 
-Os dois índices são consultados independentemente da taxa mensal e da publicação do VNA final. Cada índice ausente fica nulo, sem estimativa por projeção ou por razão entre VNAs. Na NTN-C, `origem_inflacao` identifica o SGS/BCB, enquanto `origem_indice` identifica a FGV via Ipeadata; as fontes podem ter disponibilidades diferentes.
+Os dois índices são consultados independentemente da taxa mensal e da publicação do VNA final. Cada índice ausente fica nulo, sem estimativa por projeção ou por razão entre VNAs. Na NTN-C, `origem_inflacao` e `origem_indice` identificam o SGS/BCB, em séries distintas: a 189 para a taxa e a 28655 para os números-índice; as séries podem ter disponibilidades diferentes.
 
 A projeção opcional `inflacao_projetada` só é usada quando a taxa realizada estiver indisponível. Esse parâmetro aceita as mesmas entradas de `yd.vna.projetado`: `0.0045`, `Decimal("0.0045")`, `"0.45%"` ou `"0,45%"` representam 0,45%. As entradas são convertidas para `Decimal` sem arredondamento; a coluna `inflacao` permanece em unidade decimal e pode ser passada diretamente a `yd.vna.projetado`. A inflação realizada usa quatro casas decimais; a projeção preserva a escala informada. Sem inflação disponível, a coluna usa escala 4. Essa compatibilidade de formato não torna os cálculos equivalentes: `projetado` aplica o arredondamento de projeção e usa `1 + inflacao`; o pró-rata realizado da NTN-B usa a razão entre os números-índice. A taxa mensal arredondada pode perder precisão em relação a essa razão. Quando há duas referências publicadas, use `yd.vna.valor`: na NTN-B, consulta os índices do IPCA; na NTN-C, interpola pela razão entre os VNAs publicados. O contexto não calcula o VNA nem busca projeções automaticamente. Ele reflete os dados disponíveis no momento da consulta, sem reconstruir o que era conhecido na data solicitada. Para comparar operação e liquidação, consulte cada data e compare `inicio_vigencia`.
 
@@ -9755,7 +9804,7 @@ Returns:
 - vna\_fim (Decimal(18, 6)): VNA publicado no fim; nulo se ausente.
 - indice\_anterior (Decimal(18, escala)): Número-índice da competência anterior; escala 2 para IPCA e 3 para IGP-M. Nulo se ausente.
 - indice\_atual (Decimal(18, escala)): Número-índice da competência da vigência, com a mesma escala de indice\_anterior. Nulo se ausente.
-- origem\_indice (String): "IBGE" ou "FGV/Ipeadata"; nula se ambos os índices estiverem ausentes.
+- origem\_indice (String): "IBGE" ou "SGS/BCB"; nula se ambos os índices estiverem ausentes.
 - inflacao (Decimal(38, escala)): Variação mensal decimal, com escala 4 quando realizada ou indisponível. Para projeções informadas, preserva a escala da entrada. Pode ser passada diretamente a projetado, que aplica as regras de projeção, mesmo para uma taxa realizada.
 - situacao\_inflacao (String): "realizado", "projetado" ou "indisponivel".
 - origem\_inflacao (String): "IBGE", "SGS/BCB" ou "informada"; nula sem taxa.
@@ -9763,7 +9812,7 @@ Returns:
 
 **Notes**
 
-Fontes: histórico do Tesouro Nacional; taxa do IPCA do IBGE e taxa do IGP-M do SGS/BCB; números-índice do IPCA do IBGE e do IGP-M da FGV disponibilizados pelo Ipeadata. A competência é o mês do início da vigência: dia 15 para NTN-B e dia 1 para NTN-C. As consultas refletem os dados disponíveis agora, sem reconstruir o que era conhecido na data solicitada. A inflação realizada não comprova publicação do VNA final. Este contexto não calcula VNA, não infere inflação da razão entre VNAs e não estima uma base ausente. Projeções e dados oficiais permanecem identificados. Os números-índice são consultados independentemente da taxa mensal; não são estimados por projeção nem pela razão entre VNAs. Para IGP-M, a cobertura começa em agosto de 1994. Competências anteriores ao corte ficam nulas, inclusive a anterior de agosto/1994. A razão indice\_atual / indice\_anterior preserva informação que a taxa mensal arredondada pode perder. Passar essa taxa a projetado não reproduz necessariamente o pró-rata realizado com os índices. Para NTN-B, valor usa os índices entre duas referências publicadas; para NTN-C, usa a razão entre os VNAs publicados. Índices disponíveis não comprovam a publicação do VNA final; consulte os campos nulos individualmente. Erros operacionais são propagados, sem tratá-los como falta de dados. Para detectar transição, compare inicio\_vigencia dos contextos de operação e liquidação; cada data seleciona sua própria base.
+Fontes: histórico do Tesouro Nacional; taxa do IPCA do IBGE e taxa do IGP-M do SGS/BCB; números-índice do IPCA do IBGE e do IGP-M da FGV reconstruídos com a série 28655 do SGS/BCB. A competência é o mês do início da vigência: dia 15 para NTN-B e dia 1 para NTN-C. As consultas refletem os dados disponíveis agora, sem reconstruir o que era conhecido na data solicitada. A inflação realizada não comprova publicação do VNA final. Este contexto não calcula VNA, não infere inflação da razão entre VNAs e não estima uma base ausente. Projeções e dados oficiais permanecem identificados. Os números-índice são consultados independentemente da taxa mensal; não são estimados por projeção nem pela razão entre VNAs. Para IGP-M, a cobertura começa em agosto de 1994. Competências anteriores ao corte ficam nulas, inclusive a anterior de agosto/1994. A razão indice\_atual / indice\_anterior preserva informação que a taxa mensal arredondada pode perder. Passar essa taxa a projetado não reproduz necessariamente o pró-rata realizado com os índices. Para NTN-B, valor usa os índices entre duas referências publicadas; para NTN-C, usa a razão entre os VNAs publicados. Índices disponíveis não comprovam a publicação do VNA final; consulte os campos nulos individualmente. Erros operacionais são propagados, sem tratá-los como falta de dados. Para detectar transição, compare inicio\_vigencia dos contextos de operação e liquidação; cada data seleciona sua própria base.
 
 Raises:
 
