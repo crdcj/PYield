@@ -153,7 +153,11 @@ def derivativo_intradia(contrato: str) -> pl.DataFrame:
     if not dados_json:
         return pl.DataFrame()
 
-    df = _processar_colunas_intradia(pl.json_normalize(dados_json))
+    # Chaves e decimais que só aparecem depois das primeiras linhas exigem
+    # inferir o esquema com o payload inteiro.
+    df = _processar_colunas_intradia(
+        pl.json_normalize(dados_json, infer_schema_length=None)
+    )
     horario = (relogio.agora() - dt.timedelta(minutes=15)).time()
     df = df.with_columns(horario_referencia=horario)
     return df.sort("codigo_negociacao")
