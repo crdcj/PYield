@@ -1,8 +1,8 @@
-"""Números-índice do IGP-M da FGV disponibilizados pelo Ipeadata."""
+"""Números-índice do IGP-M da FGV reconstruídos com a série 28655 do SGS/BCB."""
 
 import datetime as dt
 import json
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 import polars as pl
 import requests
@@ -12,41 +12,49 @@ from pyield._internal.converters import converter_datas
 from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike, any_is_empty
 
-_URL_INDICES = (
-    "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='IGP12_IGPM12')"
+_URL_VARIACOES = (
+    "https://api.bcb.gov.br/dados/serie/bcdata.sgs.28655/dados?formato=json"
 )
 _PRIMEIRA_COMPETENCIA = dt.date(1994, 8, 1)
+_INDICE_BASE = Decimal("100.000")
 _TIPO_INDICE = pl.Decimal(precision=18, scale=3)
 _ESQUEMA = {"competencia": pl.Date, "indice": _TIPO_INDICE}
 
 
 def _buscar_historico() -> bytes:
-    """Busca o JSON bruto da série de números-índice do IGP-M."""
-    # Ipeadata indisponível na medição de 11/2026; reavaliar antes de reduzir.
-    resposta = requisitar(requests.get, _URL_INDICES, timeout_leitura=15)
+    """Busca o JSON bruto das variações mensais compatíveis com o número-índice."""
+    # Mesmo limite das demais consultas ao SGS, medido em 11/2026.
+    resposta = requisitar(requests.get, _URL_VARIACOES, timeout_leitura=15)
     return resposta.content
 
 
-def _parsear_historico(conteudo: bytes) -> list[dict[str, str | Decimal | None]]:
-    """Decodifica os números do JSON diretamente como Decimal."""
-    return json.loads(conteudo, parse_float=Decimal)["value"]
+def _parsear_historico(conteudo: bytes) -> list[dict[str, str]]:
+    """Decodifica o JSON, mantendo datas e variações como texto."""
+    return json.loads(conteudo)
 
 
-def _processar_historico(dados: list[dict[str, str | Decimal | None]]) -> pl.DataFrame:
-    """Normaliza as competências mensais e preserva a precisão dos índices."""
-    return (
-        pl.from_dicts(dados, schema={"VALDATA": pl.String, "VALVALOR": _TIPO_INDICE})
-        .select(
-            competencia=pl.col("VALDATA")
-            .str.slice(0, 10)
-            .str.to_date("%Y-%m-%d")
-            .dt.month_start(),
-            indice=pl.col("VALVALOR"),
-        )
-        .filter(pl.col("competencia") >= _PRIMEIRA_COMPETENCIA)
-        .drop_nulls("indice")
-        .sort("competencia")
-    )
+def _processar_historico(dados: list[dict[str, str]]) -> pl.DataFrame:
+    """Encadeia as variações mensais a partir da base agosto de 1994 = 100."""
+    linhas = []
+    indice = _INDICE_BASE
+    esperada = _PRIMEIRA_COMPETENCIA
+    with localcontext(prec=28):
+        for registro in dados:
+            competencia = dt.datetime.strptime(registro["data"], "%d/%m/%Y").date()
+            if competencia < _PRIMEIRA_COMPETENCIA:
+                continue
+            # Um mês ausente ou fora de ordem deslocaria todos os índices seguintes.
+            if competencia != esperada:
+                raise ValueError(
+                    "Série SGS 28655 fora de sequência: esperada a competência "
+                    f"{esperada:%m/%Y}, recebida {competencia:%d/%m/%Y}."
+                )
+            if linhas:
+                fator = 1 + Decimal(registro["valor"]) / 100
+                indice = (indice * fator).quantize(_INDICE_BASE, ROUND_HALF_UP)
+            linhas.append((competencia, indice))
+            esperada = (competencia + dt.timedelta(days=31)).replace(day=1)
+    return pl.DataFrame(linhas, schema=_ESQUEMA, orient="row")
 
 
 def indice_serie(
@@ -57,8 +65,8 @@ def indice_serie(
 ) -> pl.DataFrame:
     """Obtém os números-índice mensais do IGP-M por intervalo ou últimos meses.
 
-    Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série
-    ``IGP12_IGPM12``, com base agosto de 1994 = 100.
+    Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal
+    compatível com o número-índice), com base agosto de 1994 = 100.
 
     Args:
         inicio: Qualquer data no primeiro mês do intervalo.
@@ -76,17 +84,24 @@ def indice_serie(
         * indice (Decimal(18, 3)): número-índice do IGP-M.
 
     Notes:
-        Os números do JSON são lidos diretamente como Decimal, sem passagem
-        por float. A cobertura começa em agosto de 1994, base 100 da série,
+        O SGS publica a variação mensal com dez casas percentuais, não o
+        número-índice. Cada índice é o anterior multiplicado por
+        ``1 + variação / 100`` e arredondado para três casas, a partir de
+        agosto de 1994 = 100. As variações são lidas do texto do JSON
+        diretamente como Decimal, sem passagem por float. O encadeamento
+        reproduz os números-índice da FGV; a conferência cobriu agosto de 1994
+        a outubro de 2026, com a série ``IGP12_IGPM12`` do Ipeadata.
+        A cobertura começa em agosto de 1994, base 100 da série,
         com três casas decimais. Os valores anteriores, que exigem mais casas,
         ficam fora do escopo da biblioteca e podem ser consultados diretamente
-        na série original do Ipeadata. Valores ausentes e competências anteriores
-        ao corte são omitidos; intervalos inteiramente anteriores retornam vazios.
+        na série ``IGP12_IGPM12`` do Ipeadata. Competências anteriores
+        ao corte são omitidas; intervalos inteiramente anteriores retornam vazios.
         O limite também se aplica à seleção por ultimos.
 
     Raises:
         ValueError: Se não informar ``inicio`` nem ``ultimos``, se ``ultimos``
-            for menor ou igual a zero ou se alguma data for inválida.
+            for menor ou igual a zero, se alguma data for inválida ou se a
+            série do SGS vier com competência ausente ou fora de ordem.
 
     Examples:
         >>> yd.igpm.indice_serie("01-06-2000", "31-07-2000")
@@ -124,8 +139,8 @@ def indice_serie(
 def indice(data: DateLike | None) -> Decimal:
     """Obtém o número-índice do IGP-M para um mês específico.
 
-    Fonte: FGV/Conjuntura Econômica, disponibilizada pelo Ipeadata na série
-    ``IGP12_IGPM12``, com base agosto de 1994 = 100.
+    Fonte: FGV, pela série 28655 do SGS do Banco Central (variação mensal
+    compatível com o número-índice), com base agosto de 1994 = 100.
 
     Args:
         data: Qualquer data dentro do mês desejado, nos formatos da biblioteca.

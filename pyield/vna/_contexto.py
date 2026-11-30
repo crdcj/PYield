@@ -69,7 +69,7 @@ def contexto(
             anterior; escala 2 para IPCA e 3 para IGP-M. Nulo se ausente.
         * indice_atual (Decimal(18, escala)): Número-índice da competência da
             vigência, com a mesma escala de indice_anterior. Nulo se ausente.
-        * origem_indice (String): "IBGE" ou "FGV/Ipeadata"; nula se ambos os
+        * origem_indice (String): "IBGE" ou "SGS/BCB"; nula se ambos os
             índices estiverem ausentes.
         * inflacao (Decimal(38, escala)): Variação mensal decimal, com escala 4
             quando realizada ou indisponível. Para projeções informadas, preserva
@@ -84,8 +84,8 @@ def contexto(
     Notes:
         Fontes: histórico do Tesouro Nacional; taxa do IPCA do IBGE e taxa do
         IGP-M do SGS/BCB; números-índice do IPCA do IBGE e do IGP-M da FGV
-        disponibilizados pelo Ipeadata. A competência é o mês do início da
-        vigência: dia 15 para NTN-B e dia 1 para NTN-C. As consultas refletem
+        reconstruídos com a série 28655 do SGS/BCB. A competência é o mês do
+        início da vigência: dia 15 para NTN-B e dia 1 para NTN-C. As consultas refletem
         os dados disponíveis agora, sem reconstruir o que era conhecido na
         data solicitada.
         A inflação realizada não comprova publicação do VNA final. Este contexto
@@ -175,7 +175,7 @@ def contexto(
     )
     origem_indice = None
     if indices.row(0) != (None, None):
-        origem_indice = "IBGE" if titulo == "NTN-B" else "FGV/Ipeadata"
+        origem_indice = "IBGE" if titulo == "NTN-B" else "SGS/BCB"
     pendencias = []
     if vna_base is None:
         pendencias.append("vna_base_indisponivel")

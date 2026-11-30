@@ -244,7 +244,7 @@ mensal e nível do índice:
 | `competencia_anterior` | Primeiro dia do mês anterior à `competencia` |
 | `indice_anterior` | Número-índice de `competencia_anterior` |
 | `indice_atual` | Número-índice de `competencia`, o mês do início da vigência |
-| `origem_indice` | `IBGE` para IPCA ou `FGV/Ipeadata` para IGP-M; nula se ambos os índices estiverem ausentes |
+| `origem_indice` | `IBGE` para IPCA ou `SGS/BCB` para IGP-M; nula se ambos os índices estiverem ausentes |
 | `inflacao` | Taxa mensal publicada ou projeção informada, em unidade decimal |
 
 Para NTN-B, uma data entre 15/07 e 14/08 seleciona os índices de junho e julho.
@@ -270,9 +270,9 @@ indices = contexto.select(
 
 Os dois índices são consultados independentemente da taxa mensal e da publicação
 do VNA final. Cada índice ausente fica nulo, sem estimativa por projeção ou por
-razão entre VNAs. Na NTN-C, `origem_inflacao` identifica o SGS/BCB, enquanto
-`origem_indice` identifica a FGV via Ipeadata; as fontes podem ter disponibilidades
-diferentes.
+razão entre VNAs. Na NTN-C, `origem_inflacao` e `origem_indice` identificam o
+SGS/BCB, em séries distintas: a 189 para a taxa e a 28655 para os números-índice;
+as séries podem ter disponibilidades diferentes.
 
 A projeção opcional `inflacao_projetada` só é usada quando a taxa realizada
 estiver indisponível. Esse parâmetro aceita as mesmas entradas de
