@@ -124,7 +124,9 @@ def _projecao_vigente(indice: _Indice) -> ProjecaoIndicador | None:
     hoje = relogio.hoje()
     projecoes = _processar_projecoes(*_parsear_projecoes(_buscar_projecoes(), indice))
     vigentes = [p for p in projecoes if p.data_validade <= hoje]
-    return max(vigentes, key=lambda p: (p.data_validade, p.data_coleta), default=None)
+    if not vigentes:
+        return None
+    return max(vigentes, key=lambda p: (p.data_validade, p.data_coleta))
 
 
 def ipca_taxa_projetada() -> ProjecaoIndicador | None:
