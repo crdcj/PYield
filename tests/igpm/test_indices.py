@@ -1,6 +1,7 @@
 """Consulta pública dos números-índice com JSON real."""
 
 import datetime as dt
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,7 +11,8 @@ import pytest
 import pyield as yd
 from pyield.igpm import _indices as igpm  # noqa: PLC2701
 
-_DADOS = Path(__file__).parent / "data" / "igpm_ipeadata_202609.json"
+_DADOS = Path(__file__).parent / "data" / "igpm_sgs_28655_202609.json"
+_PUBLICADOS = Path(__file__).parent / "data" / "igpm_ipeadata_202609.json"
 _INICIO_COBERTURA = dt.date(1994, 8, 1)
 _ESQUEMA = {"competencia": pl.Date, "indice": pl.Decimal(precision=18, scale=3)}
 
@@ -153,18 +155,42 @@ def test_intervalo_invertido_nao_busca(monkeypatch):
     assert resultado.schema == _ESQUEMA
 
 
-@pytest.mark.parametrize(
-    "conteudo",
-    [
-        b'{"value": []}',
-        b'{"value": [{"VALDATA": "2000-06-01T00:00:00-03:00", "VALVALOR": null}]}',
-    ],
-)
-def test_resposta_sem_valores_preserva_esquema(monkeypatch, conteudo):
-    monkeypatch.setattr(igpm, "_buscar_historico", lambda: conteudo)
+def test_resposta_sem_valores_preserva_esquema(monkeypatch):
+    monkeypatch.setattr(igpm, "_buscar_historico", lambda: b"[]")
 
     resultado = yd.igpm.indice_serie(ultimos=1)
 
     assert resultado.is_empty()
     assert resultado.schema == _ESQUEMA
     assert yd.igpm.indice("01-06-2000").is_nan()
+
+
+def test_encadeamento_reproduz_indices_publicados():
+    publicados = json.loads(_PUBLICADOS.read_bytes(), parse_float=Decimal)["value"]
+    esperado = {
+        dt.date.fromisoformat(registro["VALDATA"][:10]): registro["VALVALOR"]
+        for registro in publicados
+        if registro["VALVALOR"] is not None
+        and registro["VALDATA"][:10] >= _INICIO_COBERTURA.isoformat()
+    }
+
+    resultado = dict(yd.igpm.indice_serie(ultimos=1000).iter_rows())
+
+    assert resultado == esperado
+
+
+@pytest.mark.parametrize(
+    ("datas", "esperada"),
+    [
+        (["01/08/1994", "01/10/1994"], "09/1994"),
+        (["01/09/1994", "01/10/1994"], "08/1994"),
+        (["01/08/1994", "01/08/1994"], "09/1994"),
+        (["01/08/1994", "01/10/1994", "01/09/1994"], "09/1994"),
+    ],
+)
+def test_serie_fora_de_sequencia_levanta_erro(monkeypatch, datas, esperada):
+    conteudo = json.dumps([{"data": data, "valor": "1.0000000000"} for data in datas])
+    monkeypatch.setattr(igpm, "_buscar_historico", conteudo.encode)
+
+    with pytest.raises(ValueError, match=f"esperada a competência {esperada}"):
+        yd.igpm.indice_serie(ultimos=1)

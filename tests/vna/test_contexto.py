@@ -30,7 +30,7 @@ def fontes_locais(monkeypatch):
     monkeypatch.setattr(
         igpm,
         "_buscar_historico",
-        (_DADOS.parents[1] / "igpm/data/igpm_ipeadata_202609.json").read_bytes,
+        (_DADOS.parents[1] / "igpm/data/igpm_sgs_28655_202609.json").read_bytes,
     )
 
 
@@ -305,7 +305,7 @@ def test_contexto_indices_igpm_preservam_escala_e_competencias(
         assert linha["indice_atual"] is None
     else:
         assert linha["indice_atual"].as_tuple() == Decimal(indice_atual).as_tuple()
-    assert linha["origem_indice"] == "FGV/Ipeadata"
+    assert linha["origem_indice"] == "SGS/BCB"
     assert resultado.schema["indice_anterior"] == pl.Decimal(18, 3)
     assert resultado.schema["indice_atual"] == pl.Decimal(18, 3)
     assert linha["origem_inflacao"] is None
@@ -359,8 +359,8 @@ def test_contexto_indices_disponiveis_sem_vna_final(monkeypatch):
 
 def test_contexto_propaga_erro_na_fonte_dos_indices(monkeypatch):
     def falhar():
-        raise requests.Timeout("Ipeadata indisponível")
+        raise requests.Timeout("SGS indisponível")
 
     monkeypatch.setattr(igpm, "_buscar_historico", falhar)
-    with pytest.raises(requests.Timeout, match="Ipeadata"):
+    with pytest.raises(requests.Timeout, match="SGS"):
         yd.vna.contexto("NTN-C", "30-09-2026", "01-01-2031")

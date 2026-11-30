@@ -2,6 +2,8 @@
 
 As escalas e a cobertura dos números-índice foram ajustadas na
 [0.63.0](release-0.63.0.md#cobertura-e-organizacao-do-igp-m).
+A fonte dos números-índice passou a ser o SGS/BCB na
+[0.66.1](release-0.66.1.md#numeros-indice-do-igp-m-pelo-sgsbcb).
 
 As taxas mensais são retornadas como `Decimal` em `yd.igpm.taxa()` e como
 `Decimal(18, 4)` na coluna `taxa` de `yd.igpm.taxa_serie()`. A unidade é decimal:
@@ -14,8 +16,12 @@ com o mesmo esquema. A série de taxas representa a variação mensal.
 
 Os números-índice são obtidos com `yd.igpm.indice(data)` e
 `yd.igpm.indice_serie(inicio, fim)` ou `yd.igpm.indice_serie(ultimos=n)`.
-A fonte é a FGV/Conjuntura Econômica, disponibilizada pelo
-[Ipeadata](https://www.ipeadata.gov.br/api/) na série `IGP12_IGPM12`.
+A fonte é a FGV, pela série 28655 do SGS/BCB, que publica a variação mensal
+compatível com o número-índice, com dez casas percentuais. A biblioteca encadeia
+essas variações a partir de agosto de 1994 = 100 e arredonda cada índice para
+três casas. O resultado reproduz os números-índice da FGV; a conferência cobriu
+agosto de 1994 a outubro de 2026, com a série `IGP12_IGPM12` do
+[Ipeadata](https://www.ipeadata.gov.br/api/).
 O retorno escalar usa `Decimal` com três casas e a coluna `indice` usa
 `Decimal(18, 3)`. A cobertura começa em **agosto de 1994**, base 100 da série.
 A coluna `competencia` (`Date`) identifica o mês pelo seu primeiro dia, como nas
@@ -23,7 +29,7 @@ demais séries mensais da biblioteca. O índice indisponível retorna
 `Decimal("NaN")` na consulta escalar.
 
 O corte acompanha a base do índice: julho de 1994 ainda tem quatro casas
-decimais na fonte (`92.9684`); de agosto de 1994 em diante, três casas preservam
+decimais no Ipeadata (`92.9684`); de agosto de 1994 em diante, três casas preservam
 os valores. A biblioteca cobre esse período para manter um esquema simples e
 coerente com seu uso em cálculos financeiros em reais. Competências anteriores
 ao corte são omitidas nas séries e retornam `Decimal("NaN")` na consulta

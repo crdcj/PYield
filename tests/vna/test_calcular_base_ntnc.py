@@ -20,7 +20,7 @@ DADOS = Path(__file__).parent / "data"
 
 @pytest.fixture
 def indices(monkeypatch):
-    arquivo = DADOS.parents[1] / "igpm" / "data" / "igpm_ipeadata_202609.json"
+    arquivo = DADOS.parents[1] / "igpm" / "data" / "igpm_sgs_28655_202609.json"
     monkeypatch.setattr(igpm, "_buscar_historico", arquivo.read_bytes)
     return dict(yd.igpm.indice_serie("01-11-1999", "30-09-2026").iter_rows())
 
