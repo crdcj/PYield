@@ -1,7 +1,7 @@
 """Consulta e cálculo de VNA por título.
 
 Disponibiliza ``valor``, ``historico``, ``ultimo``, ``vigencia``, ``projetado``,
-``contexto``, ``calcular_vna`` e ``calcular_base``.
+``realizado``, ``contexto``, ``calcular_vna`` e ``calcular_base``.
 """
 
 from pyield.vna._calculo import calcular_vna
@@ -10,6 +10,7 @@ from pyield.vna._consulta import (
     calcular_base,
     historico,
     projetado,
+    realizado,
     ultimo,
     valor,
     vigencia,
@@ -23,6 +24,7 @@ __all__ = [
     "TipoTitulo",
     "historico",
     "projetado",
+    "realizado",
     "ultimo",
     "valor",
     "vigencia",

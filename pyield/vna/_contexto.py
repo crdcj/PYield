@@ -97,9 +97,10 @@ def contexto(
         ficam nulas, inclusive a anterior de agosto/1994. A razão
         indice_atual / indice_anterior preserva informação que a taxa mensal
         arredondada pode perder. Passar essa taxa a projetado não reproduz
-        necessariamente o pró-rata realizado com os índices. Para NTN-B,
-        valor usa os índices entre duas referências publicadas; para NTN-C,
-        usa a razão entre os VNAs publicados. Índices disponíveis não comprovam
+        necessariamente o pró-rata realizado com os índices. Para NTN-B e
+        NTN-C, valor calcula esse pró-rata com os índices, sem depender do
+        VNA do fim da vigência; realizado faz o mesmo cálculo com vna_base,
+        indice_anterior e indice_atual informados. Índices disponíveis não comprovam
         a publicação do VNA final; consulte os campos nulos individualmente.
         Erros operacionais são propagados, sem tratá-los como falta de dados.
         Para detectar transição, compare inicio_vigencia dos contextos de

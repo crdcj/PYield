@@ -1,16 +1,21 @@
 """Valores oficiais e projetados de VNA da NTN-C."""
 
 import datetime as dt
-from decimal import Decimal
+from decimal import Decimal, localcontext
+from functools import partial
 
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import converter_taxa, para_decimal
+from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
+from pyield.igpm import _indices as _igpm
 from pyield.vna import _calculo as _vna
 from pyield.vna import _download
 
+_INDICE_BASE_IGPM = Decimal("183.745")  # Junho de 2000; base em 01/07/2000.
+_IGPM_NOVEMBRO_1999 = Decimal("174.939")
+_IGPM_DEZEMBRO_1999 = Decimal("178.099")
 # Link permanente da publicação; o Tesouro substitui o arquivo a cada atualização.
 _URL_ARQUIVO = "https://thot-arquivos.tesouro.gov.br/publicacao/45833"
 _ANOS_VENCIMENTO = {
@@ -65,8 +70,13 @@ def vna(
 
     A fonte possui séries diferentes conforme o vencimento. Por isso, o
     vencimento é necessário para selecionar o VNA correto. Em datas de
-    referência oficiais, retorna o valor publicado; entre duas referências
-    publicadas, calcula o pró-rata exponencial em dias corridos.
+    referência oficiais, retorna o valor publicado. Nas demais datas, calcula
+    o VNA por pró-rata exponencial em dias corridos com os números-índice do
+    IGP-M, a partir do VNA do início da vigência. O VNA do fim da vigência não
+    é necessário. Depois da última referência publicada, o VNA do início da
+    vigência é calculado com o número-índice, pela mesma regra de
+    ``yd.vna.calcular_base``, até o ano de vencimento da série. Não realiza
+    projeções: sem o número-índice realizado, não há valor.
 
     Args:
         data: Data de referência. Os valores oficiais são mensais e referem-se
@@ -77,8 +87,11 @@ def vna(
 
     Returns:
         Decimal: VNA da NTN-C com seis casas decimais. Retorna
-            ``Decimal('NaN')`` quando a data estiver fora do intervalo
-            publicado ou não houver série para o vencimento.
+            ``Decimal('NaN')`` quando a data for anterior à primeira
+            referência publicada, quando ainda não houver um número-índice
+            necessário ao cálculo, quando a referência não tiver sido
+            publicada e for posterior ao ano de vencimento ou quando não
+            houver série para o vencimento.
 
     Examples:
         >>> import pyield as yd
@@ -86,6 +99,8 @@ def vna(
         Decimal('6450.107485')
         >>> yd.vna.valor("NTN-C", "16-12-2025", "01-01-2031")  # pró-rata entre pontos
         Decimal('6449.641358')
+        >>> yd.vna.valor("NTN-C", "27-11-2026", "01-01-2031")  # índices do IGP-M
+        Decimal('6842.571445')
     """
     if any_is_empty(data, vencimento):
         return Decimal("NaN")
@@ -94,10 +109,41 @@ def vna(
     if data_convertida is None or vencimento_convertido is None:
         return Decimal("NaN")
 
-    df = vnas().filter(
-        pl.col("anos_vencimento").list.contains(vencimento_convertido.year)
+    ano = vencimento_convertido.year
+    df = vnas().filter(pl.col("anos_vencimento").list.contains(ano))
+    ponto_exato = df.filter(pl.col("data") == data_convertida)
+    if ponto_exato.height == 1:
+        return para_decimal(ponto_exato.item(0, "vna"))
+    if df.filter(pl.col("data") < data_convertida).is_empty():
+        return Decimal("NaN")
+
+    inicio, fim = vigencia(data_convertida)
+    # Série encerrada: não há referência a calcular depois do ano de vencimento.
+    if inicio.year > ano and df.filter(pl.col("data") == inicio).is_empty():
+        return Decimal("NaN")
+    indices = _igpm.indice_serie(inicio - dt.timedelta(days=1), inicio)
+    return _vna.obter_vna_realizado(
+        df,
+        data_convertida,
+        inicio,
+        fim,
+        indices,
+        calcular_base_serie=partial(calcular_base, ano_vencimento=ano),
     )
-    return _vna.calcular_vna(df, data_convertida)
+
+
+def calcular_base(indice_atual: float | Decimal, ano_vencimento: int) -> Decimal:
+    """Calcula o VNA mensal desde a origem da série; NaN sem série para o ano."""
+    with localcontext(prec=_vna.PRECISAO_CALCULO):
+        base = _vna.VNA_ORIGINAL
+        indice_base = _INDICE_BASE_IGPM
+        if ano_vencimento in _ANOS_VENCIMENTO["column_3"]:
+            expoente = truncar_decimal(Decimal(29) / 31, 14)
+            base *= (_IGPM_DEZEMBRO_1999 / _IGPM_NOVEMBRO_1999) ** expoente
+            indice_base = _IGPM_DEZEMBRO_1999
+        elif ano_vencimento not in _ANOS_VENCIMENTO["column_2"]:
+            return Decimal("NaN")
+        return _vna.calcular_base(base, indice_base, indice_atual)
 
 
 def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:

@@ -90,7 +90,10 @@ A função não consulta a rede: pode ser usada assim que o IBGE ou a FGV divulg
 o índice, mesmo que o Tesouro ainda não tenha publicado o novo VNA. Aceita
 `float` ou `Decimal` e retorna `Decimal` com seis casas. Para LFT, o fator
 acumulado deve ser fornecido pronto; a função não busca nem acumula as taxas
-diárias. Não há preenchimento automático nas consultas de VNA publicado.
+diárias. `historico` e `ultimo` retornam apenas o que o Tesouro publicou, sem
+preenchimento automático. `yd.vna.valor` usa essa mesma regra para a NTN-B e a
+NTN-C depois da última referência publicada, como descrito em
+[VNA realizado](#vna-realizado).
 
 O índice corresponde ao mês anterior à nova data-base. Para NTN-B, a referência
 ocorre no dia 15; para NTN-C, no primeiro dia do mês. Os exemplos abaixo
@@ -155,9 +158,72 @@ reconstrução exata deve ser a original, selecionada pela biblioteca. Consulte
 o registro da fórmula, da
 validação histórica e da divergência identificada em fevereiro de 2014 na
 [metodologia da STN](referencias/metodologia-calculo-tpf-stn.md#vna-base-mensal-da-ntn-b).
-O valor calculado não substitui a consulta ao VNA publicado por `yd.vna.valor`.
+O valor calculado não substitui o VNA publicado: em uma data de referência já
+publicada, `yd.vna.valor` retorna o valor do Tesouro.
 O registro da reconstrução e das datas da LFT está na
 [metodologia complementar](referencias/metodologia-calculo-letras-notas-stn.md#conferencia-da-reconstrucao-desde-a-origem).
+
+## VNA realizado
+
+`yd.vna.valor` aplica a mesma regra à NTN-B e à NTN-C. Em uma data de
+referência publicada, retorna o valor do Tesouro. Nas demais datas, calcula o
+pró-rata do VNA do início da vigência com os números-índice realizados:
+
+```text
+fator = T16(indice_atual / indice_anterior)
+vna = T6(vna_base * fator ** T14(dias_corridos / dias_da_vigencia))
+```
+
+`indice_atual` é o número-índice do mês em que a vigência começa e
+`indice_anterior`, o do mês anterior: IPCA do IBGE para a NTN-B e IGP-M da
+série 28655 do SGS/BCB para a NTN-C. São os mesmos índices de
+`yd.vna.contexto`. O VNA do fim da vigência não participa do cálculo, de modo
+que o valor fica disponível assim que o índice é divulgado, antes de o Tesouro
+publicar a referência seguinte.
+
+Depois da última referência publicada, o VNA do início da vigência é calculado
+com `indice_anterior`, pela regra de `calcular_base`. É o mesmo número-índice
+nas duas etapas: ele determina a base mensal e o pró-rata.
+
+```python
+# Em 01/12/2026, o Tesouro ainda não havia publicado o VNA de 01/12/2026;
+# o IGP-M de novembro foi divulgado em 27/11/2026.
+yd.vna.valor("NTN-C", "27-11-2026", "01-01-2031")
+# Decimal('6842.571445')
+yd.vna.valor("NTN-C", "01-12-2026", "01-01-2031")
+# Decimal('6853.846363')
+```
+
+Sem o número-índice realizado, o retorno é `Decimal('NaN')`: não há valor
+realizado, e a alternativa é `projetado`, com uma inflação informada. O retorno
+também é `Decimal('NaN')` antes da primeira referência publicada e quando o
+início da vigência está ausente dentro do histórico publicado; uma lacuna na
+planilha não é preenchida com valor calculado. Na NTN-C, a base também não é
+calculada depois do ano de vencimento informado: uma série encerrada não
+recebe referências novas.
+
+A razão entre dois VNAs publicados não substitui a razão entre os índices:
+cada VNA já está truncado em seis casas, e o pró-rata calculado com essa razão
+difere em uma unidade na sexta casa em cerca de um a cada seis dias.
+
+### Cálculo com entradas próprias
+
+`yd.vna.realizado(titulo, data, vna_base, indice_anterior, indice_atual)` faz o
+mesmo cálculo sem consultar a rede. Use-a quando o VNA-base e os números-índice
+vêm de fontes ou caches da aplicação, ou quando a base foi informada pelo
+usuário. Os índices são os das colunas `indice_anterior` e `indice_atual` de
+`yd.vna.contexto`.
+
+```python
+yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, 7652.37, 7657.73)
+# Decimal('4742.530180')
+yd.vna.realizado("NTN-C", "27-11-2026", 6769.735230, 1243.905, 1259.360)
+# Decimal('6842.571445')
+```
+
+`realizado` recebe números-índice e `projetado` recebe uma taxa de inflação. A
+escolha entre as duas é a escolha entre o valor realizado e um cenário: com o
+índice da competência divulgado, use `realizado`; antes disso, `projetado`.
 
 ## Interpolação e projeção
 
@@ -181,9 +247,9 @@ O parâmetro opcional `fator_variacao` substitui a razão entre os dois VNAs,
 mas ainda exige as duas referências para determinar o intervalo. É um fator
 multiplicativo: `1.0045` representa alta de 0,45%. A função retorna
 `Decimal('NaN')` fora do intervalo publicado, mesmo com esse fator informado.
-Para NTN-B, prefira `yd.vna.valor` para reproduzir o valor oficial: ela usa os
-números-índice do IPCA e os truncamentos próprios desse cálculo, em vez de
-inferir o fator pela razão entre VNAs publicados.
+Para NTN-B e NTN-C, prefira `yd.vna.valor` para obter o VNA realizado: ela usa
+os números-índice do IPCA ou do IGP-M e os truncamentos próprios desse cálculo,
+em vez de inferir o fator pela razão entre VNAs publicados.
 
 Para projetar, use `projetado`, que já recebe um VNA-base escalar. Se a base vem
 do histórico, selecione a referência do **início da vigência da data-alvo**.
@@ -202,8 +268,8 @@ valor = yd.vna.projetado("NTN-B", data, base, "0.45%")
 O exemplo pressupõe que a referência inicial está disponível no histórico.
 Se o VNA da próxima referência já tiver sido publicado, os dias anteriores a
 ela continuam pertencendo à vigência anterior. Para calcular esses dias com
-a inflação realizada, use `yd.vna.valor`; na NTN-B, ela consulta os índices
-do IPCA. `projetado` aplica as regras de arredondamento da inflação projetada
+a inflação realizada, use `yd.vna.valor`, que consulta os números-índice do
+IPCA ou do IGP-M. `projetado` aplica as regras de arredondamento da inflação projetada
 e não substitui esse cálculo realizado a partir dos números-índice.
 
 ## Migração das entradas de inflação
@@ -283,10 +349,10 @@ passada diretamente a `yd.vna.projetado`. A inflação realizada usa quatro
 casas decimais; a projeção preserva a escala informada. Sem inflação disponível,
 a coluna usa escala 4. Essa compatibilidade de formato não torna os cálculos
 equivalentes: `projetado` aplica o arredondamento de projeção e usa
-`1 + inflacao`; o pró-rata realizado da NTN-B usa a razão entre os números-índice.
+`1 + inflacao`; o pró-rata realizado usa a razão entre os números-índice.
 A taxa mensal arredondada pode perder precisão em relação a essa razão.
-Quando há duas referências publicadas, use `yd.vna.valor`: na NTN-B, consulta
-os índices do IPCA; na NTN-C, interpola pela razão entre os VNAs publicados.
+Para o VNA realizado, use `yd.vna.valor`, que aplica essa razão à NTN-B e à
+NTN-C sem depender do VNA do fim da vigência.
 O contexto não calcula o VNA nem busca projeções automaticamente.
 Ele reflete os dados disponíveis no momento da consulta, sem reconstruir o
 que era conhecido na data solicitada. Para comparar operação e liquidação,
@@ -295,10 +361,9 @@ consulte cada data e compare `inicio_vigencia`.
 `situacao_inflacao` descreve somente a taxa mensal. `pendencias` mantém os
 indicadores `vna_base_indisponivel` e `inflacao_indisponivel`, referentes à
 projeção por taxa. Uma lista vazia não garante que os índices ou o VNA final
-estejam disponíveis: verifique os campos correspondentes. A disponibilidade
-dos índices permite obter o fator realizado sem aguardar o VNA final, mas não
-remove a exigência de duas referências publicadas nas funções `valor` e
-`calcular_vna` para o pró-rata entre referências.
+estejam disponíveis: verifique os campos correspondentes. Com os dois índices
+disponíveis, `valor` calcula o VNA realizado sem aguardar o VNA final.
+`calcular_vna` continua exigindo duas referências para o pró-rata entre elas.
 
 ### Transição e atenção à divulgação
 
