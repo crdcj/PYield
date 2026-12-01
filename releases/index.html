@@ -27,7 +27,7 @@
         <link rel="prev" href="../api-map/">
       
       
-        <link rel="next" href="../release-0.66.1/">
+        <link rel="next" href="../release-0.66.2/">
       
       
         
@@ -410,6 +410,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-0.66.2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0.66.2
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1995,6 +2022,10 @@ orientações de migração. Consulte também as
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><a href="../release-0.66.2/">0.66.2</a></td>
+<td><code>yd.vna.valor</code> calcula o VNA realizado da NTN-B e da NTN-C com os números-índice, sem depender do VNA do fim da vigência; depois da última referência publicada, a base é calculada pelo índice; nova <code>yd.vna.realizado</code>, com o mesmo cálculo sem consultar a rede; na NTN-C, o pró-rata entre referências pode diferir em <code>0,000001</code>.</td>
+</tr>
 <tr>
 <td><a href="../release-0.66.1/">0.66.1</a></td>
 <td>Números-índice do IGP-M pelo SGS/BCB (série 28655), disponíveis junto com a variação mensal; <code>origem_indice</code> da NTN-C em <code>yd.vna.contexto</code> passa a <code>SGS/BCB</code>; correção de <code>ComputeError</code> em <code>yd.futuro.intradia</code> com Polars 2.2.0.</td>

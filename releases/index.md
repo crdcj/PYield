@@ -4,6 +4,7 @@ Cada versão tem uma página com as mudanças, o racional das decisões e as ori
 
 | Versão | Principais mudanças |
 | --- | --- |
+| [0.66.2](<https://crdcj.github.io/PYield/release-0.66.2/index.md>) | `yd.vna.valor` calcula o VNA realizado da NTN-B e da NTN-C com os números-índice, sem depender do VNA do fim da vigência; depois da última referência publicada, a base é calculada pelo índice; nova `yd.vna.realizado`, com o mesmo cálculo sem consultar a rede; na NTN-C, o pró-rata entre referências pode diferir em `0,000001`. |
 | [0.66.1](<https://crdcj.github.io/PYield/release-0.66.1/index.md>) | Números-índice do IGP-M pelo SGS/BCB (série 28655), disponíveis junto com a variação mensal; `origem_indice` da NTN-C em `yd.vna.contexto` passa a `SGS/BCB`; correção de `ComputeError` em `yd.futuro.intradia` com Polars 2.2.0. |
 | [0.66.0](<https://crdcj.github.io/PYield/release-0.66.0/index.md>) | `yd.interpolar` dedicada ao cálculo em lote, com datas e método obrigatórios e parâmetros nomeados; `Interpolador` aceita sequência de prazos; prazo negativo sem taxa e prazo de tipo não inteiro com erro no interpolador. |
 | [0.65.0](<https://crdcj.github.io/PYield/release-0.65.0/index.md>) | Projeção vigente de IPCA e IGP-M pela página de projeções da ANBIMA, com data de coleta e de validade, em `yd.ipca.taxa_projetada` e no novo `yd.igpm.taxa_projetada`; mês de referência das séries mensais como `competencia` (`Date`). |
