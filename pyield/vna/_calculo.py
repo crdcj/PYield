@@ -1,5 +1,7 @@
 """Cálculos genéricos de VNA."""
 
+import datetime as dt
+from collections.abc import Callable
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
 import polars as pl
@@ -10,6 +12,7 @@ from pyield._internal.types import DateLike
 
 TIPO_VNA = pl.Decimal(precision=18, scale=6)
 PRECISAO_CALCULO = 28
+VNA_ORIGINAL = Decimal("1000")
 
 
 def expressao_data() -> pl.Expr:
@@ -43,8 +46,9 @@ def calcular_base(
 ) -> Decimal:
     """Aplica ``T6(vna_base * T16(indice_atual / indice_base))``.
 
-    Primitiva interna; as origens por título e a documentação pública ficam
-    em ``_consulta.calcular_base``. Não trunca a base de entrada, preservando
+    Primitiva interna; as origens ficam nos módulos de cada título e a
+    documentação pública, em ``_consulta.calcular_base``. Não trunca a base de
+    entrada, preservando
     o ajuste de emissão da série de NTN-C de 2002/2006.
     """
     base = para_decimal(vna_base)
@@ -59,6 +63,74 @@ def calcular_base(
     with localcontext(prec=PRECISAO_CALCULO):
         fator = truncar_decimal(atual / inicial, 16)
         return truncar_decimal(base * fator, 6)
+
+
+def calcular_vna_realizado(
+    vna_base: float | Decimal,
+    indice_anterior: float | Decimal,
+    indice_atual: float | Decimal,
+    dias: int,
+    dias_periodo: int,
+) -> Decimal:
+    """Aplica ``T6(T6(vna_base) * T16(indice_atual / indice_anterior) ** T14(d / n))``.
+
+    Primitiva interna; a documentação pública fica em ``_consulta.realizado``.
+    """
+    anterior = para_decimal(indice_anterior)
+    atual = para_decimal(indice_atual)
+    if not anterior.is_finite() or anterior <= 0:
+        raise ValueError("O índice anterior deve ser positivo e finito.")
+    if not atual.is_finite() or atual <= 0:
+        raise ValueError("O índice atual deve ser positivo e finito.")
+    with localcontext(prec=PRECISAO_CALCULO):
+        base = truncar_decimal(vna_base, 6)
+        fator = truncar_decimal(atual / anterior, 16)
+    return aplicar_pro_rata(base, fator, dias, dias_periodo)
+
+
+def obter_vna_realizado(
+    df: pl.DataFrame,
+    data: dt.date,
+    inicio: dt.date,
+    fim: dt.date,
+    indices: pl.DataFrame,
+    *,
+    calcular_base_serie: Callable[[Decimal], Decimal],
+) -> Decimal:
+    """Obtém o VNA realizado de uma data com os números-índice da vigência.
+
+    O VNA-base é o publicado no início da vigência; depois da última referência
+    publicada, é calculado com ``calcular_base_serie(indice_anterior)``, a mesma
+    regra do VNA mensal. ``indice_atual`` é o da competência do início da
+    vigência. O VNA do fim da vigência não participa do cálculo.
+
+    Retorna ``Decimal('NaN')`` se faltar um número-índice necessário ou se o
+    início da vigência estiver ausente dentro do intervalo publicado.
+    """
+    competencia = inicio.replace(day=1)
+    anterior = (competencia - dt.timedelta(days=1)).replace(day=1)
+    por_competencia = dict(indices.select("competencia", "indice").iter_rows())
+    if anterior not in por_competencia:
+        return Decimal("NaN")
+    indice_anterior = por_competencia[anterior]
+    base = df.filter(pl.col("data") == inicio)
+    if base.height == 1:
+        vna_base = para_decimal(base.item(0, "vna"))
+    elif df.filter(pl.col("data") > inicio).is_empty():
+        vna_base = calcular_base_serie(indice_anterior)
+    else:
+        return Decimal("NaN")
+    if data == inicio:
+        return vna_base
+    if competencia not in por_competencia:
+        return Decimal("NaN")
+    return calcular_vna_realizado(
+        vna_base,
+        indice_anterior,
+        por_competencia[competencia],
+        (data - inicio).days,
+        (fim - inicio).days,
+    )
 
 
 def calcular_vna(
@@ -96,9 +168,10 @@ def calcular_vna(
         Para projetar a partir de um VNA-base escalar, use ``yd.vna.projetado``.
 
         ``fator_variacao`` é multiplicativo: 1,0045 representa alta de 0,45%.
-        Para reproduzir o VNA oficial da NTN-B entre referências, prefira
-        ``yd.vna.valor``, que obtém o fator dos números-índice do IPCA; a razão
-        entre VNAs publicados pode produzir diferenças de truncamento.
+        Para reproduzir o VNA realizado da NTN-B ou da NTN-C entre referências,
+        prefira ``yd.vna.valor``, que obtém o fator dos números-índice do IPCA
+        ou do IGP-M; a razão entre VNAs publicados pode produzir diferenças de
+        truncamento.
 
     Raises:
         ValueError: Se o VNA-base não for positivo ou a variação for menor ou

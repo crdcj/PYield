@@ -46,6 +46,16 @@ def series(monkeypatch):
             }
         ),
     )
+    monkeypatch.setattr(
+        ntnc._igpm,
+        "indice_serie",
+        lambda inicio, fim: pl.DataFrame(
+            {
+                "competencia": [dt.date(2025, 12, 1), dt.date(2026, 1, 1)],
+                "indice": [1184.998, 1189.820],
+            }
+        ),
+    )
 
 
 @pytest.mark.usefixtures("series")
@@ -156,6 +166,7 @@ def test_namespace_reexporta_implementacoes():
         "ultimo",
         "vigencia",
         "projetado",
+        "realizado",
     ):
         assert getattr(yd.vna, nome) is getattr(consulta, nome)
     assert not hasattr(yd.vna, "projetado_lft")
@@ -196,3 +207,40 @@ def test_projecao_preserva_arredondamento_meio_para_par(
 def test_vigencia_rejeita_data_em_branco(titulo):
     with pytest.raises(ValueError, match="deve ser informada"):
         yd.vna.vigencia(titulo, "  ")
+
+
+@pytest.mark.parametrize(
+    ("titulo", "data", "base", "anterior", "atual", "esperado"),
+    [
+        ("NTN-B", "15-07-2026", 4739.424756, 7652.37, 7657.73, "4739.424756"),
+        ("NTN-B", "12-08-2026", 4739.424756, 7652.37, 7657.73, "4742.423062"),
+        ("NTN-B", "13-08-2026", 4739.424756, 7652.37, 7657.73, "4742.530180"),
+        ("NTN-B", "14-08-2026", 4739.424756, 7652.37, 7657.73, "4742.637300"),
+        ("NTN-C", "16-12-2025", 6450.107485, 1185.175, 1184.998, "6449.641358"),
+        ("NTN-C", "27-11-2026", 6769.735230, 1243.905, 1259.360, "6842.571445"),
+    ],
+)
+def test_realizado_usa_os_numeros_indice(titulo, data, base, anterior, atual, esperado):
+    assert yd.vna.realizado(titulo, data, base, anterior, atual) == Decimal(esperado)
+    with localcontext(prec=9):
+        assert yd.vna.realizado(
+            titulo,
+            data,
+            Decimal(str(base)),
+            Decimal(str(anterior)),
+            Decimal(str(atual)),
+        ) == Decimal(esperado)
+
+
+def test_realizado_entradas_vazias_e_dominio():
+    assert yd.vna.realizado("NTN-B", None, 4739.424756, 7652.37, 7657.73).is_nan()
+    assert yd.vna.realizado("NTN-B", "13-08-2026", None, 7652.37, 7657.73).is_nan()
+    assert yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, None, 7657.73).is_nan()
+    with pytest.raises(ValueError, match="NTN-B e NTN-C"):
+        yd.vna.realizado("LFT", "13-08-2026", 4739.424756, 7652.37, 7657.73)
+    with pytest.raises(ValueError, match="VNA-base"):
+        yd.vna.realizado("NTN-B", "13-08-2026", 0, 7652.37, 7657.73)
+    with pytest.raises(ValueError, match="índice anterior"):
+        yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, 0, 7657.73)
+    with pytest.raises(ValueError, match="índice atual"):
+        yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, 7652.37, -1)

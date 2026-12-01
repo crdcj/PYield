@@ -1,19 +1,19 @@
 """Valores oficiais e projetados de VNA da NTN-B."""
 
 import datetime as dt
-from decimal import Decimal, localcontext
+from decimal import Decimal
 
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
+from pyield._internal.numbers import converter_taxa, para_decimal
 from pyield._internal.types import DateLike, any_is_empty
 from pyield.ipca import historico as _ipca
 from pyield.vna import _calculo as _vna
 from pyield.vna import _download
 
 _DIA_INICIO_VIGENCIA = 15
-_QTD_MARCOS_VIGENCIA = 2
+_INDICE_BASE_IPCA = Decimal("1614.62")  # Junho de 2000; base em 15/07/2000.
 # Link permanente da publicação; o Tesouro substitui o arquivo a cada atualização.
 _URL_ARQUIVO = "https://thot-arquivos.tesouro.gov.br/publicacao/53360"
 
@@ -50,9 +50,12 @@ def vna(data: DateLike | None = None) -> Decimal:
     """Obtém o VNA da NTN-B em uma data de referência.
 
     Em datas de referência oficiais, retorna o valor publicado pelo Tesouro
-    Nacional. Entre duas referências publicadas, calcula o VNA por pró-rata
-    exponencial em dias corridos com os números-índice do IPCA publicados pelo
-    IBGE. Não realiza projeções após a última referência disponível.
+    Nacional. Nas demais datas, calcula o VNA por pró-rata exponencial em dias
+    corridos com os números-índice do IPCA publicados pelo IBGE, a partir do
+    VNA do início da vigência. O VNA do fim da vigência não é necessário.
+    Depois da última referência publicada, o VNA do início da vigência é
+    calculado com o número-índice, pela mesma regra de ``yd.vna.calcular_base``.
+    Não realiza projeções: sem o número-índice realizado, não há valor.
 
     Args:
         data: Data de referência. Os valores oficiais são mensais e referem-se
@@ -60,8 +63,9 @@ def vna(data: DateLike | None = None) -> Decimal:
 
     Returns:
         Decimal: VNA da NTN-B com seis casas decimais. Retorna
-            ``Decimal('NaN')`` quando a data estiver fora do intervalo
-            publicado.
+            ``Decimal('NaN')`` quando a data for anterior à primeira
+            referência publicada ou quando o IBGE ainda não tiver divulgado
+            um número-índice necessário ao cálculo.
 
     Examples:
         >>> import pyield as yd
@@ -81,16 +85,22 @@ def vna(data: DateLike | None = None) -> Decimal:
     ponto_exato = df.filter(pl.col("data") == data_convertida)
     if ponto_exato.height == 1:
         return ponto_exato.item(0, "vna")
+    if df.filter(pl.col("data") < data_convertida).is_empty():
+        return Decimal("NaN")
 
     inicio, fim = vigencia(data_convertida)
-    pontos_vigencia = df.filter(pl.col("data").is_in([inicio, fim]))
-    if pontos_vigencia.height != _QTD_MARCOS_VIGENCIA:
-        return Decimal("NaN")
+    indices = _ipca.indice_serie(
+        inicio.replace(day=1) - dt.timedelta(days=1),
+        fim.replace(day=1) - dt.timedelta(days=1),
+    )
+    return _vna.obter_vna_realizado(
+        df, data_convertida, inicio, fim, indices, calcular_base_serie=calcular_base
+    )
 
-    fator_ipca = _obter_fator_ipca(inicio, fim)
-    if fator_ipca.is_nan():
-        return Decimal("NaN")
-    return _vna.calcular_vna(df, data_convertida, fator_variacao=fator_ipca)
+
+def calcular_base(indice_atual: float | Decimal) -> Decimal:
+    """Calcula o VNA mensal desde a origem: R$ 1.000 em 15/07/2000."""
+    return _vna.calcular_base(_vna.VNA_ORIGINAL, _INDICE_BASE_IPCA, indice_atual)
 
 
 def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:
@@ -126,22 +136,6 @@ def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:
             day=_DIA_INICIO_VIGENCIA
         )
     return inicio, fim
-
-
-def _obter_fator_ipca(inicio: dt.date, fim: dt.date) -> Decimal:
-    """Obtém o fator T-16 entre os números-índice que atualizam a vigência."""
-    mes_inicial = inicio.replace(day=1) - dt.timedelta(days=1)
-    mes_final = fim.replace(day=1) - dt.timedelta(days=1)
-    df = _ipca.indice_serie(mes_inicial, mes_final)
-    indice_inicial = df.filter(pl.col("competencia") == mes_inicial.replace(day=1))
-    indice_final = df.filter(pl.col("competencia") == mes_final.replace(day=1))
-    if indice_inicial.is_empty() or indice_final.is_empty():
-        return Decimal("NaN")
-    with localcontext(prec=_vna.PRECISAO_CALCULO):
-        fator = para_decimal(indice_final.item(0, "indice")) / para_decimal(
-            indice_inicial.item(0, "indice")
-        )
-        return truncar_decimal(fator, 16)
 
 
 def vna_projetado(

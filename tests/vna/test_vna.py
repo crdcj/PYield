@@ -25,6 +25,9 @@ VNA_NTNC_2031_DEZ_2025 = 6450.107485
 VNA_NTNC_2031_JAN_2026 = 6449.144194
 VNA_NTNC_2031_16_DEZ_2025 = 6449.641358
 VNA_NTNC_2031_JUN_2026 = 6693.537239
+VNA_NTNC_2031_NOV_2026 = 6769.735230
+VNA_NTNC_2031_27_NOV_2026 = 6842.571445
+VNA_NTNC_2031_DEZ_2026 = 6853.846363
 VNA_TESTE_BASE = Decimal("100.000000")
 VNA_TESTE_FINAL = Decimal("121.000000")
 VNA_TESTE_INTERMEDIARIO = Decimal("110.000000")
@@ -392,6 +395,16 @@ def test_vna_ntnc_seleciona_serie_e_calcula_entre_valores_publicados(
             },
         ),
     )
+    monkeypatch.setattr(
+        vna_ntnc._igpm,
+        "indice_serie",
+        lambda inicio, fim: pl.DataFrame(
+            {
+                "competencia": [dt.date(2025, 11, 1), dt.date(2025, 12, 1)],
+                "indice": [1185.175, 1184.998],
+            }
+        ),
+    )
 
     assert vna.valor("NTN-C", "01-07-2000", "01-01-2006") == Decimal(
         str(VNA_NTNC_2006_JUL_2000)
@@ -400,6 +413,109 @@ def test_vna_ntnc_seleciona_serie_e_calcula_entre_valores_publicados(
         str(VNA_NTNC_2031_16_DEZ_2025)
     )
     assert vna.valor("NTN-C", "01-07-2000", "01-01-2041").is_nan()
+    # Série encerrada: sem referência calculada depois do ano de vencimento.
+    assert vna.valor("NTN-C", "15-06-2010", "01-01-2006").is_nan()
+    assert vna.valor("NTN-C", "01-06-2010", "01-01-2006").is_nan()
+
+
+def test_vna_ntnb_nao_depende_do_vna_do_fim_da_vigencia(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        vna_ntnb,
+        "vnas",
+        lambda: pl.DataFrame(
+            {"data": [dt.date(2026, 7, 15)], "vna": [Decimal(str(VNA_NTNB_JUL_2026))]},
+            schema_overrides={"data": pl.Date, "vna": TIPO_VNA},
+        ),
+    )
+    monkeypatch.setattr(
+        vna_ntnb._ipca,
+        "indice_serie",
+        lambda inicio, fim: pl.DataFrame(
+            {
+                "competencia": [dt.date(2026, 6, 1), dt.date(2026, 7, 1)],
+                "indice": [7652.37, 7657.73],
+            }
+        ),
+    )
+
+    # Pró-rata com os índices de junho e julho, sem o VNA de 15/08 publicado.
+    assert vna.valor("NTN-B", "13-08-2026") == Decimal(f"{VNA_NTNB_13_AGO_2026:.6f}")
+    # Referência ainda não publicada: calculada com o índice de julho.
+    assert vna.valor("NTN-B", "15-08-2026") == Decimal(str(VNA_NTNB_AGO_2026))
+    # O índice de agosto ainda não foi divulgado.
+    assert vna.valor("NTN-B", "16-08-2026").is_nan()
+
+
+def test_vna_ntnc_nao_depende_do_vna_do_fim_da_vigencia(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        vna_ntnc,
+        "vnas",
+        lambda: pl.DataFrame(
+            {
+                "data": [dt.date(2026, 11, 1)],
+                "anos_vencimento": [[2005, 2008, 2031]],
+                "vna": [Decimal(str(VNA_NTNC_2031_NOV_2026))],
+            },
+            schema_overrides={"data": pl.Date, "vna": TIPO_VNA},
+        ),
+    )
+    monkeypatch.setattr(
+        vna_ntnc._igpm,
+        "indice_serie",
+        lambda inicio, fim: pl.DataFrame(
+            {
+                "competencia": [dt.date(2026, 10, 1), dt.date(2026, 11, 1)],
+                "indice": [1243.905, 1259.360],
+            }
+        ),
+    )
+
+    # Pró-rata com os índices de outubro e novembro, sem o VNA de 01/12 publicado.
+    assert vna.valor("NTN-C", "27-11-2026", "01-01-2031") == Decimal(
+        str(VNA_NTNC_2031_27_NOV_2026)
+    )
+    # Referência ainda não publicada: calculada com o índice de novembro.
+    assert vna.valor("NTN-C", "01-12-2026", "01-01-2031") == Decimal(
+        str(VNA_NTNC_2031_DEZ_2026)
+    )
+    # O índice de dezembro ainda não foi divulgado.
+    assert vna.valor("NTN-C", "02-12-2026", "01-01-2031").is_nan()
+
+
+def test_vna_nao_preenche_referencia_ausente_dentro_do_historico(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        vna_ntnb,
+        "vnas",
+        lambda: pl.DataFrame(
+            {
+                "data": [dt.date(2026, 6, 15), dt.date(2026, 8, 15)],
+                "vna": [
+                    Decimal(str(VNA_NTNB_JUN_2026)),
+                    Decimal(str(VNA_NTNB_AGO_2026)),
+                ],
+            },
+            schema_overrides={"data": pl.Date, "vna": TIPO_VNA},
+        ),
+    )
+    monkeypatch.setattr(
+        vna_ntnb._ipca,
+        "indice_serie",
+        lambda inicio, fim: pl.DataFrame(
+            {
+                "competencia": [dt.date(2026, 6, 1), dt.date(2026, 7, 1)],
+                "indice": [7652.37, 7657.73],
+            }
+        ),
+    )
+
+    assert vna.valor("NTN-B", "15-07-2026").is_nan()
+    assert vna.valor("NTN-B", "13-08-2026").is_nan()
 
 
 CASOS_VNA_PROJETADO = [

@@ -14,12 +14,6 @@ from pyield.vna import _calculo, _lft, _ntnb, _ntnc
 
 TipoTitulo = Literal["LFT", "NTN-B", "NTN-C"]
 
-_VNA_ORIGINAL = Decimal("1000")
-_INDICE_BASE_IPCA = Decimal("1614.62")  # Junho de 2000; base em 15/07/2000.
-_INDICE_BASE_IGPM = Decimal("183.745")  # Junho de 2000; base em 01/07/2000.
-_IGPM_NOVEMBRO_1999 = Decimal("174.939")
-_IGPM_DEZEMBRO_1999 = Decimal("178.099")
-
 
 def _modulo_mensal(titulo: TipoTitulo):
     if titulo == "NTN-B":
@@ -151,24 +145,14 @@ def calcular_base(
             raise ValueError("O fator acumulado deve ser positivo e finito.")
         with localcontext(prec=_calculo.PRECISAO_CALCULO):
             fator = fator.quantize(Decimal("1e-16"), rounding=ROUND_HALF_UP)
-            return truncar_decimal(_VNA_ORIGINAL * fator, 6)
+            return truncar_decimal(_calculo.VNA_ORIGINAL * fator, 6)
     if titulo == "NTN-B":
-        return _calculo.calcular_base(_VNA_ORIGINAL, _INDICE_BASE_IPCA, indice_atual)
+        return _ntnb.calcular_base(indice_atual)
 
     data_vencimento = converter_datas(vencimento)
     if data_vencimento is None:
         raise ValueError("Informe o vencimento para selecionar a série da NTN-C.")
-    ano = data_vencimento.year
-    with localcontext(prec=_calculo.PRECISAO_CALCULO):
-        base = _VNA_ORIGINAL
-        indice_base = _INDICE_BASE_IGPM
-        if ano in _ntnc._ANOS_VENCIMENTO["column_3"]:
-            expoente = truncar_decimal(Decimal(29) / 31, 14)
-            base *= (_IGPM_DEZEMBRO_1999 / _IGPM_NOVEMBRO_1999) ** expoente
-            indice_base = _IGPM_DEZEMBRO_1999
-        elif ano not in _ntnc._ANOS_VENCIMENTO["column_2"]:
-            return Decimal("NaN")
-        return _calculo.calcular_base(base, indice_base, indice_atual)
+    return _ntnc.calcular_base(indice_atual, data_vencimento.year)
 
 
 def valor(
@@ -190,8 +174,13 @@ def valor(
 
     Notes:
         Fontes: Banco Central (arquivo diário SELIC) para LFT; Tesouro
-        Nacional para NTN-B e NTN-C. Entre referências, NTN-B usa os
-        números-índice do IPCA do IBGE, e NTN-C usa a razão entre os VNAs.
+        Nacional para NTN-B e NTN-C. Fora das datas de referência publicadas,
+        NTN-B e NTN-C seguem a mesma regra: pró-rata do VNA do início da
+        vigência com os números-índice realizados (IPCA do IBGE; IGP-M da
+        série 28655 do SGS/BCB), sem depender do VNA do fim da vigência. Depois
+        da última referência publicada, o VNA do início da vigência é calculado
+        com o número-índice, como em ``calcular_base``. Sem o número-índice
+        realizado, retorna NaN.
         Não realiza projeção automática. NTN-C sem vencimento retorna NaN.
 
     Raises:
@@ -450,3 +439,79 @@ def projetado(
     if selic is not None:
         raise ValueError("selic aplica-se apenas à projeção da LFT.")
     return _modulo_mensal(titulo).vna_projetado(data, vna_base, inflacao)
+
+
+def realizado(
+    titulo: TipoTitulo,
+    data: DateLike,
+    vna_base: float | Decimal,
+    indice_anterior: float | Decimal,
+    indice_atual: float | Decimal,
+) -> Decimal:
+    """Calcula o VNA realizado da NTN-B ou NTN-C com os números-índice da vigência.
+
+    É o cálculo que ``valor`` aplica fora das datas de referência, com as
+    entradas fornecidas pelo consumidor. Não consulta a rede: serve a quem
+    obtém o VNA-base e os números-índice de fontes ou caches próprios.
+
+    Args:
+        titulo: NTN-B ou NTN-C.
+        data: Data para a qual calcular o VNA; define a vigência mensal.
+        vna_base: VNA do início da vigência que contém a data: dia 15 para
+            NTN-B e primeiro dia do mês para NTN-C.
+        indice_anterior: Número-índice do mês anterior ao do início da
+            vigência, o mesmo que determina o VNA-base.
+        indice_atual: Número-índice do mês do início da vigência. São as
+            colunas ``indice_anterior`` e ``indice_atual`` de ``contexto``.
+
+    Returns:
+        Decimal: VNA realizado, truncado em seis casas decimais. Retorna
+            ``Decimal('NaN')`` se alguma entrada for nula ou vazia.
+
+    Notes:
+        Calcula ``T6(vna_base * T16(indice_atual / indice_anterior) ** T14(d / n))``,
+        com ``d`` dias corridos desde o início da vigência e ``n`` dias corridos
+        da vigência. O VNA-base é truncado em seis casas, o fator dos índices
+        em dezesseis e o expoente em catorze, com precisão de 28 dígitos.
+        Entradas float são convertidas pela representação textual.
+
+        Recebe números-índice, não a taxa mensal: a taxa percentual arredondada
+        perde precisão em relação à razão entre os índices. Para um cenário com
+        inflação informada, use ``projetado``. O VNA do fim da vigência não
+        participa do cálculo. No início da vigência, o resultado é o VNA-base.
+
+    Raises:
+        ValueError: Se o título não for NTN-B ou NTN-C, a data for inválida,
+            o VNA-base não for positivo e finito ou algum índice não for
+            positivo e finito.
+
+    Examples:
+        NTN-B em 13/08/2026, com o VNA de 15/07/2026 e os números-índice do
+        IPCA de junho e julho de 2026:
+
+        >>> yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, 7652.37, 7657.73)
+        Decimal('4742.530180')
+
+        NTN-C em 27/11/2026, com o VNA de 01/11/2026 da série de 2031 e os
+        números-índice do IGP-M de outubro e novembro de 2026:
+
+        >>> yd.vna.realizado("NTN-C", "27-11-2026", 6769.735230, 1243.905, 1259.360)
+        Decimal('6842.571445')
+
+        No início da vigência, o resultado é o próprio VNA-base:
+
+        >>> yd.vna.realizado("NTN-B", "15-07-2026", 4739.424756, 7652.37, 7657.73)
+        Decimal('4739.424756')
+    """
+    modulo = _modulo_mensal(titulo)
+    if any_is_empty(data, vna_base, indice_anterior, indice_atual):
+        return Decimal("NaN")
+    data_convertida = converter_datas(data)
+    inicio, fim = modulo.vigencia(data_convertida)
+    return _calculo.calcular_vna_realizado(
+        vna_base,
+        indice_anterior,
+        indice_atual,
+        (data_convertida - inicio).days,
+        (fim - inicio).days,
+    )
