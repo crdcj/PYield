@@ -112,6 +112,13 @@ yd.ipca
 └── calendario(ano)
 ```
 
+**`yd.ipca15` (prévia do IPCA)**
+
+```text
+yd.ipca15
+└── calendario(ano)
+```
+
 **`yd.igpm` (inflação IGP-M)**
 
 ```text
@@ -1281,7 +1288,12 @@ A Release do GitHub é criada a partir dessa página, que é a fonte canônica. 
 
 A publicação é feita pelo workflow `.github/workflows/release.yml`, disparado pelo push de uma tag `vX.Y.Z`. Localmente, basta preparar a versão:
 
-1. Atualize a versão seguindo o incremento semântico (`patch`, `minor` ou `major`) e confira o resultado:
+1. Atualize a versão e confira o resultado. Enquanto a versão for `0.x`, o incremento segue este critério:
+
+   - `minor`: mudança incompatível na API pública, que exige ajuste no código de quem usa a biblioteca (remoção ou renomeação, parâmetro que passa a ser obrigatório, mudança de coluna, tipo ou unidade);
+   - `patch`: correções e adições compatíveis, como uma função ou um namespace novo.
+
+   Mudança incompatível nunca entra em `patch`: quem fixa a dependência em `~=0.66.0` recebe as versões `patch` automaticamente.
 
    ```sh
    uv version --bump patch
@@ -3145,7 +3157,7 @@ A documentação está organizada por conceito financeiro e por fonte de dados:
 - **Ferramentas:** [dias úteis](<https://crdcj.github.io/PYield/du/index.md>), [interpolador](<https://crdcj.github.io/PYield/interpolador/index.md>) e [taxas a termo](<https://crdcj.github.io/PYield/forwards/index.md>).
 - **Títulos públicos:** [TPF](<https://crdcj.github.io/PYield/tpf/index.md>), [VNA](<https://crdcj.github.io/PYield/vna/index.md>), [LFT](<https://crdcj.github.io/PYield/lft/index.md>), [LTN](<https://crdcj.github.io/PYield/ltn/index.md>), [NTN-B](<https://crdcj.github.io/PYield/ntnb/index.md>), [NTN-F](<https://crdcj.github.io/PYield/ntnf/index.md>) e demais títulos.
 - **Mercado de futuros:** [DI1](<https://crdcj.github.io/PYield/di1/index.md>) e [futuros](<https://crdcj.github.io/PYield/futuro/index.md>).
-- **Dados auxiliares:** [IPCA](<https://crdcj.github.io/PYield/ipca/index.md>), [IGP-M](<https://crdcj.github.io/PYield/igpm/index.md>), [Selic](<https://crdcj.github.io/PYield/selic/index.md>), [Copom](<https://crdcj.github.io/PYield/copom/index.md>), [DI Over](<https://crdcj.github.io/PYield/di-over/index.md>), [PTAX](<https://crdcj.github.io/PYield/ptax/index.md>), [compromissadas](<https://crdcj.github.io/PYield/compromissada/index.md>), [CPM](<https://crdcj.github.io/PYield/cpm/index.md>) e [B3](<https://crdcj.github.io/PYield/b3/index.md>).
+- **Dados auxiliares:** [IPCA](<https://crdcj.github.io/PYield/ipca/index.md>), [IPCA-15](<https://crdcj.github.io/PYield/ipca15/index.md>), [IGP-M](<https://crdcj.github.io/PYield/igpm/index.md>), [Selic](<https://crdcj.github.io/PYield/selic/index.md>), [Copom](<https://crdcj.github.io/PYield/copom/index.md>), [DI Over](<https://crdcj.github.io/PYield/di-over/index.md>), [PTAX](<https://crdcj.github.io/PYield/ptax/index.md>), [compromissadas](<https://crdcj.github.io/PYield/compromissada/index.md>), [CPM](<https://crdcj.github.io/PYield/cpm/index.md>) e [B3](<https://crdcj.github.io/PYield/b3/index.md>).
 
 As funções públicas retornam dados em português e seguem convenções consistentes de datas, tipos e colunas. Consulte a página de cada módulo para parâmetros, fórmulas, fontes e exemplos específicos.
 
@@ -3696,6 +3708,65 @@ shape: (3, 2)
 >>> df = ipca.taxa_serie(ultimos=1)
 >>> # Obter as taxas do IPCA dos últimos 3 meses
 >>> df = ipca.taxa_serie(ultimos=3)
+```
+
+# IPCA-15
+
+## Calendário de divulgação
+
+`yd.ipca15.calendario(ano)` consulta o calendário oficial do IBGE e retorna as colunas `competencia` e `data_divulgacao`, ambas `Date`. O IPCA-15 de um mês é divulgado no próprio mês. A data prevista não comprova publicação do índice e datas ausentes não são estimadas.
+
+A ANBIMA coleta a projeção do IPCA no dia da divulgação do IPCA-15 e no dia da divulgação do IPCA fechado. O calendário antecipa, portanto, o dia de uma nova coleta; a projeção coletada só é retornada por [`yd.ipca.taxa_projetada()`](<https://crdcj.github.io/PYield/ipca/index.md#projecao-vigente>) a partir da sua data de validade.
+
+```python
+calendario = yd.ipca15.calendario(2026)
+```
+
+Calendário de divulgação do IPCA-15.
+
+Disponibiliza `calendario`.
+
+## `calendario(ano)`
+
+Consulta o calendário oficial de divulgação do IPCA-15 no IBGE.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `ano` | `int` | Ano da competência. | *required* |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `DataFrame` | DataFrame ordenado por competência. Sem registros para o ano, retorna |
+| `DataFrame` | vazio com o mesmo esquema. |
+
+**Output Columns**
+
+- competencia (Date): Primeiro dia do mês de referência do índice.
+- data\_divulgacao (Date): Data de divulgação prevista pelo IBGE.
+
+**Notes**
+
+Fonte: API de calendário do IBGE, produto 9260. Percorre todas as páginas e seleciona divulgações de indicadores. O IPCA-15 de um mês é divulgado no próprio mês. A data prevista não comprova que o índice já foi publicado. Não estima datas ausentes. Erros de rede e payload inválido são propagados.
+
+A ANBIMA coleta a projeção do IPCA no dia da divulgação do IPCA-15 e no dia da divulgação do IPCA fechado. A data deste calendário antecipa, portanto, o dia de uma nova coleta; a projeção coletada só é retornada por `yd.ipca.taxa_projetada` a partir da sua data de validade.
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `ValueError` | Ano inválido, paginação inválida ou datas conflitantes. |
+
+Examples:
+
+Seleciona a divulgação do IPCA-15 de dezembro do ano atual. As datas e a disponibilidade dependem do calendário publicado pelo IBGE:
+
+```pycon
+>>> agenda = yd.ipca15.calendario(yd.hoje().year)
+>>> dezembro = agenda.filter(pl.col("competencia").dt.month() == 12)
 ```
 
 Cálculos e dados de LFT.
@@ -8385,12 +8456,75 @@ Na série com vencimento em 2031, de julho de 2000 a novembro de 2026, o valor m
 
 Para a NTN-C, `valor` passa a consultar o SGS/BCB nas datas que não são de referência, além da planilha do Tesouro, como a NTN-B já consultava o IBGE. `yd.vna.calcular_vna` não muda: continua interpolando pela razão entre as referências do DataFrame recebido, ou pelo `fator_variacao` informado.
 
+# Novidades na versão 0.66.3
+
+A nova `yd.ipca15.calendario` consulta o calendário de divulgação do IPCA-15 no IBGE. O dia do IPCA-15 é um dos dois dias do mês em que a ANBIMA coleta a projeção do IPCA, usada na atualização do VNA dos títulos indexados ao índice.
+
+Não há mudança incompatível: nenhuma função, assinatura, coluna ou tipo existente foi alterado.
+
+## Calendário de divulgação do IPCA-15
+
+`yd.ipca15.calendario(ano)` retorna as colunas `competencia` e `data_divulgacao`, ambas `Date`, no mesmo formato de `yd.ipca.calendario` e `yd.igpm.calendario`:
+
+```python
+yd.ipca15.calendario(2026)
+# shape: (12, 2)
+# ┌─────────────┬─────────────────┐
+# │ competencia ┆ data_divulgacao │
+# │ ---         ┆ ---             │
+# │ date        ┆ date            │
+# ╞═════════════╪═════════════════╡
+# │ 2026-01-01  ┆ 2026-01-27      │
+# │ 2026-02-01  ┆ 2026-02-27      │
+# │ 2026-03-01  ┆ 2026-03-26      │
+# │ 2026-04-01  ┆ 2026-04-28      │
+# │ 2026-05-01  ┆ 2026-05-27      │
+# │ …           ┆ …               │
+# │ 2026-08-01  ┆ 2026-08-26      │
+# │ 2026-09-01  ┆ 2026-09-25      │
+# │ 2026-10-01  ┆ 2026-10-23      │
+# │ 2026-11-01  ┆ 2026-11-26      │
+# │ 2026-12-01  ┆ 2026-12-23      │
+# └─────────────┴─────────────────┘
+```
+
+A fonte é a API de calendário do IBGE, produto 9260. A data é a prevista pelo IBGE e não comprova que o índice já foi publicado. Datas ausentes não são estimadas: um ano que o IBGE ainda não publicou retorna um DataFrame vazio com o mesmo esquema, como `yd.ipca15.calendario(2027)` em 10/12/2026.
+
+### Relação com a projeção da ANBIMA
+
+A ANBIMA coleta a projeção do IPCA no dia da divulgação do IPCA-15 e no dia da divulgação do IPCA fechado. O calendário antecipa, portanto, o dia de uma nova coleta. A projeção coletada só é retornada por [`yd.ipca.taxa_projetada()`](<https://crdcj.github.io/PYield/ipca/index.md#projecao-vigente>) a partir da sua data de validade.
+
+### Por que um namespace próprio
+
+O IPCA-15 fica em `yd.ipca15`, e não dentro de `yd.ipca`, por dois motivos:
+
+- é um índice próprio do IBGE, com período de coleta e número-índice próprios, e não uma parcial do IPCA;
+- a competência tem outro significado. O IPCA-15 de um mês é divulgado no próprio mês; o IPCA do mesmo mês, no mês seguinte:
+
+```python
+yd.ipca15.calendario(2026).row(-1)
+# (datetime.date(2026, 12, 1), datetime.date(2026, 12, 23))
+yd.ipca.calendario(2026).row(-1)
+# (datetime.date(2026, 12, 1), datetime.date(2027, 1, 12))
+```
+
+Consulte a página [IPCA-15](<https://crdcj.github.io/PYield/ipca15/index.md>) para a referência completa.
+
+## Mensagens de erro do calendário do IPCA
+
+`yd.ipca.calendario` e `yd.ipca15.calendario` compartilham a mesma consulta ao IBGE. Por isso, as mensagens de `ValueError` de `yd.ipca.calendario` para paginação inválida, data ausente e datas conflitantes passam a citar o "calendário do IBGE", em vez do "calendário do IPCA". O tipo da exceção e as condições que a geram não mudam.
+
+## Critério de numeração das versões
+
+Enquanto a versão for `0.x`, mudança incompatível na API pública entra em uma versão `minor` (`0.67.0`) e nunca em uma `patch` (`0.66.3`). Versões `patch` trazem correções e adições compatíveis, como a desta versão. O critério está registrado em [Publicar uma versão](<https://crdcj.github.io/PYield/desenvolvimento/index.md#publicar-uma-versao>).
+
 # Notas de versão
 
 Cada versão tem uma página com as mudanças, o racional das decisões e as orientações de migração. Consulte também as [releases do GitHub](<https://github.com/crdcj/PYield/releases>) para as publicações.
 
 | Versão | Principais mudanças |
 | --- | --- |
+| [0.66.3](<https://crdcj.github.io/PYield/release-0.66.3/index.md>) | Calendário de divulgação do IPCA-15 em `yd.ipca15.calendario`, dia em que a ANBIMA coleta a projeção do IPCA; mensagens de erro de `yd.ipca.calendario` passam a citar o calendário do IBGE. |
 | [0.66.2](<https://crdcj.github.io/PYield/release-0.66.2/index.md>) | `yd.vna.valor` calcula o VNA realizado da NTN-B e da NTN-C com os números-índice, sem depender do VNA do fim da vigência; depois da última referência publicada, a base é calculada pelo índice; nova `yd.vna.realizado`, com o mesmo cálculo sem consultar a rede; na NTN-C, o pró-rata entre referências pode diferir em `0,000001`. |
 | [0.66.1](<https://crdcj.github.io/PYield/release-0.66.1/index.md>) | Números-índice do IGP-M pelo SGS/BCB (série 28655), disponíveis junto com a variação mensal; `origem_indice` da NTN-C em `yd.vna.contexto` passa a `SGS/BCB`; correção de `ComputeError` em `yd.futuro.intradia` com Polars 2.2.0. |
 | [0.66.0](<https://crdcj.github.io/PYield/release-0.66.0/index.md>) | `yd.interpolar` dedicada ao cálculo em lote, com datas e método obrigatórios e parâmetros nomeados; `Interpolador` aceita sequência de prazos; prazo negativo sem taxa e prazo de tipo não inteiro com erro no interpolador. |

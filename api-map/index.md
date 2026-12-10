@@ -106,6 +106,13 @@ yd.ipca
 └── calendario(ano)
 ```
 
+**`yd.ipca15` (prévia do IPCA)**
+
+```text
+yd.ipca15
+└── calendario(ano)
+```
+
 **`yd.igpm` (inflação IGP-M)**
 
 ```text
