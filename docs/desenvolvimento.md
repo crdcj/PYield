@@ -110,8 +110,17 @@ devem explicar o impacto e mostrar a migração.
 A publicação é feita pelo workflow `.github/workflows/release.yml`, disparado
 pelo push de uma tag `vX.Y.Z`. Localmente, basta preparar a versão:
 
-1. Atualize a versão seguindo o incremento semântico (`patch`, `minor` ou
-   `major`) e confira o resultado:
+1. Atualize a versão e confira o resultado. Enquanto a versão for `0.x`, o
+   incremento segue este critério:
+
+    - `minor`: mudança incompatível na API pública, que exige ajuste no
+      código de quem usa a biblioteca (remoção ou renomeação, parâmetro que
+      passa a ser obrigatório, mudança de coluna, tipo ou unidade);
+    - `patch`: correções e adições compatíveis, como uma função ou um
+      namespace novo.
+
+    Mudança incompatível nunca entra em `patch`: quem fixa a dependência em
+    `~=0.66.0` recebe as versões `patch` automaticamente.
 
     ```sh
     uv version --bump patch

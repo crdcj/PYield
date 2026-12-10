@@ -36,6 +36,10 @@ Para visualizar e publicar a documentação, siga a seção
 [Documentação](docs/desenvolvimento.md#documentação), que mantém o procedimento e a
 configuração do GitHub Pages.
 
+Para escolher o incremento de versão, siga o critério de
+[Publicar uma versão](docs/desenvolvimento.md#publicar-uma-versão): quebra de
+API pública entra em `minor` e nunca em `patch`.
+
 Toda alteração em `.py` ou `.md` deve terminar com `uv run ruff format` e
 `uv run ruff check` limpos nos arquivos tocados. Isso é padrão do projeto, não
 etapa opcional.
