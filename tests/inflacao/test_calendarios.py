@@ -10,8 +10,10 @@ import pytest
 import requests
 
 import pyield as yd
+from pyield.ibge import calendario as ibge
 from pyield.igpm import _calendario as fgv  # noqa: PLC2701
-from pyield.ipca import _calendario as ibge  # noqa: PLC2701
+from pyield.ipca import _calendario as ipca  # noqa: PLC2701
+from pyield.ipca15 import _calendario as ipca15  # noqa: PLC2701
 
 _DADOS = Path(__file__).parent / "data"
 
@@ -33,6 +35,30 @@ def test_ipca_publico_com_respostas_reais(monkeypatch):
     assert yd.ipca.calendario(1900).is_empty()
 
 
+def test_ipca15_publico_com_respostas_reais(monkeypatch):
+    paginas = [
+        (_DADOS / f"ipca15_calendario_pagina_{pagina}.json").read_bytes()
+        for pagina in (1, 2)
+    ]
+    produtos = []
+
+    def buscar(produto):
+        produtos.append(produto)
+        return paginas
+
+    monkeypatch.setattr(ibge, "_buscar_calendario", buscar)
+
+    resultado = yd.ipca15.calendario(2026)
+
+    assert produtos == [ipca15._PRODUTO_IPCA15]
+    assert resultado.height == 12
+    assert resultado.schema == {"competencia": pl.Date, "data_divulgacao": pl.Date}
+    assert resultado.row(0) == (dt.date(2026, 1, 1), dt.date(2026, 1, 27))
+    assert resultado.row(-1) == (dt.date(2026, 12, 1), dt.date(2026, 12, 23))
+    assert resultado["competencia"].is_sorted()
+    assert yd.ipca15.calendario(1900).is_empty()
+
+
 def test_igpm_publico_com_html_real(monkeypatch):
     monkeypatch.setattr(
         fgv,
@@ -50,7 +76,9 @@ def test_igpm_publico_com_html_real(monkeypatch):
     assert yd.igpm.calendario(1900).is_empty()
 
 
-@pytest.mark.parametrize("calendario", [yd.ipca.calendario, yd.igpm.calendario])
+@pytest.mark.parametrize(
+    "calendario", [yd.ipca.calendario, yd.ipca15.calendario, yd.igpm.calendario]
+)
 @pytest.mark.parametrize("ano", [0, 10000, True, "2026"])
 def test_ano_invalido(calendario, ano):
     with pytest.raises(ValueError, match="ano"):
@@ -76,7 +104,7 @@ def test_paginacao_ipca_sem_cache(monkeypatch):
 
     def buscar(url, *, params, timeout):
         chamadas.append(params["page"])
-        assert url == ibge._URL
+        assert url == f"{ibge._URL}/{ipca._PRODUTO_IPCA}"
         assert timeout == (5, 5)
         return Resposta(params["page"])
 
@@ -200,8 +228,10 @@ def test_falha_operacional_nao_vira_calendario_vazio(monkeypatch, modulo, calend
 
 
 def test_exports_canonicos():
-    assert yd.ipca.calendario is ibge.calendario
+    assert yd.ipca.calendario is ipca.calendario
     assert yd.igpm.calendario is fgv.calendario
+    assert yd.ipca15.calendario is ipca15.calendario
+    assert "calendario" in yd.ipca15.__all__
     assert "calendario" in yd.ipca.__all__
     assert "calendario" in yd.igpm.__all__
 

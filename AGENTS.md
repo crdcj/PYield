@@ -79,7 +79,7 @@ Padrão atual:
   monetária: `yd.selic.over`, `yd.selic.over_serie`, `yd.selic.meta` e
   `yd.selic.meta_serie`. O produto CPM e suas análises ficam em
   `yd.cpm.*`;
-- namespaces de fonte (`b3`, `bc`, `anbima`, `tn`) devem concentrar APIs
+- namespaces de fonte (`b3`, `bc`, `anbima`, `tn`, `ibge`) devem concentrar APIs
   técnicas, específicas da fonte ou infraestrutura interna. Evite duplicar neles
   aliases públicos que já foram migrados para objeto;
 - use `intradia` como termo público padrão, não `intradiario`;

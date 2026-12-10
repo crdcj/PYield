@@ -57,6 +57,7 @@ nav:
   - Dados Auxiliares:
       - B3: b3.md
       - IPCA: ipca.md
+      - IPCA-15: ipca15.md
       - IGP-M: igpm.md
       - Copom: copom.md
       - Compromissadas: compromissada.md

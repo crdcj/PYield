@@ -59,6 +59,7 @@ def horario_pregao(monkeypatch):
         pytest.param(lambda: yd.igpm.indice("01-01-2025"), id="igpm-indice"),
         pytest.param(lambda: yd.ipca.indice("01-01-2025"), id="ipca-indice"),
         pytest.param(lambda: yd.ipca.calendario(2026), id="calendario-ipca"),
+        pytest.param(lambda: yd.ipca15.calendario(2026), id="calendario-ipca15"),
         pytest.param(lambda: yd.igpm.calendario(2026), id="calendario-igpm"),
         pytest.param(yd.copom.calendario, id="copom"),
         pytest.param(yd.compromissadas, id="olinda"),

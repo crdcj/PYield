@@ -99,6 +99,12 @@ Visão geral das principais funções públicas do PYield.
     └── calendario(ano)
     ```
 
+??? "`yd.ipca15` (prévia do IPCA)"
+    ```text
+    yd.ipca15
+    └── calendario(ano)
+    ```
+
 ??? "`yd.igpm` (inflação IGP-M)"
     ```text
     yd.igpm
