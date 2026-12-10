@@ -1,7 +1,7 @@
 import logging
 from importlib.metadata import PackageNotFoundError, version
 
-from pyield import b3, copom, cpm, du, futuro, igpm, ipca, selic, tpf, vna
+from pyield import b3, copom, cpm, du, futuro, igpm, ipca, ipca15, selic, tpf, vna
 from pyield.bc.sgs import di_over, di_over_serie, ptax, ptax_serie
 from pyield.compromissada import compromissadas
 from pyield.futuro import di1
@@ -36,6 +36,7 @@ __all__ = [
     "Interpolador",
     "interpolar",
     "ipca",
+    "ipca15",
     "lft",
     "ltn",
     "ntnb",
