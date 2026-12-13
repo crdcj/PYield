@@ -21,3 +21,7 @@ __all__ = [
     "taxa_projetada",
     "taxa_serie",
 ]
+
+
+def __dir__() -> list[str]:
+    return __all__

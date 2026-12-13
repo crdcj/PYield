@@ -49,6 +49,11 @@ __all__ = [
     "ler",
 ]
 
+
+def __dir__() -> list[str]:
+    return __all__
+
+
 # --- Mapeamento de Colunas ---
 # Estrutura: (id_pdf, nome_xml, tipo_polars)
 # Esta camada base preserva os nomes originais do XML da B3.

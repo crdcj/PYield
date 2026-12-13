@@ -117,8 +117,10 @@ Regras derivadas:
 - módulos públicos podem ter docstring de **módulo** descrevendo os membros
   disponíveis (ex: `selic/__init__.py` lista `over`, `over_serie`, `meta` e
   `meta_serie`), mas não docstrings de função;
-- módulos públicos que importam com `_` prefix protegem o namespace sem
-  `__all__`: `from pyield.ipca import historico as _ipca`.
+- todo namespace público declara `__all__`. Quando `dir()` mostraria algo além
+  dele (imports do próprio módulo ou submódulos do pacote), acrescente
+  `def __dir__(): return __all__`. `tests/test_api_publica.py` verifica isso
+  em todos os namespaces públicos.
 
 Ao migrar API pública:
 - mova a docstring canônica para a implementação se ela estiver no módulo

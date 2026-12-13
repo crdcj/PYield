@@ -25,3 +25,7 @@ __all__ = [
     "gerar",
     "ultimo_dia_util",
 ]
+
+
+def __dir__() -> list[str]:
+    return __all__

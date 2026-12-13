@@ -351,3 +351,7 @@ __all__ = [
     "interpolar_taxa",
     "interpolar_taxas",
 ]
+
+
+def __dir__() -> list[str]:
+    return __all__

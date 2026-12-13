@@ -15,3 +15,7 @@ __all__ = [
     "proximo_pregao",
     "ultimo_pregao",
 ]
+
+
+def __dir__() -> list[str]:
+    return __all__

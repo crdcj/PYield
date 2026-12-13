@@ -52,5 +52,9 @@ __all__ = [
 ]
 
 
+def __dir__() -> list[str]:
+    return __all__
+
+
 # Configura o logger do pacote principal com um NullHandler
 logging.getLogger(__name__).addHandler(logging.NullHandler())
