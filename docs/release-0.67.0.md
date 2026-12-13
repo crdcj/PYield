@@ -113,3 +113,21 @@ fator diário arredondado em oito casas, como faz o Banco Central. Antes, a
 capitalização usava a taxa anual sem esse arredondamento e não reproduzia o VNA
 publicado. `selic` continua sendo a taxa anual. As projeções de NTN-B e NTN-C
 não mudaram.
+
+## Outras mudanças
+
+- **`yd.lft.vna.vigencia(data)`** retorna a vigência do VNA da LFT, sem
+  consultar a rede: de um dia útil ao dia útil seguinte, com fim de semana e
+  feriado na vigência aberta no dia útil anterior. `yd.vna.vigencia` não
+  aceitava LFT.
+- **`yd.lft.vna.valor`** retorna `Decimal('NaN')` sem consultar a rede para
+  datas além do próximo dia útil. A leitura passa a aceitar os relatórios
+  antigos do Banco Central, com várias páginas, e gera `ValueError` para um
+  formato inesperado.
+- **`dir()` dos namespaces públicos** lista apenas os membros de `__all__`,
+  sem os imports internos nem os submódulos de implementação. Nenhum membro
+  público foi removido.
+- **Documentação:** a página de VNA deu lugar a uma seção `VNA` na página de
+  cada título ([NTN-B](ntnb.md#vna), [NTN-C](ntnc.md#vna) e
+  [LFT](lft.md#vna)), e o [mapa da API](api-map.md) mostra o `vna` dentro de
+  cada título.
