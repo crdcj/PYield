@@ -6,7 +6,6 @@ from typing import Literal
 
 import polars as pl
 
-from pyield import du
 from pyield._internal.converters import converter_datas
 from pyield._internal.numbers import para_decimal, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
@@ -30,18 +29,19 @@ def calcular_base(
 ) -> Decimal:
     """Calcula o VNA realizado da LFT, NTN-B ou NTN-C desde sua base original.
 
-    Permite calcular a referência mensal após a divulgação do índice pelo
+    Permite calcular o VNA-base mensal após a divulgação do índice pelo
     IBGE (IPCA) ou pela FGV (IGP-M), mesmo antes da publicação do VNA pelo
-    Tesouro Nacional. Não consulta a rede e não calcula pró-rata entre
-    datas-base. As bases históricas são selecionadas internamente pelo título
+    Tesouro Nacional. Não consulta a rede e não calcula pró-rata dentro da
+    vigência. As bases históricas são selecionadas internamente pelo título
     e, para NTN-C, pela série de vencimento.
     Para LFT, recebe o fator Selic já acumulado desde 01/07/2000.
 
     Args:
         titulo: LFT, NTN-B ou NTN-C.
         indice_atual: Número-índice realizado do IPCA (NTN-B) ou IGP-M
-            (NTN-C), do mês anterior à nova data-base. Por exemplo, julho
-            de 2026 para o VNA de 15/08/2026 da NTN-B ou 01/08/2026 da NTN-C.
+            (NTN-C), do mês anterior ao início da nova vigência. Por exemplo,
+            julho de 2026 para o VNA de 15/08/2026 da NTN-B ou 01/08/2026 da
+            NTN-C.
             Aceita float ou Decimal; não recebe taxa percentual de inflação.
             Para LFT, é o fator multiplicativo Selic acumulado desde
             01/07/2000 até a data final exclusiva de vigência. Não é taxa
@@ -67,15 +67,18 @@ def calcular_base(
         fator acumulado em dezesseis casas (meio para cima) e trunca o VNA
         em seis casas, com precisão local de 28 dígitos. A base de R$ 1.000
         em 01/07/2000 é constante interna. O fator resulta do produtório
-        de ``1 + taxa_diaria``; a série SGS 11 publica a taxa em percentual
-        ao dia, que deve ser dividida por 100. Preserve a precisão do
-        produtório; truncar o VNA diariamente acumula perda.
+        dos fatores diários, cada um ``A8((1 + selic) ** (1 / 252))``, com a
+        Selic anual da série SGS 1178, retornada por ``yd.selic.over``. A
+        série SGS 11 publica o mesmo fator como taxa percentual ao dia
+        (``1 + taxa / 100``) e não acrescenta informação. Preserve a precisão
+        do produtório; truncar o VNA diariamente acumula perda.
 
         O relatório APC238 gerado pelo BCB em um dia informa o VNA para o
         próximo dia útil. Por exemplo, o arquivo de 31/05/2024 informa o VNA
         válido para 03/06/2024 e inclui a taxa Selic de 31/05/2024. A consulta
-        ``yd.vna.valor("LFT", data)`` seleciona a data do arquivo. Esta função
-        não recebe datas nem acumula a série diária automaticamente.
+        ``yd.vna.valor("LFT", data)`` recebe a data de vigência, 03/06/2024
+        no exemplo, e busca o arquivo do dia útil anterior. Esta função não
+        recebe datas nem acumula a série diária automaticamente.
 
         A NTN-B usa R$ 1.000 em 15/07/2000 e IPCA de junho de 2000
         (1614,62). A NTN-C dos vencimentos 2005, 2008, 2011, 2017, 2021 e
@@ -132,7 +135,7 @@ def calcular_base(
         >>> calculado = yd.vna.calcular_base("LFT", fator_acumulado)
         >>> calculado
         Decimal('14903.011480')
-        >>> calculado == yd.vna.valor("LFT", "31-05-2024")
+        >>> calculado == yd.vna.valor("LFT", "03-06-2024")
         True
     """
     if titulo not in {"LFT", "NTN-B", "NTN-C"}:
@@ -164,7 +167,8 @@ def valor(
 
     Args:
         titulo: LFT, NTN-B ou NTN-C.
-        data: Data de referência. Se nula, retorna ``Decimal('NaN')``.
+        data: Data de vigência: dia para o qual consultar o VNA. Se nula,
+            retorna ``Decimal('NaN')``.
         vencimento: Necessário para selecionar a série da NTN-C. Não se
             aplica aos demais títulos.
 
@@ -174,34 +178,40 @@ def valor(
 
     Notes:
         Fontes: Banco Central (arquivo diário SELIC) para LFT; Tesouro
-        Nacional para NTN-B e NTN-C. Fora das datas de referência publicadas,
+        Nacional para NTN-B e NTN-C. Fora do início de cada vigência,
         NTN-B e NTN-C seguem a mesma regra: pró-rata do VNA do início da
         vigência com os números-índice realizados (IPCA do IBGE; IGP-M da
         série 28655 do SGS/BCB), sem depender do VNA do fim da vigência. Depois
-        da última referência publicada, o VNA do início da vigência é calculado
+        do último VNA-base publicado, o VNA do início da vigência é calculado
         com o número-índice, como em ``calcular_base``. Sem o número-índice
         realizado, retorna NaN.
         Não realiza projeção automática. NTN-C sem vencimento retorna NaN.
+
+        Para LFT, a vigência dura um dia útil: a data é o dia em que o VNA
+        vige, como a data de liquidação. A consulta busca o arquivo do dia
+        útil anterior, que o BCB gera à noite com o VNA do dia útil
+        seguinte. Em dia não útil, vale o VNA do dia útil seguinte. Sem o
+        arquivo na fonte, retorna NaN.
 
     Raises:
         ValueError: Se o título for inválido ou o vencimento for informado
             para um título diferente de NTN-C.
 
     Examples:
-        Consulta uma referência mensal publicada da NTN-B:
+        Consulta um VNA-base mensal publicado da NTN-B:
 
         >>> yd.vna.valor("NTN-B", "15-12-2025")
         Decimal('4570.078408')
 
-        Entre referências da NTN-C, calcula o pró-rata da série selecionada:
+        Dentro da vigência da NTN-C, calcula o pró-rata da série selecionada:
 
         >>> yd.vna.valor("NTN-C", "16-12-2025", vencimento="01-01-2031")
         Decimal('6449.641358')
 
-        Para LFT, informa a data do arquivo diário do BCB. O arquivo de
-        31/05/2024 contém o VNA válido no próximo dia útil, 03/06/2024:
+        Para LFT, informa a data em que o VNA vige. O VNA de 03/06/2024
+        vem do arquivo diário do BCB do dia útil anterior, 31/05/2024:
 
-        >>> yd.vna.valor("LFT", "31-05-2024")
+        >>> yd.vna.valor("LFT", "03-06-2024")
         Decimal('14903.011480')
     """
     if titulo not in {"LFT", "NTN-B", "NTN-C"}:
@@ -216,7 +226,7 @@ def valor(
 
 
 def historico(
-    titulo: TipoTitulo,
+    titulo: Literal["NTN-B", "NTN-C"],
     vencimento: DateLike | None = None,
 ) -> pl.DataFrame:
     """Busca os VNAs mensais publicados pelo Tesouro Nacional.
@@ -231,7 +241,7 @@ def historico(
             vencimento, retorna DataFrame vazio com o mesmo schema.
 
     Output Columns:
-        - data (Date): Data de referência publicada.
+        - data (Date): Início da vigência do VNA-base publicado.
         - anos_vencimento (List[Int64]): Apenas NTN-C; anos da série.
         - vna (Decimal(18, 6)): Valor nominal atualizado publicado.
 
@@ -244,7 +254,7 @@ def historico(
             de vencimento para NTN-B.
 
     Examples:
-        Seleciona duas referências mensais da NTN-B no histórico publicado:
+        Seleciona dois VNAs-base mensais da NTN-B no histórico publicado:
 
         >>> referencias = yd.vna.historico("NTN-B")
         >>> referencias.filter(
@@ -278,24 +288,24 @@ def historico(
 
 
 def ultimo(
-    titulo: TipoTitulo,
+    titulo: Literal["NTN-B", "NTN-C"],
     vencimento: DateLike | None = None,
 ) -> pl.DataFrame:
-    """Busca a última referência publicada de cada série de VNA.
+    """Busca o último VNA-base publicado de cada série de VNA.
 
     Args:
         titulo: NTN-B ou NTN-C. Última publicação de LFT não está disponível.
-        vencimento: Filtro opcional da NTN-C. Sem filtro, retorna a última
-            referência de cada série. Não se aplica à NTN-B.
+        vencimento: Filtro opcional da NTN-C. Sem filtro, retorna o último
+            VNA-base de cada série. Não se aplica à NTN-B.
 
     Returns:
         DataFrame Polars com data e valor da última publicação de cada série.
             Retorna vazio quando o histórico consultado estiver vazio.
 
     Output Columns:
-        - data (Date): Data de referência da última publicação da série.
+        - data (Date): Início da vigência do último VNA-base da série.
         - anos_vencimento (List[Int64]): Apenas NTN-C; anos da série.
-        - vna (Decimal(18, 6)): VNA publicado nessa referência.
+        - vna (Decimal(18, 6)): VNA-base publicado para essa data.
 
     Notes:
         Fonte: históricos do Tesouro Nacional obtidos por ``historico``.
@@ -303,7 +313,7 @@ def ultimo(
         as colunas e os tipos do histórico.
 
     Examples:
-        Extrai a data e o VNA da última referência da NTN-B. Os valores
+        Extrai a data e o valor do último VNA-base da NTN-B. Os valores
         dependem da publicação mais recente do Tesouro Nacional:
 
         >>> referencia = yd.vna.ultimo("NTN-B")
@@ -322,22 +332,27 @@ def ultimo(
 
 
 def vigencia(titulo: TipoTitulo, data: DateLike) -> tuple[dt.date, dt.date]:
-    """Obtém o intervalo mensal de atualização do VNA, sem acesso à rede.
+    """Obtém a vigência do VNA que contém a data, sem acesso à rede.
 
     Args:
-        titulo: NTN-B ou NTN-C; LFT não possui essa vigência mensal.
+        titulo: LFT, NTN-B ou NTN-C.
         data: Data contida na vigência.
 
     Returns:
-        tuple[date, date]: Início inclusivo e fim exclusivo, sem ajuste útil.
-            NTN-B usa dia 15 a dia 15; NTN-C usa primeiro dia a primeiro dia.
+        tuple[date, date]: Início inclusivo e fim exclusivo; o fim é o início
+            da próxima vigência. NTN-B usa dia 15 a dia 15 e NTN-C usa primeiro
+            dia a primeiro dia, sem ajuste útil. LFT usa um dia útil ao dia útil
+            seguinte.
 
     Notes:
-        Segue os calendários de atualização do Tesouro Nacional implementados
-        nas funções específicas de cada título.
+        A vigência é o período em que um VNA-base vige: mensal na NTN-B e na
+        NTN-C, conforme os calendários de atualização do Tesouro Nacional, e
+        de um dia útil na LFT, cujo VNA o Banco Central publica a cada dia
+        útil. As regras estão nas funções específicas de cada título.
 
     Raises:
-        ValueError: Se o título não for NTN-B ou NTN-C ou a data for inválida.
+        ValueError: Se o título não for LFT, NTN-B ou NTN-C ou a data for
+            inválida.
 
     Examples:
         A NTN-B muda de vigência no dia 15, inclusive quando não é dia útil:
@@ -351,37 +366,50 @@ def vigencia(titulo: TipoTitulo, data: DateLike) -> tuple[dt.date, dt.date]:
 
         >>> yd.vna.vigencia("NTN-C", "15-07-2026")
         (datetime.date(2026, 7, 1), datetime.date(2026, 8, 1))
+
+        A LFT muda de vigência a cada dia útil; a de sexta-feira termina na
+        segunda-feira:
+
+        >>> yd.vna.vigencia("LFT", "14-12-2026")
+        (datetime.date(2026, 12, 14), datetime.date(2026, 12, 15))
+        >>> yd.vna.vigencia("LFT", "11-12-2026")
+        (datetime.date(2026, 12, 11), datetime.date(2026, 12, 14))
     """
+    if titulo not in {"LFT", "NTN-B", "NTN-C"}:
+        raise ValueError("Título deve ser LFT, NTN-B ou NTN-C.")
+    if titulo == "LFT":
+        return _lft.vigencia(data)
     return _modulo_mensal(titulo).vigencia(data)
 
 
 def projetado(
     titulo: TipoTitulo,
-    data: DateLike,
-    vna_base: float | Decimal,
+    data: DateLike | None = None,
+    vna_base: float | Decimal | None = None,
     inflacao: float | Decimal | str | None = None,
     *,
     selic: float | Decimal | str | None = None,
+    dias_uteis: int = 1,
 ) -> Decimal:
     """Projeta o VNA do título conforme sua metodologia.
 
     Args:
         titulo: LFT, NTN-B ou NTN-C.
-        data: Data para a qual projetar o VNA.
-        vna_base: VNA-base correspondente ao início da vigência ou ao último
-            dia útil anterior à data, conforme o título.
+        data: Data para a qual projetar o VNA da NTN-B ou da NTN-C. Não se
+            aplica à LFT, cuja projeção avança ``dias_uteis``.
+        vna_base: VNA-base da projeção: o do início da vigência que contém a
+            data, para NTN-B e NTN-C, ou o VNA de partida, para LFT.
         inflacao: Para NTN-B e NTN-C, variação mensal decimal; ``0.0045``
             representa 0,45%. Aceita também percentual explícito, como
             ``"0.45%"`` ou ``"0,45%"``. Para LFT, informe a taxa anual
             em ``selic``.
-        selic: Obrigatória apenas para LFT. Aceita taxa decimal ou
-            percentual explícito, como ``"13.65%"``. Para reproduzir o
-            acruamento oficial da LFT, use a taxa Selic diária publicada pelo
-            SGS 11. Como ela é publicada em percentual, ``0,050788%`` equivale
-            à taxa decimal ``0,00050788`` e ao fator derivado ``1,00050788``.
-            Converta essa taxa diária para uma taxa anual equivalente. A Selic
-            Over do SGS 1178 é anualizada e serve apenas como aproximação. Para
-            NTN-B e NTN-C, deve ser omitida.
+        selic: Obrigatória apenas para LFT: taxa Selic anual, em base 252
+            dias úteis. Aceita taxa decimal ou percentual explícito, como
+            ``"13.65%"``. É a taxa da série SGS 1178, retornada por
+            ``yd.selic.over``; ``yd.selic.meta`` serve a cenários. Para NTN-B
+            e NTN-C, deve ser omitida.
+        dias_uteis: Apenas para LFT: quantidade de dias úteis de acruamento a
+            partir do VNA-base. Padrão: 1, o dia útil seguinte.
 
     Returns:
         Decimal: VNA projetado com seis casas; NaN para entradas nulas.
@@ -392,29 +420,46 @@ def projetado(
         sem arredondamento antes da aplicação das regras do cálculo.
         NTN-B e NTN-C seguem a metodologia STN: base truncada em seis casas,
         inflação percentual arredondada em duas casas (quatro na unidade
-        decimal) e expoente em dias corridos truncado em
-        catorze. LFT usa dias úteis, base 252 e capitalização pela taxa anual
-        informada. A taxa Selic diária publicada pelo SGS 11 é a referência
-        exata para o acruamento; o fator usado no cálculo é ``1 + taxa`` em
-        formato decimal. A função não busca a taxa automaticamente nem faz
-        projeções externas.
+        decimal) e expoente em dias corridos truncado em catorze.
+
+        LFT calcula ``T6(vna_base * A8((1 + selic) ** (1 / 252)) ** dias_uteis)``:
+        converte a taxa anual no fator diário arredondado em oito casas, como
+        faz o Banco Central, e o aplica a cada dia útil. Esse fator é o mesmo
+        ``1 + taxa`` da taxa ao dia publicada pelo SGS 11: ``13,65%`` ao ano
+        corresponde a ``0,050788%`` ao dia e ao fator ``1,00050788``. A SGS 11
+        não acrescenta informação à taxa anual. Com mais de um dia útil, a
+        taxa é mantida constante. O Banco Central acumula o fator desde a
+        data-base sem truncar o VNA a cada dia; por isso, a projeção a partir
+        de um VNA publicado, já truncado, fica uma unidade abaixo do oficial
+        na sexta casa em cerca de metade dos dias úteis, nunca acima nem por
+        mais de uma unidade. Para o valor exato, use o fator acumulado em
+        ``calcular_base``.
+
+        O VNA de um dia útil acumula a Selic do dia útil anterior. Com a
+        Selic Over do dia do VNA-base já divulgada e ``dias_uteis=1``, o
+        resultado reproduz o VNA oficial do dia útil seguinte, salvo essa
+        unidade. Taxas ainda não divulgadas, de dias úteis futuros ou depois
+        de uma reunião do Copom, são cenários. A função não busca a taxa
+        automaticamente nem faz projeções externas.
 
     Raises:
+        TypeError: Se ``dias_uteis`` não for inteiro.
         ValueError: Se o título for inválido, a taxa for informada para o
-            título errado, ou houver violação dos limites da metodologia
-            específica, ou percentual textual inválido.
+            título errado, a data for informada para LFT, ``dias_uteis`` for
+            informado para NTN-B ou NTN-C ou for negativo, ou houver violação
+            dos limites da metodologia específica, ou percentual textual
+            inválido.
 
     Examples:
         >>> import pyield as yd
         >>> yd.vna.projetado("NTN-B", "30-06-2026", 4731.856412, "0.45%")
         Decimal('4742.491138')
-        >>> yd.vna.projetado(
-        ...     "LFT",
-        ...     "18-09-2026",
-        ...     19905.773236,
-        ...     selic="13.65%",
-        ... )
-        Decimal('19915.882987')
+
+        Projeta o VNA da LFT de 21/09/2026 com o VNA de 18/09/2026 e a Selic
+        de 13,65% ao ano; o resultado é o valor publicado pelo Banco Central:
+
+        >>> yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%")
+        Decimal('19915.882980')
 
         Projeta a NTN-C a partir da base de 01/12/2025 da série de 2031,
         em um cenário de inflação mensal de 0,45%. A taxa é uma hipótese
@@ -428,21 +473,25 @@ def projetado(
     if titulo == "LFT":
         if inflacao is not None:
             raise ValueError("Use selic para a projeção da LFT.")
-        if selic is None or any_is_empty(selic):
+        if data is not None:
+            raise ValueError(
+                "A projeção da LFT não recebe data: informe vna_base, selic e "
+                "dias_uteis."
+            )
+        if vna_base is None or selic is None:
             return Decimal("NaN")
-        data_convertida = converter_datas(data)
-        if du.eh_dia_util(data_convertida):
-            data_base = du.deslocar(data_convertida, -1, ajuste="anterior")
-        else:
-            data_base = du.deslocar(data_convertida, 0, ajuste="anterior")
-        return _lft.projetado_lft(data_base, data, vna_base, selic)
+        return _lft.vna_projetado(vna_base, selic, dias_uteis)
     if selic is not None:
         raise ValueError("selic aplica-se apenas à projeção da LFT.")
+    if dias_uteis != 1:
+        raise ValueError("dias_uteis aplica-se apenas à projeção da LFT.")
+    if data is None or vna_base is None or inflacao is None:
+        return Decimal("NaN")
     return _modulo_mensal(titulo).vna_projetado(data, vna_base, inflacao)
 
 
 def realizado(
-    titulo: TipoTitulo,
+    titulo: Literal["NTN-B", "NTN-C"],
     data: DateLike,
     vna_base: float | Decimal,
     indice_anterior: float | Decimal,
@@ -450,7 +499,7 @@ def realizado(
 ) -> Decimal:
     """Calcula o VNA realizado da NTN-B ou NTN-C com os números-índice da vigência.
 
-    É o cálculo que ``valor`` aplica fora das datas de referência, com as
+    É o cálculo que ``valor`` aplica fora do início da vigência, com as
     entradas fornecidas pelo consumidor. Não consulta a rede: serve a quem
     obtém o VNA-base e os números-índice de fontes ou caches próprios.
 

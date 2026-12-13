@@ -39,7 +39,7 @@ def vnas() -> pl.DataFrame:
         DataFrame Polars com o histórico oficial.
 
     Output Columns:
-        - data (Date): Data de referência do VNA.
+        - data (Date): Início da vigência do VNA.
         - vna (Decimal(18, 6)): Valor nominal atualizado da NTN-B.
     """
     conteudo = _download.baixar_planilha(_URL_ARQUIVO)
@@ -47,24 +47,25 @@ def vnas() -> pl.DataFrame:
 
 
 def vna(data: DateLike | None = None) -> Decimal:
-    """Obtém o VNA da NTN-B em uma data de referência.
+    """Obtém o VNA da NTN-B vigente em uma data.
 
-    Em datas de referência oficiais, retorna o valor publicado pelo Tesouro
+    No início de cada vigência, retorna o VNA-base publicado pelo Tesouro
     Nacional. Nas demais datas, calcula o VNA por pró-rata exponencial em dias
     corridos com os números-índice do IPCA publicados pelo IBGE, a partir do
     VNA do início da vigência. O VNA do fim da vigência não é necessário.
-    Depois da última referência publicada, o VNA do início da vigência é
+    Depois do último VNA-base publicado, o VNA do início da vigência é
     calculado com o número-índice, pela mesma regra de ``yd.vna.calcular_base``.
     Não realiza projeções: sem o número-índice realizado, não há valor.
 
     Args:
-        data: Data de referência. Os valores oficiais são mensais e referem-se
-            ao dia 15. Se omitida ou nula, retorna ``Decimal('NaN')``.
+        data: Data de vigência: dia para o qual consultar o VNA. Os valores
+            oficiais são mensais e referem-se ao dia 15. Se omitida ou nula,
+            retorna ``Decimal('NaN')``.
 
     Returns:
         Decimal: VNA da NTN-B com seis casas decimais. Retorna
-            ``Decimal('NaN')`` quando a data for anterior à primeira
-            referência publicada ou quando o IBGE ainda não tiver divulgado
+            ``Decimal('NaN')`` quando a data for anterior ao primeiro
+            VNA-base publicado ou quando o IBGE ainda não tiver divulgado
             um número-índice necessário ao cálculo.
 
     Examples:
@@ -111,7 +112,7 @@ def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:
 
     Returns:
         tuple[date, date]: Início inclusivo e fim exclusivo, em dias corridos,
-            sem ajuste para dias úteis.
+            sem ajuste para dias úteis. O fim é o início da próxima vigência.
 
     Notes:
         Usa o calendário de atualização do VNA da NTN-B,

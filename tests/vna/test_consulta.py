@@ -127,12 +127,11 @@ def test_projecao_tambem_aceita_decimal():
 def test_projecao_lft_usa_a_mesma_operacao_publica():
     resultado = yd.vna.projetado(
         "LFT",
-        "21-09-2026",
-        Decimal("19905.773236"),
+        vna_base=Decimal("19905.773236"),
         selic="13.75%",
     )
 
-    assert resultado == Decimal("19915.952496")
+    assert resultado == Decimal("19915.952451")
 
 
 def test_projecao_lft_informa_selic_com_nome_explicito():
@@ -144,7 +143,7 @@ def test_projecao_lft_informa_selic_com_nome_explicito():
 def test_operacoes_mensais_rejeitam_titulo_invalido(titulo):
     with pytest.raises(ValueError, match="NTN-B e NTN-C"):
         yd.vna.ultimo(titulo)
-    with pytest.raises(ValueError, match="NTN-B e NTN-C"):
+    with pytest.raises(ValueError, match="LFT, NTN-B ou NTN-C"):
         yd.vna.vigencia(titulo, "01-01-2026")
     with pytest.raises(ValueError, match="LFT, NTN-B ou NTN-C"):
         yd.vna.projetado(titulo, "01-01-2026", 1000, "0.45%")

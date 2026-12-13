@@ -7,7 +7,8 @@ Capturas brutas de 22/10/2026 em data/lft_selic.zip, preservadas byte a byte:
 - VNA: https://www3.bcb.gov.br/novoselic/rest/arquivosDiarios/pub/download/3/
   seguido de YYYYMMDDAPC238. Cada nome de arquivo registra a data consultada.
 
-Apenas o fetch do relatório é substituído; a referência é obtida por vna.valor.
+Apenas o fetch do relatório é substituído; a referência é obtida por vna.valor,
+consultado na data de vigência: o dia útil seguinte ao do arquivo.
 O modelo de acumulação fica explícito neste teste; calcular_base recebe o
 fator acumulado, sem consultar fontes nem acumular as taxas automaticamente.
 """
@@ -91,7 +92,7 @@ def test_produtorio_desde_a_origem_reproduz_vna_publicado(arquivo, acumulacao, d
     calculado = yd.vna.calcular_base("LFT", fatores[data_arquivo])
 
     assert calculado == _vna(fatores[data_arquivo])
-    assert calculado == yd.vna.valor("LFT", data_arquivo)
+    assert calculado == yd.vna.valor("LFT", yd.du.deslocar(data_arquivo, 1))
 
 
 def test_reproduz_exemplo_da_metodologia_stn_com_data_final_exclusiva(acumulacao):
@@ -128,14 +129,55 @@ def test_arredondar_fator_em_oito_casas_diverge_do_publicado(acumulacao):
     com_oito_casas = _vna(fatores[data], casas_fator=8)
 
     assert com_oito_casas == Decimal("20139.601020")
-    assert yd.vna.valor("LFT", data) == Decimal("20139.601018")
+    assert yd.vna.valor("LFT", "22-10-2026") == Decimal("20139.601018")
 
 
 def test_truncar_vna_diariamente_acumula_perda(acumulacao):
     _, _, encadeado = acumulacao
 
     assert encadeado == Decimal("20139.583411")
-    assert yd.vna.valor("LFT", "21-10-2026") == Decimal("20139.601018")
+    assert yd.vna.valor("LFT", "22-10-2026") == Decimal("20139.601018")
+
+
+def test_fator_diario_equivale_a_taxa_anual_de_duas_casas(acumulacao):
+    taxas, _, _ = acumulacao
+    for taxa in taxas.values():
+        with localcontext(prec=28):
+            anual = ((1 + taxa) ** 252 - 1).quantize(
+                Decimal("1e-4"), rounding=ROUND_HALF_UP
+            )
+        # Com base de R$ 1.000, o resultado expõe o fator diário aplicado.
+        assert yd.vna.projetado("LFT", vna_base=1000, selic=anual) == 1000 * (1 + taxa)
+
+
+def test_projecao_de_um_dia_reproduz_vna_publicado(acumulacao):
+    taxas, _, _ = acumulacao
+    # Selic de 18/09/2026: 13,65% ao ano (SGS 1178) e 0,050788% ao dia (SGS 11).
+    assert taxas[dt.date(2026, 9, 18)] == Decimal("0.00050788")
+
+    vna_base = yd.vna.valor("LFT", "18-09-2026")
+    projetado = yd.vna.projetado("LFT", vna_base=vna_base, selic="13.65%")
+
+    assert projetado == yd.vna.valor("LFT", "21-09-2026")
+
+
+def test_projecao_de_um_dia_fica_no_maximo_uma_unidade_abaixo(acumulacao):
+    taxas, fatores, _ = acumulacao
+    datas = sorted(taxas)
+    diferencas = set()
+    for anterior, atual in zip(datas, datas[1:], strict=False):
+        with localcontext(prec=28):
+            anual = ((1 + taxas[atual]) ** 252 - 1).quantize(
+                Decimal("1e-4"), rounding=ROUND_HALF_UP
+            )
+        projetado = yd.vna.projetado(
+            "LFT", vna_base=_vna(fatores[anterior]), selic=anual
+        )
+        diferencas.add(projetado - _vna(fatores[atual]))
+
+    # O VNA-base publicado é truncado e perde as casas do fator acumulado; por
+    # isso a projeção ora coincide com o oficial, ora fica uma unidade abaixo.
+    assert diferencas == {Decimal(0), Decimal("-0.000001")}
 
 
 @pytest.mark.parametrize(

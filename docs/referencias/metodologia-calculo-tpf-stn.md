@@ -97,9 +97,9 @@ de leilões, reproduzida acima; são referências complementares.
 
 `yd.vna.calcular_base("NTN-B", indice_atual)` aplica a atualização acumulada
 desde a base original, selecionada internamente. Para a série da NTN-B,
-a referência original é R$ 1.000 em
+a base original é R$ 1.000 em
 15/07/2000, associada ao número-índice do IPCA de junho de 2000, `1614,62`.
-A referência mensal do dia 15 usa o índice do mês anterior:
+O VNA-base mensal do dia 15 usa o índice do mês anterior:
 
 ```text
 fator_acumulado = T16(indice_atual / indice_base)
@@ -120,7 +120,7 @@ O VNA do mês anterior já sofreu truncamento. Usá-lo como nova base não prese
 toda a precisão do fator acumulado desde a origem. Por exemplo, em 15/10/2000,
 partir da base original produz `1031,778375`, igual ao publicado; partir do
 VNA de setembro produz `1031,778374`. Encadear todos os meses de julho de 2000
-a outubro de 2026 termina em `4766,334768`, enquanto a referência publicada é
+a outubro de 2026 termina em `4766,334768`, enquanto o VNA-base publicado é
 `4766,335112`.
 
 ### Registro da validação histórica
@@ -216,7 +216,7 @@ pro_rata = T14((d - t0) / (t1 - t0))
 vna_d = T6(vna_t0 * fator_ipca ** pro_rata)
 ```
 
-Os números-índice correspondem aos meses que atualizam cada data-base. Assim,
+Os números-índice correspondem aos meses que atualizam cada VNA-base. Assim,
 na vigência de 15/07/2026 a 15/08/2026, são usados os índices de junho e
 julho de 2026.
 

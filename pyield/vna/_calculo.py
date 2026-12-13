@@ -99,8 +99,8 @@ def obter_vna_realizado(
 ) -> Decimal:
     """Obtém o VNA realizado de uma data com os números-índice da vigência.
 
-    O VNA-base é o publicado no início da vigência; depois da última referência
-    publicada, é calculado com ``calcular_base_serie(indice_anterior)``, a mesma
+    O VNA-base é o publicado no início da vigência; depois do último VNA-base
+    publicado, é calculado com ``calcular_base_serie(indice_anterior)``, a mesma
     regra do VNA mensal. ``indice_atual`` é o da competência do início da
     vigência. O VNA do fim da vigência não participa do cálculo.
 
@@ -162,13 +162,13 @@ def calcular_vna(
 
         O DataFrame deve conter uma única série de VNA, como a retornada por
         ``yd.vna.historico`` com o filtro de vencimento quando necessário.
-        A função seleciona as referências imediatamente anterior e posterior
+        A função seleciona os pontos imediatamente anterior e posterior
         à data, sem exigir que o DataFrame esteja ordenado. Não extrapola após
-        a última referência, mesmo quando ``fator_variacao`` é informado.
+        o último ponto, mesmo quando ``fator_variacao`` é informado.
         Para projetar a partir de um VNA-base escalar, use ``yd.vna.projetado``.
 
         ``fator_variacao`` é multiplicativo: 1,0045 representa alta de 0,45%.
-        Para reproduzir o VNA realizado da NTN-B ou da NTN-C entre referências,
+        Para reproduzir o VNA realizado da NTN-B ou da NTN-C dentro da vigência,
         prefira ``yd.vna.valor``, que obtém o fator dos números-índice do IPCA
         ou do IGP-M; a razão entre VNAs publicados pode produzir diferenças de
         truncamento.
@@ -178,8 +178,8 @@ def calcular_vna(
             igual a -100%.
 
     Examples:
-        Pró-rata entre referências da NTN-C com vencimento em 01/01/2031,
-        consultadas no histórico publicado pelo Tesouro Nacional:
+        Pró-rata entre VNAs-base da NTN-C com vencimento em 01/01/2031,
+        consultados no histórico publicado pelo Tesouro Nacional:
 
         >>> referencias = yd.vna.historico("NTN-C", vencimento="01-01-2031")
         >>> yd.vna.calcular_vna(referencias, "16-12-2025")

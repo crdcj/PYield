@@ -57,13 +57,39 @@ descritas separadamente nas seções 4.1 e 4.2.
 `yd.vna.valor("LFT", data)` não calcula o fator acumulado nem reconstrói o VNA. A função baixa
 do Banco Central o VNA oficial do código `210100` e valida que o valor é único
 entre os vencimentos. Esse dado oficial é a entrada usada pelo módulo de LFT.
+A `data` é a de vigência, o dia em que o VNA vige; o arquivo consultado é o do
+dia útil anterior.
 
-Para reconstruir o acruamento diário, a referência direta é a série SGS 11,
-que publica a taxa Selic diária em percentual. Em 18/09/2026, por exemplo, a
-série retornou `0,050788%`, equivalente ao fator `1,00050788`. Aplicado ao VNA
-de 17/09/2026, o resultado truncado em seis casas é exatamente o VNA publicado
-para 18/09/2026. A série SGS 1178, embora seja chamada Selic Over, publica a
-taxa anualizada e arredondada; ela não deve ser usada como fator diário exato.
+Para reconstruir o acruamento diário, basta a Selic Over anualizada da série
+SGS 1178, retornada por `yd.selic.over`: percentual ao ano, base 252, com duas
+casas. Ela é o dado primário. O fator diário é essa taxa elevada a `1/252` e
+arredondada em oito casas: `13,65%` ao ano corresponde a `1,00050788`. A série
+SGS 11 publica esse mesmo fator em percentual ao dia (`0,050788%`) e não
+acrescenta informação. De 03/07/2000 a 11/12/2026, nos 6.642 dias úteis das
+duas séries, o fator da SGS 11 sempre coincidiu com a taxa anual da SGS 1178
+convertida dessa forma. O arredondamento em oito casas é obrigatório:
+capitalizar a taxa anual sem ele não reproduz o VNA publicado.
+
+Em 18/09/2026, o fator `1,00050788` aplicado ao VNA de 18/09/2026, truncado em
+seis casas, é exatamente o VNA publicado para 21/09/2026, o dia útil seguinte.
+É a conversão que `yd.vna.projetado("LFT", ...)` aplica à Selic anual
+informada.
+
+Partir do VNA publicado, já truncado em seis casas, não reproduz sempre o VNA
+seguinte. De 03/07/2000 a 11/12/2026, a série diária foi reconstruída com a
+SGS 1178 desde a origem e comparada, em cada um dos 6.641 passos de um dia
+útil, com `T6(vna_publicado * fator_diario)`: 3.308 passos (49,8%) coincidem e
+3.333 ficam exatamente uma unidade abaixo na sexta casa, nunca acima. A
+reconstrução reproduz os arquivos APC238 da conferência abaixo; em dezembro de
+2026, os VNAs oficiais confirmaram, par a par, os passos previstos com
+diferença zero e com diferença de uma unidade. O VNA truncado descarta uma
+fração da sexta casa; aplicado o fator e truncado de novo, essa fração muda o
+resultado em cerca de metade dos dias.
+
+Essa relação é a inversa da NTN-B e da NTN-C. Nelas, o dado primário é o
+número-índice, e a taxa mensal arredondada é derivada e perde precisão. Na
+LFT, a taxa anual de duas casas é o dado primário; a perda de precisão está no
+VNA publicado, truncado em seis casas, e não na taxa.
 
 O caderno define o fator acumulado `C` com oito casas, enquanto o guia de
 leilões apresenta o índice Selic acumulado com dezesseis. Essa diferença é uma
@@ -113,15 +139,18 @@ a data final da acumulação é exclusiva.
 
 Essa última convenção também reproduz o exemplo do manual de leilões:
 o VNA de 20/05/2008 é `3449,694215`, acumulando a Selic até 19/05/2008.
-A consulta atual `yd.vna.valor("LFT", data)` usa `data` no nome do arquivo
-APC238; esta conferência não muda essa seleção nem desloca datas automaticamente.
+A consulta `yd.vna.valor("LFT", data)` recebe a data de vigência e busca o
+arquivo APC238 do dia útil anterior: `yd.vna.valor("LFT", "20-05-2008")`
+retorna os mesmos `3449,694215` do manual. A data de vigência do cabeçalho é
+conferida com a data consultada. Até a versão 0.66, `data` era a do arquivo.
 
 ### Consequência para o cálculo público
 
 A operação `yd.vna.calcular_base("LFT", fator_acumulado)` recebe o fator Selic
 acumulado desde 01/07/2000 e aplica `T6(1000 * A16(fator_acumulado))`.
 Esse insumo não é uma taxa anual, uma taxa diária nem somente o fator de um
-dia. Sua formação exige a série diária desde a origem, enquanto os números-índice
+dia. Sua formação exige os fatores de todos os dias úteis desde a origem,
+obtidos da SGS 1178 ou, de forma equivalente, da SGS 11, enquanto os números-índice
 de IPCA e IGP-M já incorporam o acúmulo em cada observação mensal.
 
 Os testes das 39 referências agora chamam o cálculo público e comparam o

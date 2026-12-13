@@ -1,12 +1,28 @@
 # Valor nominal atualizado
 
-As funções `yd.vna.vigencia("NTN-B", data)` e `yd.vna.vigencia("NTN-C", data)` retornam o
-início inclusivo e o fim exclusivo da vigência do VNA, sem consultar a rede.
-Essas datas permitem selecionar a base e a projeção mensal na aplicação,
-inclusive quando operação e liquidação pertencem a vigências diferentes.
+## Vocabulário
+
+| Termo | Significado |
+|---|---|
+| Data-base | Origem do título, quando o VNA era R$ 1.000: 15/07/2000 na NTN-B e 01/07/2000 na LFT e na NTN-C (03/12/1999 nas séries de 2002 e 2006). Não nomeia outra data neste módulo. |
+| VNA-base | VNA publicado pela fonte, que abre uma vigência: Tesouro Nacional para NTN-B e NTN-C, Banco Central para LFT. |
+| Vigência | Período em que um VNA-base vige: do dia 15 ao dia 15 seguinte na NTN-B, do primeiro dia do mês ao do mês seguinte na NTN-C e um dia útil na LFT. O início é inclusivo e o fim, exclusivo. |
+| Data de vigência | Dia em que o VNA vige. É o parâmetro `data` de `valor`: qualquer dia na NTN-B e na NTN-C; na LFT, o dia útil informado no arquivo do Banco Central. |
+
+A data a que os dados de uma fonte se referem, chamada data de referência no
+restante da biblioteca, não faz parte desse vocabulário. O arquivo do Banco
+Central gerado em 11/12/2026 traz o VNA da LFT com data de vigência em
+14/12/2026; a consulta recebe a data de vigência e localiza o arquivo.
+
+A função `yd.vna.vigencia(titulo, data)` retorna o início inclusivo e o fim
+exclusivo da vigência do VNA, sem consultar a rede. Na NTN-B e na NTN-C, essas
+datas permitem selecionar a base e a projeção mensal na aplicação, inclusive
+quando operação e liquidação pertencem a vigências diferentes.
 
 - NTN-B: dia 15 até o dia 15 seguinte.
 - NTN-C: primeiro dia do mês até o primeiro dia do mês seguinte.
+- LFT: um dia útil até o dia útil seguinte. Fim de semana e feriado pertencem
+  à vigência aberta no dia útil anterior.
 
 A aplicação fornece o VNA ao calcular o preço completo dos títulos indexados:
 
@@ -27,26 +43,20 @@ ultimo = yd.vna.ultimo("NTN-B")  # DataFrame com data e VNA publicados
 historico = yd.vna.historico("NTN-C", vencimento="01-01-2031")
 valor = yd.vna.valor("NTN-B", "15-12-2025")
 projecao_ntnb = yd.vna.projetado("NTN-B", "30-06-2026", 4731.856412, "0.45%")
-projecao_lft = yd.vna.projetado(
-    "LFT",
-    "18-09-2026",
-    19905.773236,
-    selic="13.65%",
-)
+projecao_lft = yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%")
 ```
 
 `projetado` é a operação comum de projeção para todos os títulos. Para NTN-B e
 NTN-C, `inflacao` representa a variação mensal e aceita `float` ou `Decimal`
-em unidade decimal (`0.0045`) ou string percentual (`"0.45%"` ou `"0,45%"`). Para LFT, `selic` representa
-a taxa anual informada em formato
-decimal ou percentual explícito. Para reproduzir o acruamento oficial, derive
-a taxa Selic diária publicada pelo SGS 11. Como ela é publicada em percentual,
-`0,050788%` equivale à taxa decimal `0,00050788` e ao fator derivado
-`1,00050788`; converta essa taxa diária para uma taxa anual equivalente. A
-série 1178 é a Selic Over anualizada e serve apenas como aproximação. A
-data-base é o último dia útil anterior à data solicitada. A projeção usa a
-quantidade de dias úteis até a data solicitada e retorna `Decimal`. Intervalos
-diferentes de um dia útil são calculados normalmente e registrados no log.
+em unidade decimal (`0.0045`) ou string percentual (`"0.45%"` ou `"0,45%"`).
+
+Para LFT, a projeção não recebe data: recebe o VNA-base, a Selic anual em
+`selic`, em formato decimal ou percentual explícito, e a quantidade de dias
+úteis de acruamento em `dias_uteis`, que por padrão é 1. Com mais de um dia
+útil, a taxa é mantida constante. O retorno é `Decimal`. A taxa a informar e
+sua conversão no fator diário estão em
+[Selic e fator diário da LFT](#selic-e-fator-diario-da-lft).
+
 Todos os cálculos de VNA, inclusive o genérico `calcular_vna`, usam `Decimal`
 com 28 dígitos de precisão e retornam `Decimal`, para aplicar exatamente os
 truncamentos e arredondamentos da metodologia (fator do IPCA T-16, pró-rata
@@ -54,28 +64,79 @@ T-14, projeção A-2 percentual, equivalente a A-4 decimal, e VNA T-6).
 Entradas `float` são convertidas pela sua
 representação textual, de modo que `4731.856412` vira `Decimal('4731.856412')`.
 
-Por exemplo, o SGS 11 publicou `0,050788%` para 18/09/2026. Isso corresponde
-ao fator diário `1,00050788`; aplicado ao VNA de 17/09/2026 (`19905,773236`),
-produz `19915,882980111...`, truncado para `19915,882980`, exatamente o valor
-publicado pelo BCB. A série 1178 publicou `13,65%` anualizado na mesma data;
-usá-la diretamente produz uma pequena diferença por causa do arredondamento.
-
-`ultimo` retorna a última referência de cada série; para NTN-C sem filtro de
+`ultimo` retorna o último VNA-base de cada série; para NTN-C sem filtro de
 vencimento, pode retornar mais de uma linha. Datas e valores permanecem juntos.
 `historico` e `ultimo` retornam a coluna `vna` como `Decimal(18, 6)`,
 preservando exatamente as seis casas publicadas pelo Tesouro Nacional. Uma
 célula da planilha com data válida e valor ilegível gera erro, em vez de ser
-descartada e alterar silenciosamente o pró-rata entre referências.
+descartada e alterar silenciosamente o pró-rata entre VNAs-base.
 Não há projeção automática. A LFT não possui histórico mensal nem operação de
-última referência nessa API; sua projeção usa a quantidade de dias úteis do
-intervalo, base 252 e taxa anual constante dentro da mesma operação `projetado`.
-Quando o intervalo não corresponde a exatamente um dia útil, o cálculo é feito
-normalmente e a ocorrência é registrada no log. Em uma segunda-feira, por
-exemplo, a base é a sexta-feira útil anterior.
+último VNA-base nessa API; sua projeção usa a quantidade de dias úteis
+informada, base 252 e taxa anual constante dentro da mesma operação `projetado`.
 
 Use apenas `yd.vna` para operações de VNA. Os aliases `vna`, `vnas`,
 `vna_projetado` e `vigencia` foram removidos dos módulos dos títulos.
 As implementações internas e suas metodologias foram preservadas.
+
+### Selic e fator diário da LFT
+
+O VNA da LFT acumula, a cada dia útil, o fator diário da Selic Over. Esse fator
+sai de uma única série, a SGS 1178, retornada por `yd.selic.over`: a taxa
+anual em base 252, com duas casas, elevada a `1/252` e arredondada em oito
+casas.
+
+```text
+fator_diario = A8((1 + selic_anual) ** (1 / 252))
+```
+
+| Série | Conteúdo | Papel no VNA da LFT |
+|---|---|---|
+| SGS 1178 | Selic Over anual, % a.a., duas casas | Dado primário: dela sai o fator diário |
+| SGS 11 | Selic Over diária, % a.d., seis casas | O mesmo fator já convertido; não acrescenta informação |
+| SGS 432 | Meta Selic definida pelo Copom | Não entra no VNA; serve a cenários (`yd.selic.meta`) |
+
+`13,65%` ao ano corresponde ao fator `1,00050788`, exatamente a taxa de
+`0,050788%` ao dia publicada pela SGS 11. De 03/07/2000 a 11/12/2026, o fator
+da SGS 11 sempre coincidiu com a taxa anual da SGS 1178 convertida dessa forma.
+O arredondamento em oito casas é obrigatório: capitalizar a taxa anual sem ele
+não reproduz o VNA publicado.
+
+A relação entre taxa e índice é a inversa da NTN-B e da NTN-C:
+
+| Título | Dado primário | Dado derivado | Onde se perde precisão |
+|---|---|---|---|
+| NTN-B e NTN-C | Número-índice do IPCA ou do IGP-M | Taxa mensal arredondada | Na taxa, que não reconstrói o índice |
+| LFT | Selic anual de duas casas | Fator diário de oito casas | No VNA publicado, truncado em seis casas |
+
+Por isso há dois usos distintos:
+
+- **Do VNA publicado ao dia útil seguinte:** `projetado` com a Over do dia.
+  Como o VNA de partida já está truncado e o Banco Central acumula o fator
+  desde a data-base sem truncar o VNA a cada dia, o resultado fica uma
+  unidade abaixo do oficial na sexta casa em cerca de metade dos dias úteis,
+  nunca acima nem por mais de uma unidade. Não é erro da fórmula: a fração
+  descartada no truncamento não pode ser recuperada a partir do VNA
+  publicado, de modo que nenhuma fórmula que parta dele acerta sempre.
+  Partir do VNA oficial não acumula a perda, nem com `dias_uteis` maior que
+  1, porque a função não trunca entre os dias; usar a projeção de um dia como
+  VNA-base do dia seguinte acumula.
+- **Reconstrução exata desde a origem:** `calcular_base` com o fator acumulado
+  desde 01/07/2000, formado pelos fatores de todos os dias úteis, como em
+  [LFT: VNA válido em 03/06/2024](#lft-vna-valido-em-03062024). Encadear VNAs
+  truncados acumula a perda.
+
+```python
+# VNA de 18/09/2026 e Selic Over de 18/09/2026 (SGS 1178)
+yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%")
+# Decimal('19915.882980'), o VNA publicado pelo BCB para 21/09/2026
+```
+
+O VNA de um dia útil acumula a Selic do dia útil anterior. Com a Over desse dia
+já divulgada, `projetado` com `dias_uteis=1` reproduz o VNA oficial do dia útil
+seguinte, salvo a unidade na sexta casa descrita acima. A projeção propriamente
+dita existe apenas para taxas ainda não divulgadas: dias úteis futuros, sob a
+hipótese de taxa constante, ou uma janela que atravessa uma reunião do Copom,
+em que a taxa informada é um cenário.
 
 ## Cálculo do VNA a partir da origem
 
@@ -92,11 +153,11 @@ o índice, mesmo que o Tesouro ainda não tenha publicado o novo VNA. Aceita
 acumulado deve ser fornecido pronto; a função não busca nem acumula as taxas
 diárias. `historico` e `ultimo` retornam apenas o que o Tesouro publicou, sem
 preenchimento automático. `yd.vna.valor` usa essa mesma regra para a NTN-B e a
-NTN-C depois da última referência publicada, como descrito em
+NTN-C depois do último VNA-base publicado, como descrito em
 [VNA realizado](#vna-realizado).
 
-O índice corresponde ao mês anterior à nova data-base. Para NTN-B, a referência
-ocorre no dia 15; para NTN-C, no primeiro dia do mês. Os exemplos abaixo
+O índice corresponde ao mês anterior ao início da nova vigência. Para NTN-B, a
+vigência começa no dia 15; para NTN-C, no primeiro dia do mês. Os exemplos abaixo
 conferem o cálculo com valores conhecidos publicados pelas fontes oficiais.
 
 ### NTN-B: base de 15/08/2026
@@ -126,21 +187,23 @@ de precisão intermediária. Um vencimento sem série conhecida retorna
 
 ### LFT: VNA válido em 03/06/2024
 
-O fator abaixo foi conferido com o produtório da Selic diária SGS 11 desde
-01/07/2000 até 31/05/2024, inclusive. Ele já incorpora toda a acumulação;
-uma taxa diária ou anual isolada não é essa entrada.
+O fator abaixo é o produtório dos fatores diários da Selic desde 01/07/2000
+até 31/05/2024, inclusive. Os fatores obtidos da SGS 1178 e os da SGS 11
+produzem o mesmo valor. Ele já incorpora toda a acumulação; uma taxa diária ou
+anual isolada não é essa entrada.
 
 ```python
 fator_acumulado = 14.903011480282196
 nova_base = yd.vna.calcular_base("LFT", fator_acumulado)
 # Decimal('14903.011480')
-assert nova_base == yd.vna.valor("LFT", "31-05-2024")
+assert nova_base == yd.vna.valor("LFT", "03-06-2024")
 ```
 
 O arquivo APC238 gerado em 31/05/2024 informa o VNA válido para 03/06/2024,
-próximo dia útil. A consulta `valor` recebe a data do arquivo; o fator acumulado
-para uma data de vigência inclui as taxas até o dia útil anterior. A função
-de cálculo não seleciona datas nem consulta relatórios automaticamente.
+próximo dia útil. A consulta `valor` recebe a data de vigência e busca o
+arquivo do dia útil anterior; o fator acumulado para uma data de vigência
+inclui as taxas até esse dia útil anterior. A função de cálculo não seleciona
+datas nem consulta relatórios automaticamente.
 
 ### Precisão e referências
 
@@ -153,20 +216,20 @@ em dezesseis casas (meio para cima) e trunca o VNA em seis. A base original
 de R$ 1.000 também fica embutida na biblioteca.
 
 Usar o VNA do mês anterior já truncado pode perder uma unidade na sexta casa;
-encadear essas bases acumula a perda. Por isso, a referência de partida para
+encadear essas bases acumula a perda. Por isso, a base de partida para
 reconstrução exata deve ser a original, selecionada pela biblioteca. Consulte
 o registro da fórmula, da
 validação histórica e da divergência identificada em fevereiro de 2014 na
 [metodologia da STN](referencias/metodologia-calculo-tpf-stn.md#vna-base-mensal-da-ntn-b).
-O valor calculado não substitui o VNA publicado: em uma data de referência já
+O valor calculado não substitui o VNA publicado: no início de uma vigência já
 publicada, `yd.vna.valor` retorna o valor do Tesouro.
 O registro da reconstrução e das datas da LFT está na
 [metodologia complementar](referencias/metodologia-calculo-letras-notas-stn.md#conferencia-da-reconstrucao-desde-a-origem).
 
 ## VNA realizado
 
-`yd.vna.valor` aplica a mesma regra à NTN-B e à NTN-C. Em uma data de
-referência publicada, retorna o valor do Tesouro. Nas demais datas, calcula o
+`yd.vna.valor` aplica a mesma regra à NTN-B e à NTN-C. No início de uma
+vigência publicada, retorna o VNA-base do Tesouro. Nas demais datas, calcula o
 pró-rata do VNA do início da vigência com os números-índice realizados:
 
 ```text
@@ -179,9 +242,9 @@ vna = T6(vna_base * fator ** T14(dias_corridos / dias_da_vigencia))
 série 28655 do SGS/BCB para a NTN-C. São os mesmos índices de
 `yd.vna.contexto`. O VNA do fim da vigência não participa do cálculo, de modo
 que o valor fica disponível assim que o índice é divulgado, antes de o Tesouro
-publicar a referência seguinte.
+publicar o VNA-base seguinte.
 
-Depois da última referência publicada, o VNA do início da vigência é calculado
+Depois do último VNA-base publicado, o VNA do início da vigência é calculado
 com `indice_anterior`, pela regra de `calcular_base`. É o mesmo número-índice
 nas duas etapas: ele determina a base mensal e o pró-rata.
 
@@ -196,11 +259,11 @@ yd.vna.valor("NTN-C", "01-12-2026", "01-01-2031")
 
 Sem o número-índice realizado, o retorno é `Decimal('NaN')`: não há valor
 realizado, e a alternativa é `projetado`, com uma inflação informada. O retorno
-também é `Decimal('NaN')` antes da primeira referência publicada e quando o
+também é `Decimal('NaN')` antes do primeiro VNA-base publicado e quando o
 início da vigência está ausente dentro do histórico publicado; uma lacuna na
 planilha não é preenchida com valor calculado. Na NTN-C, a base também não é
 calculada depois do ano de vencimento informado: uma série encerrada não
-recebe referências novas.
+recebe VNAs-base novos.
 
 A razão entre dois VNAs publicados não substitui a razão entre os índices:
 cada VNA já está truncado em seis casas, e o pró-rata calculado com essa razão
@@ -227,8 +290,8 @@ escolha entre as duas é a escolha entre o valor realizado e um cenário: com o
 
 ## Interpolação e projeção
 
-`calcular_vna` recebe um DataFrame porque trabalha sobre uma série de referências:
-retorna o ponto publicado na data ou seleciona as duas referências que a cercam
+`calcular_vna` recebe um DataFrame porque trabalha sobre uma série de pontos:
+retorna o ponto publicado na data ou seleciona os dois pontos que a cercam
 e calcula o pró-rata. Não exige ordenação prévia nem usa necessariamente o último
 VNA da série. Para NTN-C, filtre o vencimento para não misturar séries.
 
@@ -244,7 +307,7 @@ além de `YYYY-MM-DD` e objetos de data. No DataFrame, a coluna `data` deve ser
 do tipo Polars `Date`, como já vem de `historico`. O retorno permanece `Decimal`.
 
 O parâmetro opcional `fator_variacao` substitui a razão entre os dois VNAs,
-mas ainda exige as duas referências para determinar o intervalo. É um fator
+mas ainda exige os dois pontos para determinar o intervalo. É um fator
 multiplicativo: `1.0045` representa alta de 0,45%. A função retorna
 `Decimal('NaN')` fora do intervalo publicado, mesmo com esse fator informado.
 Para NTN-B e NTN-C, prefira `yd.vna.valor` para obter o VNA realizado: ela usa
@@ -252,9 +315,9 @@ os números-índice do IPCA ou do IGP-M e os truncamentos próprios desse cálcu
 em vez de inferir o fator pela razão entre VNAs publicados.
 
 Para projetar, use `projetado`, que já recebe um VNA-base escalar. Se a base vem
-do histórico, selecione a referência do **início da vigência da data-alvo**.
-Ela só coincide com o último VNA publicado quando essa última referência é
-o início da vigência desejada. Por exemplo, em um cenário de inflação de 0,45%:
+do histórico, selecione o VNA do **início da vigência da data-alvo**.
+Ele só coincide com o último VNA publicado quando esse último VNA é
+o do início da vigência desejada. Por exemplo, em um cenário de inflação de 0,45%:
 
 ```python
 data = "30-06-2026"
@@ -265,12 +328,71 @@ valor = yd.vna.projetado("NTN-B", data, base, "0.45%")
 # Decimal('4742.491138')
 ```
 
-O exemplo pressupõe que a referência inicial está disponível no histórico.
-Se o VNA da próxima referência já tiver sido publicado, os dias anteriores a
+O exemplo pressupõe que o VNA-base está disponível no histórico.
+Se o VNA da próxima vigência já tiver sido publicado, os dias anteriores a
 ela continuam pertencendo à vigência anterior. Para calcular esses dias com
 a inflação realizada, use `yd.vna.valor`, que consulta os números-índice do
 IPCA ou do IGP-M. `projetado` aplica as regras de arredondamento da inflação projetada
 e não substitui esse cálculo realizado a partir dos números-índice.
+
+## Migração da data da LFT
+
+`yd.vna.valor("LFT", data)` recebia a data do arquivo diário do Banco Central,
+que traz o VNA válido no dia útil seguinte. Agora recebe a data de vigência,
+o dia em que o VNA vige, como nos demais títulos, e busca internamente o
+arquivo do dia útil anterior.
+
+A chamada antiga continua aceita e passa a retornar o VNA de um dia útil antes,
+sem erro. Remova o deslocamento manual de quem consulta pela liquidação:
+
+```python
+# Antes: data do arquivo.
+yd.vna.valor("LFT", yd.du.deslocar(data_liquidacao, -1))
+yd.vna.valor("LFT", "31-05-2024")  # Decimal('14903.011480')
+
+# Agora: data de vigência.
+yd.vna.valor("LFT", data_liquidacao)
+yd.vna.valor("LFT", "03-06-2024")  # Decimal('14903.011480')
+```
+
+Em dia não útil, vale o VNA do dia útil seguinte: sábado 01/06/2024 retorna o
+mesmo valor de 03/06/2024. O VNA de hoje fica disponível durante todo o dia,
+porque vem do arquivo do dia útil anterior. O do próximo dia útil só existe
+depois que o BCB gera o arquivo de hoje, à noite; até lá, o retorno é
+`Decimal('NaN')`. O mesmo vale para datas anteriores ao acervo do BCB, que
+começa em 2004, e para lacunas do acervo: antes, a falta do arquivo gerava
+`HTTPError`. As datas até 09/05/2008 mantêm as oito casas publicadas pela
+fonte.
+
+O cabeçalho do arquivo informa a data de vigência, conferida com a data
+consultada. Se o calendário de dias úteis da biblioteca divergir do calendário
+do BCB a ponto de selecionar o arquivo de outro dia, a consulta gera
+`ValueError`, em vez de retornar o VNA errado.
+
+## Migração da projeção da LFT
+
+`yd.vna.projetado("LFT", ...)` recebia uma data, que não alterava o resultado:
+a projeção sempre avançava um dia útil a partir do VNA-base. A data foi
+removida e a quantidade de dias úteis passou a ser explícita em `dias_uteis`,
+com padrão 1. Informar a data gera `ValueError`.
+
+```python
+# Antes
+yd.vna.projetado("LFT", "21-09-2026", 19905.773236, selic="13.65%")
+# Decimal('19915.882987')
+
+# Agora
+yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%")
+# Decimal('19915.882980')
+yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%", dias_uteis=3)
+# Decimal('19936.117874')
+```
+
+O resultado muda na sexta casa porque a taxa anual passou a ser convertida no
+fator diário arredondado em oito casas, como faz o Banco Central. Antes, a
+capitalização usava a taxa anual sem esse arredondamento e não reproduzia o VNA
+publicado. `selic` continua sendo a taxa anual. As projeções de NTN-B e NTN-C
+não mudaram.
 
 ## Migração das entradas de inflação
 
@@ -363,7 +485,7 @@ indicadores `vna_base_indisponivel` e `inflacao_indisponivel`, referentes à
 projeção por taxa. Uma lista vazia não garante que os índices ou o VNA final
 estejam disponíveis: verifique os campos correspondentes. Com os dois índices
 disponíveis, `valor` calcula o VNA realizado sem aguardar o VNA final.
-`calcular_vna` continua exigindo duas referências para o pró-rata entre elas.
+`calcular_vna` continua exigindo dois pontos para o pró-rata entre eles.
 
 ### Transição e atenção à divulgação
 
@@ -413,5 +535,5 @@ quer armazenar e reutilizar os resultados.
 O parâmetro `atualizar` foi removido de `valor`, `historico`, `ultimo` e
 `contexto`. Remova esse argumento das chamadas existentes.
 
-A coluna `data` representa a referência do VNA, não o horário do download ou
-uma nova publicação. Um novo download pode retornar os mesmos dados.
+A coluna `data` representa o início da vigência do VNA, não o horário do
+download ou uma nova publicação. Um novo download pode retornar os mesmos dados.

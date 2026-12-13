@@ -53,7 +53,7 @@ def vnas() -> pl.DataFrame:
         DataFrame Polars com o histórico oficial.
 
     Output Columns:
-        - data (Date): Data de referência do VNA.
+        - data (Date): Início da vigência do VNA.
         - anos_vencimento (List[Int64]): Anos de vencimento aos quais o VNA se
             aplica.
         - vna (Decimal(18, 6)): Valor nominal atualizado da NTN-C.
@@ -66,31 +66,31 @@ def vna(
     data: DateLike | None = None,
     vencimento: DateLike | None = None,
 ) -> Decimal:
-    """Obtém o VNA da NTN-C em uma data de referência.
+    """Obtém o VNA da NTN-C vigente em uma data.
 
     A fonte possui séries diferentes conforme o vencimento. Por isso, o
-    vencimento é necessário para selecionar o VNA correto. Em datas de
-    referência oficiais, retorna o valor publicado. Nas demais datas, calcula
+    vencimento é necessário para selecionar o VNA correto. No início de cada
+    vigência, retorna o VNA-base publicado. Nas demais datas, calcula
     o VNA por pró-rata exponencial em dias corridos com os números-índice do
     IGP-M, a partir do VNA do início da vigência. O VNA do fim da vigência não
-    é necessário. Depois da última referência publicada, o VNA do início da
+    é necessário. Depois do último VNA-base publicado, o VNA do início da
     vigência é calculado com o número-índice, pela mesma regra de
     ``yd.vna.calcular_base``, até o ano de vencimento da série. Não realiza
     projeções: sem o número-índice realizado, não há valor.
 
     Args:
-        data: Data de referência. Os valores oficiais são mensais e referem-se
-            ao primeiro dia do mês. Se omitida ou nula, retorna
-            ``Decimal('NaN')``.
+        data: Data de vigência: dia para o qual consultar o VNA. Os valores
+            oficiais são mensais e referem-se ao primeiro dia do mês. Se
+            omitida ou nula, retorna ``Decimal('NaN')``.
         vencimento: Data de vencimento da NTN-C. Se omitida ou nula, retorna
             ``Decimal('NaN')``.
 
     Returns:
         Decimal: VNA da NTN-C com seis casas decimais. Retorna
-            ``Decimal('NaN')`` quando a data for anterior à primeira
-            referência publicada, quando ainda não houver um número-índice
-            necessário ao cálculo, quando a referência não tiver sido
-            publicada e for posterior ao ano de vencimento ou quando não
+            ``Decimal('NaN')`` quando a data for anterior ao primeiro
+            VNA-base publicado, quando ainda não houver um número-índice
+            necessário ao cálculo, quando o VNA-base não tiver sido
+            publicado e for posterior ao ano de vencimento ou quando não
             houver série para o vencimento.
 
     Examples:
@@ -118,7 +118,7 @@ def vna(
         return Decimal("NaN")
 
     inicio, fim = vigencia(data_convertida)
-    # Série encerrada: não há referência a calcular depois do ano de vencimento.
+    # Série encerrada: não há VNA-base a calcular depois do ano de vencimento.
     if inicio.year > ano and df.filter(pl.col("data") == inicio).is_empty():
         return Decimal("NaN")
     indices = _igpm.indice_serie(inicio - dt.timedelta(days=1), inicio)
@@ -154,7 +154,7 @@ def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:
 
     Returns:
         tuple[date, date]: Início inclusivo e fim exclusivo, em dias corridos,
-            sem ajuste para dias úteis.
+            sem ajuste para dias úteis. O fim é o início da próxima vigência.
 
     Notes:
         Usa o calendário de atualização do VNA da NTN-C,

@@ -210,7 +210,7 @@ yd.ptax("31-05-2024")  # Decimal: cotação de venda em R$/US$, com quatro casas
 yd.selic.meta("31-05-2024")  # Decimal: meta anual
 
 # VNA da LFT (Valor Nominal Atualizado)
-yd.vna.valor("LFT", "31-05-2024")  # -> 14903.011480
+yd.vna.valor("LFT", "03-06-2024")  # -> 14903.011480
 ```
 
 Selic Over, Selic Meta, DI Over e PTAX preservam os valores publicados pelo
