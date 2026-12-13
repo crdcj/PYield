@@ -5,10 +5,10 @@ from decimal import Decimal
 import polars as pl
 import pytest
 
-from pyield import vna
-from pyield.vna import _download, calcular_vna  # noqa: PLC2701
-from pyield.vna import _ntnb as vna_ntnb  # noqa: PLC2701
-from pyield.vna import _ntnc as vna_ntnc  # noqa: PLC2701
+import pyield as yd
+from pyield.tpf.titulos import _ntnb_vna as vna_ntnb  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnc_vna as vna_ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
 
 VNA_NTNB_DEZ_2025 = 4570.078408
 VNA_NTNB_JAN_2026 = 4585.159356
@@ -28,64 +28,8 @@ VNA_NTNC_2031_JUN_2026 = 6693.537239
 VNA_NTNC_2031_NOV_2026 = 6769.735230
 VNA_NTNC_2031_27_NOV_2026 = 6842.571445
 VNA_NTNC_2031_DEZ_2026 = 6853.846363
-VNA_TESTE_BASE = Decimal("100.000000")
-VNA_TESTE_FINAL = Decimal("121.000000")
-VNA_TESTE_INTERMEDIARIO = Decimal("110.000000")
-VNA_TESTE_FATOR_ALTERNATIVO = Decimal("1.44")
-VNA_TESTE_INTERMEDIARIO_ALTERNATIVO = Decimal("120.000000")
 TIPO_VNA = pl.Decimal(precision=18, scale=6)
-
-
-def _df_teste() -> pl.DataFrame:
-    return pl.DataFrame(
-        {
-            "data": [dt.date(2026, 1, 1), dt.date(2026, 1, 11)],
-            "vna": [VNA_TESTE_BASE, VNA_TESTE_FINAL],
-        },
-        schema_overrides={"data": pl.Date, "vna": TIPO_VNA},
-    )
-
-
-def test_calcular_vna_publico_retorna_ponto_exato() -> None:
-    assert calcular_vna.__module__ == "pyield.vna._calculo"
-
-    resultado = calcular_vna(_df_teste(), dt.date(2026, 1, 1))
-
-    assert isinstance(resultado, Decimal)
-    assert resultado == VNA_TESTE_BASE
-
-
-def test_calcular_vna_aceita_vna_float() -> None:
-    df = _df_teste().with_columns(vna=pl.col("vna").cast(pl.Float64))
-
-    resultado = calcular_vna(df, dt.date(2026, 1, 6))
-
-    assert isinstance(resultado, Decimal)
-    assert resultado == VNA_TESTE_INTERMEDIARIO
-
-
-def test_calcular_vna_publico_calcula_prorata_e_fator_alternativo() -> None:
-    df = _df_teste()
-
-    assert calcular_vna(df, dt.date(2026, 1, 6)) == VNA_TESTE_INTERMEDIARIO
-    assert (
-        calcular_vna(
-            df,
-            dt.date(2026, 1, 6),
-            fator_variacao=VNA_TESTE_FATOR_ALTERNATIVO,
-        )
-        == VNA_TESTE_INTERMEDIARIO_ALTERNATIVO
-    )
-
-
-@pytest.mark.parametrize("data", [dt.date(2025, 12, 31), dt.date(2026, 1, 12)])
-def test_calcular_vna_publico_fora_do_intervalo_retorna_decimal_nan(
-    data: dt.date,
-) -> None:
-    resultado = calcular_vna(_df_teste(), data)
-
-    assert isinstance(resultado, Decimal)
-    assert resultado.is_nan()
+VNA = {"NTN-B": yd.ntnb.vna, "NTN-C": yd.ntnc.vna}
 
 
 @pytest.mark.parametrize(
@@ -104,14 +48,14 @@ def test_calcular_vna_publico_fora_do_intervalo_retorna_decimal_nan(
     ],
 )
 def test_vigencia_publica(titulo, data, inicio, fim):
-    assert vna.vigencia(titulo, data) == (inicio, fim)
+    assert VNA[titulo].vigencia(data) == (inicio, fim)
 
 
 @pytest.mark.parametrize("titulo", ["NTN-B", "NTN-C"])
 @pytest.mark.parametrize("data", [None, "", "31-02-2026"])
 def test_vigencia_rejeita_data_invalida(titulo, data):
     with pytest.raises(ValueError, match="data|Data"):
-        vna.vigencia(titulo, data)
+        VNA[titulo].vigencia(data)
 
 
 def test_ler_planilha_converte_explicitamente_para_dataframe(
@@ -128,7 +72,7 @@ def test_ler_planilha_converte_explicitamente_para_dataframe(
         "pyield._internal.excel.fastexcel.read_excel", lambda _: Planilha()
     )
 
-    resultado = _download.ler_planilha(b"conteudo", "NTNB")
+    resultado = _vna_ntnb_ntnc.ler_planilha(b"conteudo", "NTNB")
 
     assert resultado.to_dict(as_series=False) == {
         "column_1": ["DATA"],
@@ -286,7 +230,7 @@ def test_vna_ntnb_calcula_entre_valores_publicados(
 ) -> None:
     monkeypatch.setattr(
         vna_ntnb,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": [dt.date(2025, 12, 15), dt.date(2026, 1, 15)],
@@ -312,10 +256,10 @@ def test_vna_ntnb_calcula_entre_valores_publicados(
         ),
     )
 
-    assert vna.valor("NTN-B", "15-12-2025") == Decimal(str(VNA_NTNB_DEZ_2025))
-    assert vna.valor("NTN-B", "30-12-2025") == Decimal(str(VNA_NTNB_30_DEZ_2025))
-    assert vna.valor("NTN-B", "14-12-2025").is_nan()
-    assert vna.valor("NTN-B", "16-01-2026").is_nan()
+    assert yd.ntnb.vna.valor("15-12-2025") == Decimal(str(VNA_NTNB_DEZ_2025))
+    assert yd.ntnb.vna.valor("30-12-2025") == Decimal(str(VNA_NTNB_30_DEZ_2025))
+    assert yd.ntnb.vna.valor("14-12-2025").is_nan()
+    assert yd.ntnb.vna.valor("16-01-2026").is_nan()
 
 
 @pytest.mark.parametrize(
@@ -331,7 +275,7 @@ def test_vna_ntnb_usa_numeros_indice_com_precisao_normativa(
 ) -> None:
     monkeypatch.setattr(
         vna_ntnb,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": [dt.date(2026, 7, 15), dt.date(2026, 8, 15)],
@@ -359,7 +303,7 @@ def test_vna_ntnb_usa_numeros_indice_com_precisao_normativa(
 
     monkeypatch.setattr(vna_ntnb._ipca, "indice_serie", indices)
 
-    assert vna.valor("NTN-B", data) == Decimal(f"{esperado:.6f}")
+    assert yd.ntnb.vna.valor(data) == Decimal(f"{esperado:.6f}")
 
 
 def test_vna_ntnc_seleciona_serie_e_calcula_entre_valores_publicados(
@@ -367,7 +311,7 @@ def test_vna_ntnc_seleciona_serie_e_calcula_entre_valores_publicados(
 ) -> None:
     monkeypatch.setattr(
         vna_ntnc,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": [
@@ -406,16 +350,16 @@ def test_vna_ntnc_seleciona_serie_e_calcula_entre_valores_publicados(
         ),
     )
 
-    assert vna.valor("NTN-C", "01-07-2000", "01-01-2006") == Decimal(
+    assert yd.ntnc.vna.valor("01-07-2000", "01-01-2006") == Decimal(
         str(VNA_NTNC_2006_JUL_2000)
     )
-    assert vna.valor("NTN-C", "16-12-2025", "01-01-2031") == Decimal(
+    assert yd.ntnc.vna.valor("16-12-2025", "01-01-2031") == Decimal(
         str(VNA_NTNC_2031_16_DEZ_2025)
     )
-    assert vna.valor("NTN-C", "01-07-2000", "01-01-2041").is_nan()
+    assert yd.ntnc.vna.valor("01-07-2000", "01-01-2041").is_nan()
     # Série encerrada: sem referência calculada depois do ano de vencimento.
-    assert vna.valor("NTN-C", "15-06-2010", "01-01-2006").is_nan()
-    assert vna.valor("NTN-C", "01-06-2010", "01-01-2006").is_nan()
+    assert yd.ntnc.vna.valor("15-06-2010", "01-01-2006").is_nan()
+    assert yd.ntnc.vna.valor("01-06-2010", "01-01-2006").is_nan()
 
 
 def test_vna_ntnb_nao_depende_do_vna_do_fim_da_vigencia(
@@ -423,7 +367,7 @@ def test_vna_ntnb_nao_depende_do_vna_do_fim_da_vigencia(
 ) -> None:
     monkeypatch.setattr(
         vna_ntnb,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {"data": [dt.date(2026, 7, 15)], "vna": [Decimal(str(VNA_NTNB_JUL_2026))]},
             schema_overrides={"data": pl.Date, "vna": TIPO_VNA},
@@ -441,11 +385,11 @@ def test_vna_ntnb_nao_depende_do_vna_do_fim_da_vigencia(
     )
 
     # Pró-rata com os índices de junho e julho, sem o VNA de 15/08 publicado.
-    assert vna.valor("NTN-B", "13-08-2026") == Decimal(f"{VNA_NTNB_13_AGO_2026:.6f}")
+    assert yd.ntnb.vna.valor("13-08-2026") == Decimal(f"{VNA_NTNB_13_AGO_2026:.6f}")
     # Referência ainda não publicada: calculada com o índice de julho.
-    assert vna.valor("NTN-B", "15-08-2026") == Decimal(str(VNA_NTNB_AGO_2026))
+    assert yd.ntnb.vna.valor("15-08-2026") == Decimal(str(VNA_NTNB_AGO_2026))
     # O índice de agosto ainda não foi divulgado.
-    assert vna.valor("NTN-B", "16-08-2026").is_nan()
+    assert yd.ntnb.vna.valor("16-08-2026").is_nan()
 
 
 def test_vna_ntnc_nao_depende_do_vna_do_fim_da_vigencia(
@@ -453,7 +397,7 @@ def test_vna_ntnc_nao_depende_do_vna_do_fim_da_vigencia(
 ) -> None:
     monkeypatch.setattr(
         vna_ntnc,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": [dt.date(2026, 11, 1)],
@@ -475,15 +419,15 @@ def test_vna_ntnc_nao_depende_do_vna_do_fim_da_vigencia(
     )
 
     # Pró-rata com os índices de outubro e novembro, sem o VNA de 01/12 publicado.
-    assert vna.valor("NTN-C", "27-11-2026", "01-01-2031") == Decimal(
+    assert yd.ntnc.vna.valor("27-11-2026", "01-01-2031") == Decimal(
         str(VNA_NTNC_2031_27_NOV_2026)
     )
     # Referência ainda não publicada: calculada com o índice de novembro.
-    assert vna.valor("NTN-C", "01-12-2026", "01-01-2031") == Decimal(
+    assert yd.ntnc.vna.valor("01-12-2026", "01-01-2031") == Decimal(
         str(VNA_NTNC_2031_DEZ_2026)
     )
     # O índice de dezembro ainda não foi divulgado.
-    assert vna.valor("NTN-C", "02-12-2026", "01-01-2031").is_nan()
+    assert yd.ntnc.vna.valor("02-12-2026", "01-01-2031").is_nan()
 
 
 def test_vna_nao_preenche_referencia_ausente_dentro_do_historico(
@@ -491,7 +435,7 @@ def test_vna_nao_preenche_referencia_ausente_dentro_do_historico(
 ) -> None:
     monkeypatch.setattr(
         vna_ntnb,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": [dt.date(2026, 6, 15), dt.date(2026, 8, 15)],
@@ -514,8 +458,8 @@ def test_vna_nao_preenche_referencia_ausente_dentro_do_historico(
         ),
     )
 
-    assert vna.valor("NTN-B", "15-07-2026").is_nan()
-    assert vna.valor("NTN-B", "13-08-2026").is_nan()
+    assert yd.ntnb.vna.valor("15-07-2026").is_nan()
+    assert yd.ntnb.vna.valor("13-08-2026").is_nan()
 
 
 CASOS_VNA_PROJETADO = [
@@ -528,7 +472,7 @@ CASOS_VNA_PROJETADO = [
     ("titulo", "data", "vna_base", "inflacao"), CASOS_VNA_PROJETADO
 )
 def test_vna_projetado_entradas_vazias(titulo, data, vna_base, inflacao) -> None:
-    assert math.isnan(vna.projetado(titulo, None, vna_base, inflacao))
+    assert math.isnan(VNA[titulo].projetado(None, vna_base, inflacao))
 
 
 @pytest.mark.parametrize(
@@ -536,6 +480,6 @@ def test_vna_projetado_entradas_vazias(titulo, data, vna_base, inflacao) -> None
 )
 def test_vna_projetado_valida_dominio(titulo, data, vna_base, inflacao) -> None:
     with pytest.raises(ValueError, match="VNA-base"):
-        vna.projetado(titulo, data, 0, inflacao)
+        VNA[titulo].projetado(data, 0, inflacao)
     with pytest.raises(ValueError, match="inflação"):
-        vna.projetado(titulo, data, vna_base, -100)
+        VNA[titulo].projetado(data, vna_base, -100)

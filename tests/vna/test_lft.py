@@ -4,8 +4,8 @@ from decimal import Decimal
 import pytest
 import requests
 
-from pyield import vna
-from pyield.vna import _lft as lft  # noqa: PLC2701
+import pyield as yd
+from pyield.tpf.titulos import _lft_vna as lft  # noqa: PLC2701
 
 CASAS_DECIMAIS = 6
 
@@ -47,7 +47,7 @@ def test_vna_retorna_decimal_com_escala_da_fonte(
 ) -> None:
     monkeypatch.setattr(lft, "_baixar_texto", lambda _, **kwargs: TEXTO_BCB)
 
-    resultado = vna.valor("LFT", "03-06-2024")
+    resultado = yd.lft.vna.valor("03-06-2024")
 
     assert resultado == Decimal("14903.011480")
     assert resultado.as_tuple().exponent == -CASAS_DECIMAIS
@@ -73,7 +73,7 @@ def test_vna_busca_o_arquivo_do_dia_util_anterior(
 
     monkeypatch.setattr(lft, "_baixar_texto", baixar)
 
-    assert vna.valor("LFT", data) == Decimal("14903.011480")
+    assert yd.lft.vna.valor(data) == Decimal("14903.011480")
     assert arquivos == [data_arquivo]
 
 
@@ -82,7 +82,7 @@ def test_vna_le_relatorio_antigo_com_varias_paginas(
 ) -> None:
     monkeypatch.setattr(lft, "_baixar_texto", lambda _: TEXTO_BCB_2010)
 
-    assert vna.valor("LFT", "05-01-2010") == Decimal("4100.231939")
+    assert yd.lft.vna.valor("05-01-2010") == Decimal("4100.231939")
 
 
 def test_vna_sem_arquivo_na_fonte_retorna_nan(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,7 +94,7 @@ def test_vna_sem_arquivo_na_fonte_retorna_nan(monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(lft.requests, "get", buscar)
 
-    assert vna.valor("LFT", "03-06-2024").is_nan()
+    assert yd.lft.vna.valor("03-06-2024").is_nan()
 
 
 def test_vna_alem_do_proximo_dia_util_retorna_nan_sem_consultar(
@@ -109,8 +109,8 @@ def test_vna_alem_do_proximo_dia_util_retorna_nan_sem_consultar(
     monkeypatch.setattr(lft, "_baixar_texto", baixar)
     monkeypatch.setattr(lft.relogio, "hoje", lambda: dt.date(2024, 5, 31))
 
-    assert vna.valor("LFT", "03-06-2024") == Decimal("14903.011480")
-    assert vna.valor("LFT", "04-06-2024").is_nan()
+    assert yd.lft.vna.valor("03-06-2024") == Decimal("14903.011480")
+    assert yd.lft.vna.valor("04-06-2024").is_nan()
     assert arquivos == [dt.date(2024, 5, 31)]
 
 
@@ -120,7 +120,7 @@ def test_vna_rejeita_data_de_vigencia_do_arquivo_anterior_a_data(
     monkeypatch.setattr(lft, "_baixar_texto", lambda _: TEXTO_BCB)
 
     with pytest.raises(ValueError, match="calendário de dias úteis diverge"):
-        vna.valor("LFT", "04-06-2024")
+        yd.lft.vna.valor("04-06-2024")
 
 
 @pytest.mark.parametrize(
@@ -139,7 +139,7 @@ def test_vna_rejeita_arquivo_em_formato_inesperado(
     monkeypatch.setattr(lft, "_baixar_texto", lambda _: texto)
 
     with pytest.raises(ValueError, match="formato inesperado"):
-        vna.valor("LFT", "03-06-2024")
+        yd.lft.vna.valor("03-06-2024")
 
 
 @pytest.mark.parametrize(
@@ -168,21 +168,21 @@ def test_vna_rejeita_arquivo_em_formato_inesperado(
 def test_vigencia_vai_do_dia_util_ao_dia_util_seguinte(
     data: str, inicio: dt.date, fim: dt.date
 ) -> None:
-    assert vna.vigencia("LFT", data) == (inicio, fim)
+    assert yd.lft.vna.vigencia(data) == (inicio, fim)
 
 
 def test_vigencia_rejeita_data_em_branco() -> None:
     with pytest.raises(ValueError, match="data da vigência"):
-        vna.vigencia("LFT", "  ")
+        yd.lft.vna.vigencia("  ")
 
 
 def test_vna_nulo_retorna_decimal_nan() -> None:
-    assert vna.valor("LFT", None).is_nan()
+    assert yd.lft.vna.valor(None).is_nan()
 
 
 def test_projetado_lft_mantem_a_taxa_por_mais_de_um_dia_util() -> None:
-    resultado = vna.projetado(
-        "LFT", vna_base=Decimal("19905.773236"), selic="13.75%", dias_uteis=2
+    resultado = yd.lft.vna.projetado(
+        vna_base=Decimal("19905.773236"), selic="13.75%", dias_uteis=2
     )
 
     assert resultado == Decimal("19926.136871")
@@ -190,36 +190,26 @@ def test_projetado_lft_mantem_a_taxa_por_mais_de_um_dia_util() -> None:
 
 def test_projetado_lft_usa_o_fator_diario_de_oito_casas() -> None:
     # 13,65% ao ano equivale ao fator diário 1,00050788 publicado pelo BCB.
-    resultado = vna.projetado("LFT", vna_base=Decimal("1000"), selic="13.65%")
+    resultado = yd.lft.vna.projetado(vna_base=Decimal("1000"), selic="13.65%")
 
     assert resultado == Decimal("1000.507880")
 
 
 def test_projetado_lft_sem_dias_uteis_retorna_base_truncada() -> None:
-    resultado = vna.projetado(
-        "LFT", vna_base=Decimal("19905.7732369"), selic="13.75%", dias_uteis=0
+    resultado = yd.lft.vna.projetado(
+        vna_base=Decimal("19905.7732369"), selic="13.75%", dias_uteis=0
     )
 
     assert resultado == Decimal("19905.773236")
 
 
-def test_projetado_lft_nao_recebe_data() -> None:
-    with pytest.raises(ValueError, match="não recebe data"):
-        vna.projetado("LFT", "21-09-2026", Decimal("19905.773236"), selic="13.65%")
-
-
 def test_projetado_lft_valida_dias_uteis() -> None:
     with pytest.raises(TypeError, match="dias_uteis"):
-        vna.projetado("LFT", vna_base=1000, selic="13.65%", dias_uteis=1.5)
+        yd.lft.vna.projetado(vna_base=1000, selic="13.65%", dias_uteis=1.5)
     with pytest.raises(ValueError, match="dias_uteis"):
-        vna.projetado("LFT", vna_base=1000, selic="13.65%", dias_uteis=-1)
-
-
-def test_projetado_mensal_rejeita_dias_uteis() -> None:
-    with pytest.raises(ValueError, match="dias_uteis"):
-        vna.projetado("NTN-B", "30-06-2026", 4731.856412, "0.45%", dias_uteis=2)
+        yd.lft.vna.projetado(vna_base=1000, selic="13.65%", dias_uteis=-1)
 
 
 def test_projetado_lft_sem_taxa_ou_base_retorna_nan() -> None:
-    assert vna.projetado("LFT", vna_base=1000).is_nan()
-    assert vna.projetado("LFT", selic="13.65%").is_nan()
+    assert yd.lft.vna.projetado(vna_base=1000, selic=None).is_nan()
+    assert yd.lft.vna.projetado(vna_base=None, selic="13.65%").is_nan()

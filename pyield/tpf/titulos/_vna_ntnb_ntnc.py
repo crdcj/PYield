@@ -1,18 +1,64 @@
-"""Cálculos genéricos de VNA."""
+"""Parte do VNA compartilhada pela NTN-B e pela NTN-C.
+
+Os dois títulos têm VNA de vigência mensal, corrigido por um índice de preços
+(IPCA na NTN-B, IGP-M na NTN-C), e seguem a mesma metodologia. Este módulo
+reúne o que não depende do título: a leitura das planilhas do Tesouro
+Nacional, as fórmulas de cálculo e a montagem do contexto da vigência. As
+funções públicas e suas docstrings ficam em ``_ntnb_vna`` e ``_ntnc_vna``.
+A LFT não usa este módulo.
+"""
 
 import datetime as dt
 from collections.abc import Callable
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from typing import Literal
 
 import polars as pl
+import requests
 
+from pyield import igpm, ipca
 from pyield._internal.converters import converter_datas
-from pyield._internal.numbers import para_decimal, truncar_decimal
+from pyield._internal.excel import ler_sem_cabecalho
+from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
+from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike
 
 TIPO_VNA = pl.Decimal(precision=18, scale=6)
 PRECISAO_CALCULO = 28
 VNA_ORIGINAL = Decimal("1000")
+_ESQUEMA_CONTEXTO = {
+    "titulo": pl.String,
+    "data": pl.Date,
+    "inicio_vigencia": pl.Date,
+    "fim_vigencia": pl.Date,
+    "competencia": pl.Date,
+    "competencia_anterior": pl.Date,
+    "vna_base": pl.Decimal(18, 6),
+    "vna_fim": pl.Decimal(18, 6),
+    "indice_anterior": pl.Decimal(18, 2),
+    "indice_atual": pl.Decimal(18, 2),
+    "origem_indice": pl.String,
+    "inflacao": pl.Decimal(38, 4),
+    "situacao_inflacao": pl.String,
+    "origem_inflacao": pl.String,
+    "pendencias": pl.List(pl.String),
+}
+
+
+def _buscar_conteudo(url: str) -> bytes:
+    """Busca o conteúdo bruto de uma URL do Tesouro Nacional."""
+    resposta = requisitar(requests.get, url, timeout_leitura=5)
+    return resposta.content
+
+
+def baixar_planilha(url_arquivo: str) -> bytes:
+    """Baixa a planilha pelo link permanente da publicação."""
+    return _buscar_conteudo(url_arquivo)
+
+
+def ler_planilha(conteudo: bytes, aba: str) -> pl.DataFrame:
+    """Lê uma aba da planilha sem interpretar seu domínio."""
+    return ler_sem_cabecalho(conteudo, aba)
 
 
 def expressao_data() -> pl.Expr:
@@ -46,9 +92,8 @@ def calcular_base(
 ) -> Decimal:
     """Aplica ``T6(vna_base * T16(indice_atual / indice_base))``.
 
-    Primitiva interna; as origens ficam nos módulos de cada título e a
-    documentação pública, em ``_consulta.calcular_base``. Não trunca a base de
-    entrada, preservando
+    Primitiva interna; as origens e a documentação pública ficam em
+    ``calcular_base`` de cada título. Não trunca a base de entrada, preservando
     o ajuste de emissão da série de NTN-C de 2002/2006.
     """
     base = para_decimal(vna_base)
@@ -74,7 +119,7 @@ def calcular_vna_realizado(
 ) -> Decimal:
     """Aplica ``T6(T6(vna_base) * T16(indice_atual / indice_anterior) ** T14(d / n))``.
 
-    Primitiva interna; a documentação pública fica em ``_consulta.realizado``.
+    Primitiva interna; a documentação pública fica em ``realizado`` de cada título.
     """
     anterior = para_decimal(indice_anterior)
     atual = para_decimal(indice_atual)
@@ -133,85 +178,6 @@ def obter_vna_realizado(
     )
 
 
-def calcular_vna(
-    df: pl.DataFrame,
-    data: DateLike,
-    *,
-    fator_variacao: float | Decimal | None = None,
-) -> Decimal:
-    """Obtém o VNA publicado ou calcula o pró-rata entre pontos publicados.
-
-    Args:
-        df: DataFrame com as colunas ``data`` (Date) e ``vna`` (Decimal ou
-            Float64), contendo no máximo um ponto publicado por data.
-        data: Data para a qual o VNA será obtido ou interpolado. Aceita
-            ``DD-MM-YYYY``, ``DD/MM/YYYY``, ``YYYY-MM-DD`` ou objeto de data.
-        fator_variacao: Fator multiplicativo entre o ponto inicial e o final.
-            Se omitido, é calculado pela razão entre os VNAs dos dois pontos.
-
-    Returns:
-        Decimal: VNA publicado ou calculado por pró-rata exponencial. Retorna
-        ``Decimal('NaN')`` quando não houver pontos publicados dos dois lados
-        da data ou quando ela estiver fora do intervalo disponível.
-
-    Notes:
-        Um ponto publicado exatamente na data tem prioridade e ignora
-        ``fator_variacao``. O cálculo usa Decimal com 28 dígitos de precisão;
-        o expoente do pró-rata é truncado em catorze casas e o resultado em
-        seis casas. Entradas float são convertidas pela representação textual.
-
-        O DataFrame deve conter uma única série de VNA, como a retornada por
-        ``yd.vna.historico`` com o filtro de vencimento quando necessário.
-        A função seleciona os pontos imediatamente anterior e posterior
-        à data, sem exigir que o DataFrame esteja ordenado. Não extrapola após
-        o último ponto, mesmo quando ``fator_variacao`` é informado.
-        Para projetar a partir de um VNA-base escalar, use ``yd.vna.projetado``.
-
-        ``fator_variacao`` é multiplicativo: 1,0045 representa alta de 0,45%.
-        Para reproduzir o VNA realizado da NTN-B ou da NTN-C dentro da vigência,
-        prefira ``yd.vna.valor``, que obtém o fator dos números-índice do IPCA
-        ou do IGP-M; a razão entre VNAs publicados pode produzir diferenças de
-        truncamento.
-
-    Raises:
-        ValueError: Se o VNA-base não for positivo ou a variação for menor ou
-            igual a -100%.
-
-    Examples:
-        Pró-rata entre VNAs-base da NTN-C com vencimento em 01/01/2031,
-        consultados no histórico publicado pelo Tesouro Nacional:
-
-        >>> referencias = yd.vna.historico("NTN-C", vencimento="01-01-2031")
-        >>> yd.vna.calcular_vna(referencias, "16-12-2025")
-        Decimal('6449.641358')
-    """
-    data = converter_datas(data)
-    if data is None:
-        return Decimal("NaN")
-    ponto_exato = df.filter(pl.col("data") == data)
-    if ponto_exato.height == 1:
-        return para_decimal(ponto_exato.item(0, "vna"))
-
-    ponto_inicial = df.filter(pl.col("data") < data).sort("data").tail(1)
-    ponto_final = df.filter(pl.col("data") > data).sort("data").head(1)
-    if ponto_inicial.is_empty() or ponto_final.is_empty():
-        return Decimal("NaN")
-
-    data_inicial = ponto_inicial.item(0, "data")
-    vna_inicial = para_decimal(ponto_inicial.item(0, "vna"))
-    if fator_variacao is None:
-        with localcontext(prec=PRECISAO_CALCULO):
-            fator = para_decimal(ponto_final.item(0, "vna")) / vna_inicial
-    else:
-        fator = para_decimal(fator_variacao)
-    return aplicar_pro_rata(
-        vna_inicial,
-        fator,
-        (data - data_inicial).days,
-        (ponto_final.item(0, "data") - data_inicial).days,
-    )
-
-
 def aplicar_pro_rata(
     vna_base: Decimal,
     fator: Decimal,
@@ -246,4 +212,75 @@ def calcular_vna_projetado(
         return aplicar_pro_rata(base, 1 + projecao, dias, dias_periodo)
 
 
-__all__ = ["calcular_vna"]
+def montar_contexto(
+    titulo: Literal["NTN-B", "NTN-C"],
+    data: DateLike,
+    vigencia: tuple[dt.date, dt.date],
+    historico: Callable[[], pl.DataFrame],
+    inflacao_projetada: float | Decimal | str | None,
+) -> pl.DataFrame:
+    """Monta o contexto da vigência mensal de um título.
+
+    Primitiva interna; a documentação pública fica em ``contexto`` de cada
+    título. ``historico`` só é chamado depois de validada a projeção.
+    """
+    inicio, fim = vigencia
+    projecao = None
+    if inflacao_projetada is not None:
+        projecao = para_decimal(converter_taxa(inflacao_projetada))
+        if not projecao.is_finite() or projecao <= -1:
+            raise ValueError("A projeção deve ser finita e maior que -1.")
+
+    dados = dict(historico().select("data", "vna").iter_rows())
+    vna_base = dados.get(inicio)
+    competencia = inicio.replace(day=1)
+    competencia_anterior = (competencia - dt.timedelta(days=1)).replace(day=1)
+    indexador = ipca if titulo == "NTN-B" else igpm
+    inflacao = indexador.taxa(competencia)
+    if inflacao.is_finite():
+        situacao = "realizado"
+        origem = "IBGE" if titulo == "NTN-B" else "SGS/BCB"
+    else:
+        inflacao = projecao
+        situacao = "projetado" if projecao is not None else "indisponivel"
+        origem = "informada" if projecao is not None else None
+    indices = indexador.indice_serie(competencia_anterior, competencia).select(
+        indice_anterior=pl.col("indice")
+        .filter(pl.col("competencia") == competencia_anterior)
+        .first(),
+        indice_atual=pl.col("indice")
+        .filter(pl.col("competencia") == competencia)
+        .first(),
+    )
+    origem_indice = None
+    if indices.row(0) != (None, None):
+        origem_indice = "IBGE" if titulo == "NTN-B" else "SGS/BCB"
+    pendencias = []
+    if vna_base is None:
+        pendencias.append("vna_base_indisponivel")
+    if inflacao is None:
+        pendencias.append("inflacao_indisponivel")
+    escala = 4 if inflacao is None else max(0, -int(inflacao.as_tuple().exponent))
+    return pl.DataFrame(
+        [
+            {
+                "titulo": titulo,
+                "data": converter_datas(data),
+                "inicio_vigencia": inicio,
+                "fim_vigencia": fim,
+                "competencia": competencia,
+                "competencia_anterior": competencia_anterior,
+                "vna_base": vna_base,
+                "vna_fim": dados.get(fim),
+                **indices.row(0, named=True),
+                "origem_indice": origem_indice,
+                "inflacao": inflacao,
+                "situacao_inflacao": situacao,
+                "origem_inflacao": origem,
+                "pendencias": pendencias,
+            }
+        ],
+        schema=_ESQUEMA_CONTEXTO
+        | indices.schema
+        | {"inflacao": pl.Decimal(38, escala)},
+    )

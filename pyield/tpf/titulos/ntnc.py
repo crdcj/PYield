@@ -31,6 +31,7 @@ from pyield import du, interpolador
 from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
+from . import _ntnc_vna as vna
 from . import _utils
 
 # Valores usados nos cálculos, em base 100, com 6 casas decimais
@@ -846,6 +847,7 @@ __all__ = [
     "pu",
     "taxa",
     "taxa_curva_zero",
+    "vna",
 ]
 
 

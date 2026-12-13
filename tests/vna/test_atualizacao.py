@@ -7,7 +7,10 @@ import pytest
 import requests
 
 import pyield as yd
-from pyield.vna import _download, _lft, _ntnb, _ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _lft_vna as _lft  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnb_vna as _ntnb  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnc_vna as _ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
 from tests.vna.test_lft import TEXTO_BCB
 
 TOTAL_REQUISICOES = 7
@@ -72,14 +75,14 @@ def test_consultas_mensais_baixam_dados_a_cada_chamada(
             len(downloads) * 2,
         )
 
-    monkeypatch.setattr(_download, "_buscar_conteudo", buscar)
-    vencimento = "01-01-2031" if titulo == "NTN-C" else None
+    monkeypatch.setattr(_vna_ntnb_ntnc, "_buscar_conteudo", buscar)
+    vencimento = ("01-01-2031",) if titulo == "NTN-C" else ()
 
     def consultar():
-        funcao = getattr(yd.vna, operacao)
+        funcao = getattr(modulo, operacao)
         if operacao == "valor":
-            return funcao(titulo, "15-12-2025", vencimento)
-        return funcao(titulo, vencimento).item(0, "vna")
+            return funcao("15-12-2025", *vencimento)
+        return funcao(*vencimento).item(0, "vna")
 
     assert consultar() == Decimal(2)
     assert consultar() == Decimal(4)
@@ -103,26 +106,26 @@ def test_lft_baixa_a_cada_consulta_e_propaga_erro(monkeypatch):
         )
 
     monkeypatch.setattr(_lft.requests, "get", buscar)
-    assert yd.vna.valor("LFT", "31-05-2024") == Decimal(1)
-    assert yd.vna.valor("LFT", "29-05-2024") == Decimal(2)
-    assert yd.vna.valor("LFT", "31-05-2024") == Decimal(3)
-    assert yd.vna.valor("LFT", "31-05-2024") == Decimal(4)
-    assert yd.vna.valor("LFT", "29-05-2024") == Decimal(5)
+    assert yd.lft.vna.valor("31-05-2024") == Decimal(1)
+    assert yd.lft.vna.valor("29-05-2024") == Decimal(2)
+    assert yd.lft.vna.valor("31-05-2024") == Decimal(3)
+    assert yd.lft.vna.valor("31-05-2024") == Decimal(4)
+    assert yd.lft.vna.valor("29-05-2024") == Decimal(5)
     falhar = True
     with pytest.raises(requests.HTTPError, match="falha"):
-        yd.vna.valor("LFT", "31-05-2024")
+        yd.lft.vna.valor("31-05-2024")
     falhar = False
-    assert yd.vna.valor("LFT", "31-05-2024") == Decimal(7)
+    assert yd.lft.vna.valor("31-05-2024") == Decimal(7)
     assert len(chamadas) == TOTAL_REQUISICOES
 
 
 @pytest.mark.parametrize(
     "funcao",
     [
-        yd.vna.valor,
-        yd.vna.historico,
-        yd.vna.ultimo,
-        yd.vna.contexto,
+        yd.ntnb.vna.valor,
+        yd.ntnb.vna.historico,
+        yd.ntnb.vna.ultimo,
+        yd.ntnb.vna.contexto,
         yd.ipca.calendario,
         yd.igpm.calendario,
     ],

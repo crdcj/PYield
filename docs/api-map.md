@@ -125,7 +125,12 @@ Visão geral das principais funções públicas do PYield.
     ├── pu(...)
     ├── taxa(...)
     ├── rentabilidade(...)
-    └── rentabilidade_expr(...)
+    ├── rentabilidade_expr(...)
+    └── vna
+        ├── valor(data)
+        ├── vigencia(data)
+        ├── calcular_base(fator_acumulado)
+        └── projetado(vna_base, selic, dias_uteis=1)
     ```
 
 ??? "`yd.ltn` (Tesouro Prefixado)"
@@ -158,7 +163,16 @@ Visão geral das principais funções públicas do PYield.
     ├── dv01(...)
     ├── dv01_expr(...)
     ├── taxas_zero(data_liquidacao, vencimentos, taxas)
-    └── implicitas(data_liquidacao, vencimentos_tir, taxas_tir, ...)
+    ├── implicitas(data_liquidacao, vencimentos_tir, taxas_tir, ...)
+    └── vna
+        ├── valor(data)
+        ├── historico()
+        ├── ultimo()
+        ├── vigencia(data)
+        ├── contexto(data, *, inflacao_projetada=None)
+        ├── calcular_base(indice_atual)
+        ├── realizado(data, vna_base, indice_anterior, indice_atual)
+        └── projetado(data, vna_base, inflacao)
     ```
 
 ??? "`yd.ntnf` (Tesouro Prefixado com cupom)"
@@ -193,7 +207,16 @@ Visão geral das principais funções públicas do PYield.
     ├── taxa_curva_zero(...)
     ├── pu(...)
     ├── duration(...)
-    └── dv01(...)
+    ├── dv01(...)
+    └── vna
+        ├── valor(data)
+        ├── historico()
+        ├── ultimo()
+        ├── vigencia(data)
+        ├── contexto(data, *, inflacao_projetada=None)
+        ├── calcular_base(indice_atual)
+        ├── realizado(data, vna_base, indice_anterior, indice_atual)
+        └── projetado(data, vna_base, inflacao)
     ```
 
 ??? "`yd.ntnbp` (NTN-B Principal)"
@@ -202,7 +225,16 @@ Visão geral das principais funções públicas do PYield.
     ├── cotacao(...)
     ├── taxa(...)
     ├── pu(...)
-    └── dv01(...)
+    ├── dv01(...)
+    └── vna
+        ├── valor(data)
+        ├── historico()
+        ├── ultimo()
+        ├── vigencia(data)
+        ├── contexto(data, *, inflacao_projetada=None)
+        ├── calcular_base(indice_atual)
+        ├── realizado(data, vna_base, indice_anterior, indice_atual)
+        └── projetado(data, vna_base, inflacao)
     ```
 
 ??? "`yd.ntnc` (Tesouro IGP-M+ com cupom)"
@@ -219,7 +251,16 @@ Visão geral das principais funções públicas do PYield.
     ├── duration(...)
     ├── duration_expr(...)
     ├── dv01(...)
-    └── dv01_expr(...)
+    ├── dv01_expr(...)
+    └── vna
+        ├── valor(data, data_vencimento)
+        ├── historico(data_vencimento=None)
+        ├── ultimo(data_vencimento=None)
+        ├── vigencia(data)
+        ├── contexto(data, data_vencimento, *, inflacao_projetada=None)
+        ├── calcular_base(indice_atual, data_vencimento)
+        ├── realizado(data, vna_base, indice_anterior, indice_atual)
+        └── projetado(data, vna_base, inflacao)
     ```
 
 ??? "`yd.ptax` (PTAX para uma data)"
@@ -295,20 +336,6 @@ Visão geral das principais funções públicas do PYield.
 ??? "`yd.rmd` (Relatório Mensal da Dívida)"
     ```text
     yd.rmd(aba)
-    ```
-
-??? "`yd.vna` (valor nominal atualizado)"
-    ```text
-    yd.vna
-    ├── valor(titulo, data=None, vencimento=None)
-    ├── historico(titulo, vencimento=None)
-    ├── ultimo(titulo, vencimento=None)
-    ├── vigencia(titulo, data)
-    ├── projetado(titulo, data, vna_base, inflacao=None, *, selic=None)
-    ├── contexto(titulo, data, vencimento=None, *, inflacao_projetada=None)
-    ├── calcular_vna(df, data, *, fator_variacao=None)
-    ├── calcular_base(titulo, indice_atual, vencimento=None)
-    └── TipoTitulo
     ```
 
 ??? "`yd.b3` (APIs técnicas da B3)"

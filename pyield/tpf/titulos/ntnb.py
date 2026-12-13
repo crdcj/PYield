@@ -25,6 +25,7 @@ from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
 from pyield._internal.types import ArrayLike, DateLike, DatesLike, any_is_empty
 from pyield.futuro import di1
 
+from . import _ntnb_vna as vna
 from . import _utils
 from ._ntnb_bootstrap import taxas_zero
 
@@ -868,6 +869,7 @@ __all__ = [
     "taxa",
     "taxas_zero",
     "vencimentos",
+    "vna",
 ]
 
 

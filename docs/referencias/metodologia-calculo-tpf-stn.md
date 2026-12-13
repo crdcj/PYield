@@ -95,7 +95,7 @@ Esse documento também determina seis casas sem arredondamento no VNA.
 O truncamento T-16 do fator acumulado vem da tabela de precisões do manual
 de leilões, reproduzida acima; são referências complementares.
 
-`yd.vna.calcular_base("NTN-B", indice_atual)` aplica a atualização acumulada
+`yd.ntnb.vna.calcular_base(indice_atual)` aplica a atualização acumulada
 desde a base original, selecionada internamente. Para a série da NTN-B,
 a base original é R$ 1.000 em
 15/07/2000, associada ao número-índice do IPCA de junho de 2000, `1614,62`.
@@ -160,7 +160,7 @@ intermediária do fator; o T-16 é adotado da referência documental.
 ## Verificação do VNA-base da NTN-C
 
 O teste em `tests/vna/test_calcular_base_ntnc.py` exercita a função pública
-`yd.vna.calcular_base` com os números-índice do IGP-M da FGV reconstruídos
+`yd.ntnc.vna.calcular_base` com os números-índice do IGP-M da FGV reconstruídos
 com a série 28655 do SGS/BCB. Usa o JSON preservado em
 `tests/igpm/data/igpm_sgs_28655_202609.json` e o Parquet oficial de NTN-C,
 sem alterar os valores de referência. Complementa o teste de reconstrução
@@ -194,14 +194,14 @@ enquanto o publicado é `1091,045594`.
 
 As 394 referências confirmam a aplicação do cálculo por razão de índices
 à NTN-C, com a origem própria de cada série. O teste chama
-`yd.vna.calcular_base("NTN-C", indice_atual, vencimento=...)`: a seleção do
+`yd.ntnc.vna.calcular_base(indice_atual, data_vencimento=...)`: a seleção do
 vencimento e a preparação da origem pertencem à implementação. A reconstrução
 independente no teste verifica o resultado contra o Parquet e a fórmula
 anteriormente validada. Os valores de referência permanecem inalterados.
 
 ## VNA realizado da NTN-B entre datas-base
 
-Em uma data entre dois VNAs mensais já publicados, `yd.vna.valor("NTN-B", data)` combina duas
+Em uma data entre dois VNAs mensais já publicados, `yd.ntnb.vna.valor(data)` combina duas
 fontes oficiais:
 
 - o VNA no início da vigência vem da planilha do Tesouro Nacional;
@@ -234,7 +234,7 @@ vna_13_08_2026 = 4742,530180
 ```
 
 Essa reconstrução é usada apenas quando os dois VNAs mensais e os dois
-números-índice já estão disponíveis. Ela não transforma `yd.vna.valor("NTN-B", data)` em uma
+números-índice já estão disponíveis. Ela não transforma `yd.ntnb.vna.valor(data)` em uma
 função de projeção.
 
 ## Rastreabilidade no código

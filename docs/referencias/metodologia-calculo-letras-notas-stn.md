@@ -54,7 +54,7 @@ O PYield trata a LFT comum, código SELIC `210100`, com data-base `01/07/2000`.
 Ela corresponde à seção 4 deste caderno, e não às séries `LFT-A` ou `LFT-B`,
 descritas separadamente nas seções 4.1 e 4.2.
 
-`yd.vna.valor("LFT", data)` não calcula o fator acumulado nem reconstrói o VNA. A função baixa
+`yd.lft.vna.valor(data)` não calcula o fator acumulado nem reconstrói o VNA. A função baixa
 do Banco Central o VNA oficial do código `210100` e valida que o valor é único
 entre os vencimentos. Esse dado oficial é a entrada usada pelo módulo de LFT.
 A `data` é a de vigência, o dia em que o VNA vige; o arquivo consultado é o do
@@ -72,7 +72,7 @@ capitalizar a taxa anual sem ele não reproduz o VNA publicado.
 
 Em 18/09/2026, o fator `1,00050788` aplicado ao VNA de 18/09/2026, truncado em
 seis casas, é exatamente o VNA publicado para 21/09/2026, o dia útil seguinte.
-É a conversão que `yd.vna.projetado("LFT", ...)` aplica à Selic anual
+É a conversão que `yd.lft.vna.projetado(...)` aplica à Selic anual
 informada.
 
 Partir do VNA publicado, já truncado em seis casas, não reproduz sempre o VNA
@@ -118,7 +118,7 @@ APC238: um de janeiro de 2020, um por mês de janeiro de 2024 a outubro de
 2026 e quatro datas adicionais de maio de 2024, setembro e outubro de 2026.
 As taxas e os relatórios foram capturados em 22/10/2026 e preservados byte a
 byte nas 43 entradas de `tests/vna/data/lft_selic.zip`.
-A comparação chama `yd.vna.valor` com
+A comparação chama `yd.lft.vna.valor` com
 somente o fetch substituído pelos arquivos locais.
 
 Em 21/10/2026, o relatório publica `20139,601018`. Arredondar o fator acumulado
@@ -139,14 +139,14 @@ a data final da acumulação é exclusiva.
 
 Essa última convenção também reproduz o exemplo do manual de leilões:
 o VNA de 20/05/2008 é `3449,694215`, acumulando a Selic até 19/05/2008.
-A consulta `yd.vna.valor("LFT", data)` recebe a data de vigência e busca o
-arquivo APC238 do dia útil anterior: `yd.vna.valor("LFT", "20-05-2008")`
+A consulta `yd.lft.vna.valor(data)` recebe a data de vigência e busca o
+arquivo APC238 do dia útil anterior: `yd.lft.vna.valor("20-05-2008")`
 retorna os mesmos `3449,694215` do manual. A data de vigência do cabeçalho é
 conferida com a data consultada. Até a versão 0.66, `data` era a do arquivo.
 
 ### Consequência para o cálculo público
 
-A operação `yd.vna.calcular_base("LFT", fator_acumulado)` recebe o fator Selic
+A operação `yd.lft.vna.calcular_base(fator_acumulado)` recebe o fator Selic
 acumulado desde 01/07/2000 e aplica `T6(1000 * A16(fator_acumulado))`.
 Esse insumo não é uma taxa anual, uma taxa diária nem somente o fator de um
 dia. Sua formação exige os fatores de todos os dias úteis desde a origem,

@@ -56,7 +56,7 @@ assinaturas ou fluxos condicionais.
 ## Fronteira Pública
 
 Considere público o que é exportado em `pyield/__init__.py`, documentado em
-MkDocs ou exposto por namespace público de objeto. Caminhos importáveis que não
+`docs/` ou exposto por namespace público de objeto. Caminhos importáveis que não
 fazem parte dessa fronteira são implementação, mesmo que tecnicamente acessíveis.
 
 A API pública deve ser orientada ao objeto financeiro ou conceito usado pelo
@@ -67,23 +67,33 @@ O namespace público deve refletir a autonomia semântica do conceito e a
 ergonomia necessária para usá-lo, não apenas a fonte dos dados ou sua relação
 temática com outro domínio. Conceitos com identidade, linguagem e fluxo de uso
 próprios podem ser expostos na raiz quando o usuário consegue entendê-los sem
-conhecer outro namespace. É o caso de `yd.ltn`, `yd.ntnb`, `yd.vna` e `yd.rmd`,
+conhecer outro namespace. É o caso de `yd.ltn`, `yd.ntnb` e `yd.rmd`,
 mesmo que estejam relacionados a TPF ou usem implementações agrupadas em
 `pyield/tpf/`. Use um namespace de família quando o contexto da família for
 necessário para interpretar a operação ou quando as funções formarem uma API
 coesa desse domínio.
+
+Conceitos de mesmo nome com metodologias distintas ficam no namespace de cada
+objeto, não numa função única com um parâmetro que escolhe o objeto (como
+`titulo`): isso gera parâmetros que só valem para um caso e validações
+cruzadas. É o caso do VNA: `yd.ntnb.vna`, `yd.ntnc.vna` e `yd.lft.vna`. Quando
+o conceito é de fato o mesmo, o mesmo módulo aparece em cada objeto que o usa:
+`yd.ntnb1.vna` e `yd.ntnbp.vna` são o VNA da NTN-B.
+
+Depois de uma migração, o caminho antigo sai; não mantenha o caminho legado
+ao lado do novo.
 
 Padrão atual:
 - namespaces de objeto para famílias coesas: `yd.futuro.*`, `yd.tpf.*`,
   `yd.di1.*`, `yd.lft.*`, `yd.ipca.*`, `yd.du.*`, `yd.selic.*`,
   `yd.cpm.*`;
 - indicadores simples e muito diretos podem ficar na raiz: `yd.ptax`,
-  `yd.ptax_serie`, `yd.di_over`;
+  `yd.ptax_serie`, `yd.di_over`, `yd.di_over_serie`;
 - `yd.selic` agrupa os indicadores diretamente relacionados à política
   monetária: `yd.selic.over`, `yd.selic.over_serie`, `yd.selic.meta` e
   `yd.selic.meta_serie`. O produto CPM e suas análises ficam em
   `yd.cpm.*`;
-- namespaces de fonte (`b3`, `bc`, `anbima`, `tn`, `ibge`) devem concentrar APIs
+- namespaces de fonte (`b3`, `bc`, `anbima`, `ibge`) devem concentrar APIs
   técnicas, específicas da fonte ou infraestrutura interna. Evite duplicar neles
   aliases públicos que já foram migrados para objeto;
 - use `intradia` como termo público padrão, não `intradiario`;
@@ -94,7 +104,7 @@ Padrão atual:
 Padrão de exposição pública — único:
 
 A docstring canônica fica **sempre na função de implementação**, onde está o
-código que faz o trabalho. Módulos públicos (`tpf.py`, `selic/__init__.py`,
+código que faz o trabalho. Módulos públicos (`tpf/__init__.py`, `selic/__init__.py`,
 `__init__.py` raiz) apenas re-exportam — com `import X as Y` ou com `def` sem
 docstring. `help(yd.tpf.taxas)` e mkdocstrings seguem o objeto e exibem a
 docstring da implementação automaticamente.
@@ -105,10 +115,10 @@ Regras derivadas:
   comportamento (despacho condicional, transformação, validação). Sem
   comportamento extra, use alias direto;
 - módulos públicos podem ter docstring de **módulo** descrevendo os membros
-  disponíveis (ex: `selic/__init__.py` lista `over`, `meta`, `copom`, etc.),
-  mas não docstrings de função;
+  disponíveis (ex: `selic/__init__.py` lista `over`, `over_serie`, `meta` e
+  `meta_serie`), mas não docstrings de função;
 - módulos públicos que importam com `_` prefix protegem o namespace sem
-  `__all__`: `from pyield.anbima import mercado_secundario as _ms`.
+  `__all__`: `from pyield.ipca import historico as _ipca`.
 
 Ao migrar API pública:
 - mova a docstring canônica para a implementação se ela estiver no módulo
@@ -116,7 +126,8 @@ Ao migrar API pública:
 - atualize exports no namespace de objeto e na raiz quando aplicável;
 - remova aliases duplicados dos namespaces de fonte quando essa for a decisão
   de arquitetura;
-- atualize docs, README de migração e testes de fronteira pública.
+- atualize docs, README, notas de versão (com os exemplos de migração) e testes
+  de fronteira pública.
 
 ## Nomenclatura
 
@@ -136,6 +147,21 @@ O mês de referência de um dado mensal se chama `competencia` e é `Date` (ou
 `dt.date`) no primeiro dia do mês. Não use inteiro `YYYYMM` nem string na
 camada pública: inteiro induz aritmética errada (`202612 + 1`) e ambos exigem
 conversão para comparar ou cruzar com datas.
+
+Ao nomear parâmetro, coluna ou texto de data, distinga de quando é o dado de
+quando o valor vale:
+- data de referência (`data_referencia`): o dia a que os dados da fonte se
+  referem, como o dia do arquivo, da negociação ou da consulta;
+- vigência: o período em que um valor vige, com início inclusivo e fim
+  exclusivo; pode durar um único dia. A data de vigência é o dia em que o
+  valor vige;
+- data-base: apenas a origem do título, quando o VNA vale R$ 1.000. Não use
+  para o início de uma vigência nem para o dia em que um valor vale.
+
+A API pública recebe a data que interessa ao usuário; qual arquivo da fonte
+contém o dado é detalhe interno. Exemplo: o arquivo do BCB com data de
+referência em 11/12/2026 traz o VNA da LFT com data de vigência em 14/12/2026,
+e `yd.lft.vna.valor` recebe a data de vigência.
 
 ## Docstrings
 
@@ -158,9 +184,10 @@ Para funções públicas que retornam DataFrame, liste as colunas em
 `Output Columns:` com tipo Polars e descrição. Inclua a fonte dos dados na
 docstring pública quando a função buscar ou representar dado externo.
 
-Evite docstrings públicas duplicadas em vários caminhos para o mesmo dado. A
-docstring completa deve ficar no namespace canônico; wrappers devem ser breves.
-Se houver dúvida sobre qual caminho é canônico, pare e pergunte antes de editar.
+A docstring fica em um lugar só, a função de implementação, conforme o padrão
+de exposição pública descrito em [Fronteira Pública](#fronteira-pública). Se
+houver dúvida sobre qual é a implementação canônica, pare e pergunte antes de
+editar.
 
 Doctests devem usar dados reais e são validados pelo `pytest` configurado no
 projeto. O namespace de doctest já fornece `yd` e `pl`.

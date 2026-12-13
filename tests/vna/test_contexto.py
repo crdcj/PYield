@@ -11,9 +11,17 @@ import pyield as yd
 from pyield.bc import sgs
 from pyield.igpm import _indices as igpm  # noqa: PLC2701
 from pyield.ipca import historico as ipca
-from pyield.vna import _contexto, _download, _ntnb, _ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnb_vna as _ntnb  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnc_vna as _ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
 
 _DADOS = Path(__file__).parent / "data"
+
+
+def _contexto_do_titulo(titulo, data, vencimento, **opcoes):
+    if titulo == "NTN-B":
+        return yd.ntnb.vna.contexto(data, **opcoes)
+    return yd.ntnc.vna.contexto(data, vencimento, **opcoes)
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +31,9 @@ def fontes_locais(monkeypatch):
         _ntnc._URL_ARQUIVO: "DP_Valores_Nominais_NTNC.xlsx",
     }
     monkeypatch.setattr(
-        _download, "_buscar_conteudo", lambda url: (_DADOS / arquivos[url]).read_bytes()
+        _vna_ntnb_ntnc,
+        "_buscar_conteudo",
+        lambda url: (_DADOS / arquivos[url]).read_bytes(),
     )
     monkeypatch.setattr(ipca, "_buscar_dados_api", lambda _: {})
     monkeypatch.setattr(sgs, "_chamar_api", lambda _: [])
@@ -42,9 +52,7 @@ def test_contexto_ipca_realizado_sem_vna_final(monkeypatch):
         return {"202610": "0.45"}
 
     monkeypatch.setattr(ipca, "_buscar_dados_api", buscar)
-    resultado = yd.vna.contexto(
-        "NTN-B", "22-10-2026", inflacao_projetada=Decimal("0.0050")
-    )
+    resultado = yd.ntnb.vna.contexto("22-10-2026", inflacao_projetada=Decimal("0.0050"))
     linha = resultado.row(0, named=True)
 
     assert linha["competencia"] == dt.date(2026, 10, 1)
@@ -64,7 +72,7 @@ def test_contexto_igpm_seleciona_serie_e_taxa(monkeypatch):
     monkeypatch.setattr(
         sgs, "_chamar_api", lambda _: [{"data": "01/12/2025", "valor": "-0.01"}]
     )
-    linha = yd.vna.contexto("NTN-C", "16/12/2025", "01/01/2031").row(0, named=True)
+    linha = yd.ntnc.vna.contexto("16/12/2025", "01/01/2031").row(0, named=True)
 
     assert linha["inicio_vigencia"] == dt.date(2025, 12, 1)
     assert linha["fim_vigencia"] == dt.date(2026, 1, 1)
@@ -75,15 +83,15 @@ def test_contexto_igpm_seleciona_serie_e_taxa(monkeypatch):
 
 
 def test_projecao_explicita_e_pendencias():
-    linha = yd.vna.contexto(
-        "NTN-B", "22-10-2026", inflacao_projetada=Decimal("0.004567")
+    linha = yd.ntnb.vna.contexto(
+        "22-10-2026", inflacao_projetada=Decimal("0.004567")
     ).row(0, named=True)
     assert linha["inflacao"] == Decimal("0.004567")
     assert linha["situacao_inflacao"] == "projetado"
     assert linha["origem_inflacao"] == "informada"
     assert linha["pendencias"] == []
 
-    ausente = yd.vna.contexto("NTN-B", "22-10-2099").row(0, named=True)
+    ausente = yd.ntnb.vna.contexto("22-10-2099").row(0, named=True)
     assert ausente["vna_base"] is None
     assert ausente["vna_fim"] is None
     assert ausente["inflacao"] is None
@@ -93,8 +101,8 @@ def test_projecao_explicita_e_pendencias():
 
 
 def test_projecao_nao_inventa_base():
-    linha = yd.vna.contexto(
-        "NTN-C", "22-10-2099", "01-01-2031", inflacao_projetada=0.0045
+    linha = yd.ntnc.vna.contexto(
+        "22-10-2099", "01-01-2031", inflacao_projetada=0.0045
     ).row(0, named=True)
     assert linha["vna_base"] is None
     assert linha["situacao_inflacao"] == "projetado"
@@ -112,8 +120,8 @@ def test_projecao_nao_inventa_base():
 def test_vigencias_independentes_na_operacao_e_liquidacao(
     titulo, operacao, liquidacao, vencimento, mudou
 ):
-    d0 = yd.vna.contexto(titulo, operacao, vencimento).row(0, named=True)
-    d1 = yd.vna.contexto(titulo, liquidacao, vencimento).row(0, named=True)
+    d0 = _contexto_do_titulo(titulo, operacao, vencimento).row(0, named=True)
+    d1 = _contexto_do_titulo(titulo, liquidacao, vencimento).row(0, named=True)
     assert (d0["inicio_vigencia"] != d1["inicio_vigencia"]) is mudou
     assert (d0["vna_base"] != d1["vna_base"]) is mudou
 
@@ -121,21 +129,19 @@ def test_vigencias_independentes_na_operacao_e_liquidacao(
 @pytest.mark.parametrize("projecao", [Decimal("NaN"), float("inf"), -1, -2])
 def test_projecao_invalida(projecao):
     with pytest.raises(ValueError, match="projeção"):
-        yd.vna.contexto("NTN-B", "22-10-2026", inflacao_projetada=projecao)
+        yd.ntnb.vna.contexto("22-10-2026", inflacao_projetada=projecao)
 
 
 @pytest.mark.parametrize(
     ("titulo", "data", "vencimento"),
     [
-        ("LFT", "22-10-2026", None),
         ("NTN-C", "22-10-2026", None),
-        ("NTN-B", "22-10-2026", "01-01-2031"),
         ("NTN-B", "31-02-2026", None),
     ],
 )
 def test_entradas_invalidas(titulo, data, vencimento):
     with pytest.raises(ValueError):  # noqa: PT011 — valida entradas, sem fixar mensagem.
-        yd.vna.contexto(titulo, data, vencimento)
+        _contexto_do_titulo(titulo, data, vencimento)
 
 
 def test_erro_de_fonte_nao_vira_parametro_indisponivel(monkeypatch):
@@ -144,32 +150,33 @@ def test_erro_de_fonte_nao_vira_parametro_indisponivel(monkeypatch):
 
     monkeypatch.setattr(ipca, "_buscar_dados_api", falhar)
     with pytest.raises(requests.Timeout):
-        yd.vna.contexto("NTN-B", "22-10-2026")
+        yd.ntnb.vna.contexto("22-10-2026")
 
 
 def test_export_canonico():
-    assert yd.vna.contexto is _contexto.contexto
-    assert "contexto" in yd.vna.__all__
+    assert yd.ntnb.vna.contexto is _ntnb.contexto
+    assert yd.ntnc.vna.contexto is _ntnc.contexto
+    assert not hasattr(yd.lft.vna, "contexto")
 
 
 @pytest.mark.parametrize(
     "projecao", [0.004567, Decimal("0.004567"), "0.4567%", "0,4567%"]
 )
 def test_contexto_normaliza_sem_arredondar_e_alimenta_projecao(projecao):
-    linha = yd.vna.contexto("NTN-B", "22-10-2026", inflacao_projetada=projecao).row(
+    linha = yd.ntnb.vna.contexto("22-10-2026", inflacao_projetada=projecao).row(
         0, named=True
     )
     assert linha["inflacao"] == Decimal("0.004567")
     assert linha["situacao_inflacao"] == "projetado"
-    assert yd.vna.projetado(
-        linha["titulo"], linha["data"], linha["vna_base"], linha["inflacao"]
-    ) == yd.vna.projetado("NTN-B", "22-10-2026", linha["vna_base"], "0.4567%")
+    assert yd.ntnb.vna.projetado(
+        linha["data"], linha["vna_base"], linha["inflacao"]
+    ) == yd.ntnb.vna.projetado("22-10-2026", linha["vna_base"], "0.4567%")
 
 
 @pytest.mark.parametrize("projecao", ["0.45", "0,45", "NaN%", "inf%", "abc", "-100%"])
 def test_contexto_rejeita_percentual_invalido(projecao):
     with pytest.raises(ValueError, match="Taxa textual|projeção"):
-        yd.vna.contexto("NTN-B", "22-10-2026", inflacao_projetada=projecao)
+        yd.ntnb.vna.contexto("22-10-2026", inflacao_projetada=projecao)
 
 
 @pytest.mark.parametrize(
@@ -186,14 +193,14 @@ def test_contexto_rejeita_percentual_invalido(projecao):
     ],
 )
 def test_contexto_preserva_escala_da_projecao(projecao, esperado, escala):
-    resultado = yd.vna.contexto("NTN-B", "22-10-2026", inflacao_projetada=projecao)
+    resultado = yd.ntnb.vna.contexto("22-10-2026", inflacao_projetada=projecao)
 
     assert resultado.schema["inflacao"] == pl.Decimal(38, escala)
     assert resultado.item(0, "inflacao").as_tuple() == esperado.as_tuple()
 
 
 def test_contexto_inflacao_indisponivel_usa_escala_das_taxas_oficiais():
-    resultado = yd.vna.contexto("NTN-B", "22-10-2099")
+    resultado = yd.ntnb.vna.contexto("22-10-2099")
 
     assert resultado.schema["inflacao"] == pl.Decimal(38, 4)
     assert resultado.item(0, "inflacao") is None
@@ -231,7 +238,7 @@ def indices_ipca_locais(monkeypatch):
 def test_contexto_indices_ipca_seguem_vigencia(
     data, anterior, atual, indice_anterior, indice_atual
 ):
-    resultado = yd.vna.contexto("NTN-B", data)
+    resultado = yd.ntnb.vna.contexto(data)
     linha = resultado.row(0, named=True)
 
     assert linha["competencia_anterior"] == dt.date.fromisoformat(anterior)
@@ -256,7 +263,7 @@ def test_contexto_disponibilidade_dos_indices_independe_da_taxa(
         return {"202607": "0.07"}
 
     monkeypatch.setattr(ipca, "_buscar_dados_api", buscar)
-    resultado = yd.vna.contexto("NTN-B", "13-08-2026")
+    resultado = yd.ntnb.vna.contexto("13-08-2026")
     linha = resultado.row(0, named=True)
 
     assert linha["indice_anterior"] == (
@@ -290,7 +297,7 @@ def test_contexto_disponibilidade_dos_indices_independe_da_taxa(
 def test_contexto_indices_igpm_preservam_escala_e_competencias(
     data, anterior, atual, indice_anterior, indice_atual
 ):
-    resultado = yd.vna.contexto("NTN-C", data, "01-01-2031")
+    resultado = yd.ntnc.vna.contexto(data, "01-01-2031")
     linha = resultado.row(0, named=True)
 
     assert linha["competencia_anterior"] == dt.date.fromisoformat(anterior)
@@ -316,7 +323,7 @@ def test_contexto_indices_igpm_preservam_escala_e_competencias(
     [("NTN-B", None, pl.Decimal(18, 2)), ("NTN-C", "01-01-2031", pl.Decimal(18, 3))],
 )
 def test_contexto_nao_estima_indices_com_projecao(titulo, vencimento, tipo_indice):
-    resultado = yd.vna.contexto(
+    resultado = _contexto_do_titulo(
         titulo, "22-10-2099", vencimento, inflacao_projetada="0.45%"
     )
     linha = resultado.row(0, named=True)
@@ -331,7 +338,7 @@ def test_contexto_nao_estima_indices_com_projecao(titulo, vencimento, tipo_indic
 
 
 def test_contexto_ntnc_anterior_ao_corte_nao_expoe_indices():
-    resultado = yd.vna.contexto("NTN-C", "01-07-1989", "01-01-2031")
+    resultado = yd.ntnc.vna.contexto("01-07-1989", "01-01-2031")
     linha = resultado.row(0, named=True)
 
     assert linha["indice_anterior"] is None
@@ -349,7 +356,7 @@ def test_contexto_indices_disponiveis_sem_vna_final(monkeypatch):
         return {}
 
     monkeypatch.setattr(ipca, "_buscar_dados_api", buscar)
-    linha = yd.vna.contexto("NTN-B", "22-10-2026").row(0, named=True)
+    linha = yd.ntnb.vna.contexto("22-10-2026").row(0, named=True)
 
     assert linha["vna_base"] == Decimal("4766.335112")
     assert linha["vna_fim"] is None
@@ -363,4 +370,4 @@ def test_contexto_propaga_erro_na_fonte_dos_indices(monkeypatch):
 
     monkeypatch.setattr(igpm, "_buscar_historico", falhar)
     with pytest.raises(requests.Timeout, match="SGS"):
-        yd.vna.contexto("NTN-C", "30-09-2026", "01-01-2031")
+        yd.ntnc.vna.contexto("30-09-2026", "01-01-2031")

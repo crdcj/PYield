@@ -32,7 +32,7 @@ A documentação está organizada por conceito financeiro e por fonte de dados:
 
 - **Ferramentas:** [dias úteis](du.md), [interpolador](interpolador.md) e
   [taxas a termo](forwards.md).
-- **Títulos públicos:** [TPF](tpf.md), [VNA](vna.md), [LFT](lft.md),
+- **Títulos públicos:** [TPF](tpf.md), [LFT](lft.md),
   [LTN](ltn.md), [NTN-B](ntnb.md), [NTN-F](ntnf.md) e demais títulos.
 - **Mercado de futuros:** [DI1](di1.md) e [futuros](futuro.md).
 - **Dados auxiliares:** [IPCA](ipca.md), [IPCA-15](ipca15.md), [IGP-M](igpm.md),

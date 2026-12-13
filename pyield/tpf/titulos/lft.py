@@ -15,6 +15,7 @@ from pyield import du
 from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
+from . import _lft_vna as vna
 from . import _utils
 
 BASE_COTACAO = 100
@@ -425,6 +426,7 @@ __all__ = [
     "rentabilidade_expr",
     "taxa",
     "vencimentos",
+    "vna",
 ]
 
 

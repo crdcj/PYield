@@ -143,7 +143,7 @@ def test_304_sem_requisicao_condicional_e_erro_http(monkeypatch, transporte):
     [
         (lambda: yd.tpf.estoque("04-02-2026"), (5, 5)),
         (lambda: yd.selic.meta_serie(ultimos=1), (5, 15)),
-        (lambda: yd.vna.ultimo("NTN-B"), (5, 5)),
+        (yd.ntnb.vna.ultimo, (5, 5)),
         (lambda: yd.cpm.contratos("29-01-2025"), (5, 5)),
         (lambda: yd.igpm.calendario(2026), (5, 5)),
     ],

@@ -26,6 +26,7 @@ from pyield import du, interpolador
 from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
+from . import _ntnb_vna as vna
 from . import _utils
 
 
@@ -209,6 +210,7 @@ __all__ = [
     "dv01",
     "pu",
     "taxa",
+    "vna",
 ]
 
 

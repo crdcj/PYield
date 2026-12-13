@@ -1,4 +1,6 @@
-"""VNA (Valor Nominal Atualizado) da LFT no site do BCB.
+"""VNA (Valor Nominal Atualizado) da LFT, corrigido pela taxa Selic.
+
+Disponibiliza ``valor``, ``vigencia``, ``calcular_base`` e ``projetado``.
 
 Exemplo de chamada à API:
     https://www3.bcb.gov.br/novoselic/rest/arquivosDiarios/pub/download/3/20240531APC238
@@ -30,14 +32,15 @@ from pyield._internal.converters import converter_datas
 from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
 from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike, any_is_empty
-from pyield.vna._calculo import PRECISAO_CALCULO
 
 CODIGO_LFT = "210100"
+_PRECISAO_CALCULO = 28
+_VNA_ORIGINAL = Decimal("1000")  # Base em 01/07/2000.
 _URL_CONFERENCIA = "https://www.bcb.gov.br/estabilidadefinanceira/selicbaixar"
 _DATA_VIGENCIA = re.compile(r"PARA O DIA:\s*(\d{2}/\d{2}/\d{4})")
 
 
-def vna_projetado(
+def projetado(
     vna_base: float | Decimal,
     selic: float | Decimal | str,
     dias_uteis: int = 1,
@@ -77,11 +80,12 @@ def vna_projetado(
         projeção a partir de um VNA publicado, já truncado, fica uma unidade
         abaixo do oficial na sexta casa em cerca de metade dos dias úteis,
         nunca acima nem por mais de uma unidade. Para o valor exato, use o
-        fator acumulado em ``calcular_base``. Com a Selic Over do dia do
-        VNA-base já divulgada e um dia útil, o resultado reproduz o VNA
-        oficial do dia útil seguinte, salvo essa unidade; taxas ainda não
-        divulgadas são cenários. A taxa pode ser negativa, desde que maior
-        que -100%.
+        fator acumulado em ``calcular_base``. O VNA de um dia útil acumula a
+        Selic do dia útil anterior. Com a Selic Over do dia do VNA-base já
+        divulgada e um dia útil, o resultado reproduz o VNA oficial do dia
+        útil seguinte, salvo essa unidade. Taxas ainda não divulgadas, de dias
+        úteis futuros ou depois de uma reunião do Copom, são cenários. A taxa
+        pode ser negativa, desde que maior que -100%.
 
     Raises:
         TypeError: Se ``dias_uteis`` não for inteiro.
@@ -93,12 +97,12 @@ def vna_projetado(
         Projeta o VNA de 21/09/2026 com o VNA de 18/09/2026 e a Selic de
         13,65% ao ano; o resultado é o valor publicado pelo Banco Central:
 
-        >>> yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%")
+        >>> yd.lft.vna.projetado(vna_base=19905.773236, selic="13.65%")
         Decimal('19915.882980')
 
         Mantém a taxa por três dias úteis:
 
-        >>> yd.vna.projetado("LFT", vna_base=19905.773236, selic="13.65%", dias_uteis=3)
+        >>> yd.lft.vna.projetado(vna_base=19905.773236, selic="13.65%", dias_uteis=3)
         Decimal('19936.117874')
     """
     if any_is_empty(vna_base, selic, dias_uteis):
@@ -113,11 +117,73 @@ def vna_projetado(
         raise ValueError("O VNA-base deve ser positivo e finito.")
     if not taxa.is_finite() or taxa <= -1:
         raise ValueError("A taxa anual deve ser finita e maior que -100%.")
-    with localcontext(prec=PRECISAO_CALCULO):
+    with localcontext(prec=_PRECISAO_CALCULO):
         fator_diario = ((1 + taxa) ** (Decimal(1) / 252)).quantize(
             Decimal("1e-8"), rounding=ROUND_HALF_UP
         )
         return truncar_decimal(base * fator_diario**dias_uteis, 6)
+
+
+def calcular_base(fator_acumulado: float | Decimal) -> Decimal:
+    """Calcula o VNA da LFT desde sua origem: R$ 1.000 em 01/07/2000.
+
+    Recebe o fator Selic já acumulado desde 01/07/2000. Não consulta a rede,
+    não recebe datas nem acumula a série diária automaticamente.
+
+    Args:
+        fator_acumulado: Fator multiplicativo Selic acumulado desde
+            01/07/2000 até a data final exclusiva de vigência. Não é taxa
+            diária, taxa anual ou fator de apenas um dia. Aceita float ou
+            Decimal.
+
+    Returns:
+        Decimal: VNA calculado, truncado em seis casas decimais.
+
+    Notes:
+        Calcula ``T6(1000 * A16(fator_acumulado))``: arredonda o fator
+        acumulado em dezesseis casas (meio para cima) e trunca o VNA em seis
+        casas, com precisão local de 28 dígitos, independentemente do
+        contexto Decimal do chamador. Entradas float são convertidas pela
+        representação textual. A base de R$ 1.000 em 01/07/2000 é constante
+        interna. O fator resulta do produtório dos fatores diários, cada um
+        ``A8((1 + selic) ** (1 / 252))``, com a Selic anual da série SGS 1178,
+        retornada por ``yd.selic.over``. A série SGS 11 publica o mesmo fator
+        como taxa percentual ao dia (``1 + taxa / 100``) e não acrescenta
+        informação. Preserve a precisão do produtório; truncar o VNA
+        diariamente acumula perda.
+
+        O relatório APC238 gerado pelo BCB em um dia informa o VNA para o
+        próximo dia útil. Por exemplo, o arquivo de 31/05/2024 informa o VNA
+        válido para 03/06/2024 e inclui a taxa Selic de 31/05/2024. A consulta
+        ``valor`` recebe a data de vigência, 03/06/2024 no exemplo, e busca o
+        arquivo do dia útil anterior. O resultado é calculado, não consultado
+        na publicação do Banco Central; eventuais divergências devem ser
+        investigadas.
+
+    References:
+        - https://crdcj.github.io/PYield/referencias/metodologia-calculo-tpf-stn/
+        - https://crdcj.github.io/PYield/referencias/metodologia-calculo-letras-notas-stn/
+
+    Raises:
+        ValueError: Se o fator acumulado não for positivo e finito.
+
+    Examples:
+        Usa o fator acumulado da Selic até 31/05/2024 (inclusive), conferido
+        com a série SGS 11, para obter o VNA válido em 03/06/2024:
+
+        >>> fator_acumulado = 14.903011480282196
+        >>> calculado = yd.lft.vna.calcular_base(fator_acumulado)
+        >>> calculado
+        Decimal('14903.011480')
+        >>> calculado == yd.lft.vna.valor("03-06-2024")
+        True
+    """
+    fator = para_decimal(fator_acumulado)
+    if not fator.is_finite() or fator <= 0:
+        raise ValueError("O fator acumulado deve ser positivo e finito.")
+    with localcontext(prec=_PRECISAO_CALCULO):
+        fator = fator.quantize(Decimal("1e-16"), rounding=ROUND_HALF_UP)
+        return truncar_decimal(_VNA_ORIGINAL * fator, 6)
 
 
 def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:
@@ -132,26 +198,27 @@ def vigencia(data: DateLike) -> tuple[dt.date, dt.date]:
             da próxima vigência.
 
     Notes:
-        O Banco Central publica um VNA para cada dia útil, de modo que a
-        vigência dura um dia útil. Fim de semana e feriado pertencem à
-        vigência aberta no dia útil anterior; neles, ``yd.vna.valor`` já
-        retorna o VNA do dia útil seguinte, porque a Selic do dia útil
-        anterior já foi incorporada. Usa o calendário de feriados brasileiros
-        de ``yd.du``. Não consulta dados externos.
+        A vigência é o período em que um VNA-base vige. O Banco Central
+        publica um VNA para cada dia útil, de modo que a vigência dura um dia
+        útil. Fim de semana e feriado pertencem à vigência aberta no dia útil
+        anterior; neles, ``valor`` já retorna o VNA do dia útil seguinte,
+        porque a Selic do dia útil anterior já foi incorporada. Usa o
+        calendário de feriados brasileiros de ``yd.du``. Não consulta dados
+        externos.
 
     Raises:
         ValueError: Se a data for nula ou vazia.
 
     Examples:
-        >>> yd.vna.vigencia("LFT", "14-12-2026")
+        >>> yd.lft.vna.vigencia("14-12-2026")
         (datetime.date(2026, 12, 14), datetime.date(2026, 12, 15))
 
         A vigência aberta na sexta-feira termina na segunda-feira e contém o
         fim de semana:
 
-        >>> yd.vna.vigencia("LFT", "11-12-2026")
+        >>> yd.lft.vna.vigencia("11-12-2026")
         (datetime.date(2026, 12, 11), datetime.date(2026, 12, 14))
-        >>> yd.vna.vigencia("LFT", "12-12-2026")
+        >>> yd.lft.vna.vigencia("12-12-2026")
         (datetime.date(2026, 12, 11), datetime.date(2026, 12, 14))
     """
     data = converter_datas(data)
@@ -205,7 +272,7 @@ def _validar_valores(valores: list[Decimal]) -> Decimal:
     return valor
 
 
-def vna(data: DateLike | None = None) -> Decimal:
+def valor(data: DateLike | None = None) -> Decimal:
     """Busca o Valor Nominal Atualizado (VNA) da LFT.
 
     Fonte: Banco Central do Brasil, arquivo diário do SELIC. A resposta bruta
@@ -248,7 +315,7 @@ def vna(data: DateLike | None = None) -> Decimal:
 
     Examples:
         >>> import pyield as yd
-        >>> yd.vna.valor("LFT", "03-06-2024")
+        >>> yd.lft.vna.valor("03-06-2024")
         Decimal('14903.011480')
     """
     if any_is_empty(data):
@@ -272,3 +339,10 @@ def vna(data: DateLike | None = None) -> Decimal:
         )
         raise ValueError(msg)
     return _validar_valores(valores)
+
+
+__all__ = ["calcular_base", "projetado", "valor", "vigencia"]
+
+
+def __dir__() -> list[str]:
+    return __all__

@@ -50,9 +50,10 @@ uv add pyield
 | `yd.interpolar(...)` | função | Interpolação em lote, com uma curva por data de referência e métodos `linear` e `flat_forward` | |
 | `yd.forward(...)` | função | Taxa a termo entre dois vértices | |
 | `yd.forwards(...)` | função | Curva de taxas a termo | |
+| `yd.forwards_expr(...)` | função | Curva de taxas a termo como expressão Polars | |
 | `yd.futuro` | módulo | Contratos futuros da B3 | `di1`, `historico`, `intradia`, `datas_disponiveis`, `vencimento`, `enriquecer`, `dv01_expr`, `vencimento_expr` |
 | `yd.di1` | módulo | Curva DI1 e interpolação | `dados`, `interpolar_taxas`, `interpolar_taxa`, `datas_disponiveis` |
-| `yd.tpf` | módulo | Títulos públicos federais | `taxas`, `taxas_historicas`, `vencimentos`, `estoque`, `leiloes`, `benchmarks`, `dealers`, `curva_pre`, `premios_pre`, `secundario` |
+| `yd.tpf` | módulo | Títulos públicos federais | `taxas`, `taxas_historicas`, `vencimentos`, `estoque`, `leiloes`, `benchmarks`, `dealers`, `curva_pre`, `premios_pre`, `secundario`, `TipoTPF` |
 | `yd.rmd(aba)` | função | Relatório Mensal da Dívida do Tesouro Nacional | |
 | `yd.lft` | módulo | LFT | `dados`, `vencimentos`, `cotacao`, `pu`, `taxa`, `rentabilidade`, `rentabilidade_expr` |
 | `yd.ltn` | módulo | LTN | `dados`, `vencimentos`, `pu`, `taxa`, `duration_expr`, `dv01`, `dv01_expr`, `rentabilidade`, `rentabilidade_expr`, `taxas_forward` |
@@ -61,12 +62,14 @@ uv add pyield
 | `yd.ntnbp` | módulo | NTN-B Principal | `cotacao`, `taxa`, `pu`, `dv01` |
 | `yd.ntnc` | módulo | NTN-C | `dados`, `datas_pagamento`, `fluxos_caixa`, `cotacao`, `cotacao_curva_zero`, `taxa_curva_zero`, `pu`, `taxa`, `duration`, `duration_expr`, `dv01`, `dv01_expr` |
 | `yd.ntnf` | módulo | NTN-F | `dados`, `vencimentos`, `datas_pagamento`, `fluxos_caixa`, `pu`, `taxa`, `taxas_zero`, `taxas_zero_forwards`, `premio_limpo`, `premio_limpo_expr`, `rentabilidade`, `rentabilidade_expr`, `duration`, `duration_expr`, `dv01`, `dv01_expr` |
-| `yd.vna` | módulo | Valores nominais atualizados dos títulos públicos | `valor`, `historico`, `ultimo`, `projetado`, `vigencia`, `contexto`, `calcular_vna`, `calcular_base` |
+| `yd.ntnb.vna`, `yd.ntnc.vna` | módulos | Valor nominal atualizado da NTN-B (também em `yd.ntnb1.vna` e `yd.ntnbp.vna`) e da NTN-C | `valor`, `historico`, `ultimo`, `vigencia`, `contexto`, `calcular_base`, `realizado`, `projetado` |
+| `yd.lft.vna` | módulo | Valor nominal atualizado da LFT | `valor`, `vigencia`, `calcular_base`, `projetado` |
 | `yd.copom` | módulo | Calendário automático do Copom | `calendario`, `proxima_reuniao` |
 | `yd.compromissadas(inicio, fim)` | função | Leilões de operações compromissadas do BCB | |
 | `yd.selic` | módulo | Selic e política monetária | `over`, `over_serie`, `meta`, `meta_serie` |
 | `yd.cpm` | módulo | Opções digitais do COPOM e análises derivadas | `contratos`, `probabilidades` |
 | `yd.ipca` | módulo | IPCA histórico e projetado | `indice`, `indice_serie`, `taxa`, `taxa_serie`, `taxa_projetada`, `calendario` |
+| `yd.ipca15` | módulo | Calendário de divulgação do IPCA-15 | `calendario` |
 | `yd.igpm` | módulo | IGP-M histórico e projetado | `taxa`, `taxa_serie`, `indice`, `indice_serie`, `taxa_projetada`, `calendario` |
 | `yd.ptax(data)` | função | PTAX para uma data | |
 | `yd.ptax_serie(inicio, fim)` | função | Série histórica da PTAX | |
@@ -100,13 +103,11 @@ di_serie = yd.di_over_serie("27-02-2025", "28-02-2025")
 As taxas Over são anuais em base 252 por padrão; `anualizada=False` retorna
 a taxa ao dia útil publicada pela fonte. Os valores são expressos em unidade
 decimal, e as observações têm frequência diária em ambos os casos. Selic Meta
-é anual. DI Over passa a usar a API HTTPS do Banco Central em lugar do FTP
-da CETIP.
+é anual.
 
 Quem precisar de ponto flutuante pode usar `float(taxa_anual)` ou converter
 a coluna com `pl.col("taxa").cast(pl.Float64)`. Essa conversão pode introduzir
-aproximação binária. Veja as [notas da 0.63.0](https://crdcj.github.io/PYield/release-0.63.0/) para
-os tipos e as orientações de migração.
+aproximação binária.
 
 ## Notas de versão
 
@@ -118,4 +119,4 @@ estão disponíveis nas [releases do GitHub](https://github.com/crdcj/PYield/rel
 
 - [Código-fonte](https://github.com/crdcj/PYield)
 - [Issues](https://github.com/crdcj/PYield/issues)
-- [Licença MIT](LICENSE)
+- [Licença MIT](https://github.com/crdcj/PYield/blob/main/LICENSE)

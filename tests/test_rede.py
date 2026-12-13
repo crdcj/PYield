@@ -71,8 +71,8 @@ def horario_pregao(monkeypatch):
             lambda: yd.tpf.secundario.mensal("01-01-2025"), id="secundario-mensal"
         ),
         pytest.param(lambda: yd.rmd(aba="1.3"), id="rmd"),
-        pytest.param(lambda: yd.vna.valor("LFT", "31-05-2024"), id="vna-lft"),
-        pytest.param(lambda: yd.vna.ultimo("NTN-B"), id="vna-planilha"),
+        pytest.param(lambda: yd.lft.vna.valor("31-05-2024"), id="vna-lft"),
+        pytest.param(yd.ntnb.vna.ultimo, id="vna-planilha"),
         pytest.param(lambda: yd.b3.boletim.buscar("12-01-2026"), id="boletim-b3"),
         pytest.param(lambda: yd.futuro.intradia("DI1"), id="futuro-intradia"),
         pytest.param(lambda: yd.cpm.contratos("29-01-2025"), id="cpm-boletim"),

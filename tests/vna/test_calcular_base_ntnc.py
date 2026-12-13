@@ -13,7 +13,7 @@ import pytest
 
 import pyield as yd
 from pyield.igpm import _indices as igpm  # noqa: PLC2701
-from pyield.vna import _calculo as calculo  # noqa: PLC2701
+from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
 
 DADOS = Path(__file__).parent / "data"
 
@@ -50,8 +50,8 @@ def test_calculo_publico_reproduz_toda_a_serie_ntnc(indices, vencimento, emissao
             competencia = data - dt.timedelta(days=1)
             indice_atual = indices[competencia.replace(day=1)]
 
-            calculado = yd.vna.calcular_base(
-                "NTN-C", indice_atual, vencimento=dt.date(vencimento, 1, 1)
+            calculado = yd.ntnc.vna.calcular_base(
+                indice_atual, data_vencimento=dt.date(vencimento, 1, 1)
             )
 
             assert calculado == publicado, data
@@ -72,7 +72,7 @@ def test_primeiro_vna_publicado_da_serie_2006_perde_precisao(indices):
     primeira_base = referencias.item(0, "vna")
     publicado = referencias.filter(pl.col("data") == dt.date(2000, 9, 1)).item(0, "vna")
 
-    calculado = calculo.calcular_base(
+    calculado = _vna_ntnb_ntnc.calcular_base(
         primeira_base, indices[dt.date(2000, 6, 1)], indices[dt.date(2000, 8, 1)]
     )
 
@@ -84,13 +84,13 @@ def test_primeiro_vna_publicado_da_serie_2006_perde_precisao(indices):
     "vencimento", ["01-01-2031", "01/01/2031", "2031-01-01", dt.date(2031, 1, 1)]
 )
 def test_vencimento_aceita_formatos_da_biblioteca(vencimento):
-    assert yd.vna.calcular_base("NTN-C", 1225.846, vencimento) == Decimal("6671.452284")
+    assert yd.ntnc.vna.calcular_base(1225.846, vencimento) == Decimal("6671.452284")
 
 
 def test_origem_ntnc_independe_do_contexto_decimal(indices):
     with localcontext(prec=9):
-        resultado = yd.vna.calcular_base(
-            "NTN-C", indices[dt.date(2000, 6, 1)], "01-01-2006"
+        resultado = yd.ntnc.vna.calcular_base(
+            indices[dt.date(2000, 6, 1)], "01-01-2006"
         )
 
     assert resultado == Decimal("1049.125124")

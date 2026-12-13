@@ -80,13 +80,13 @@ também retornam cotação em base 100. A NTN-F mantém os fluxos em base 1000.
 
 Taxas de precificação e consultas de inflação usam unidade decimal: T6 na
 taxa percentual equivale a T8 na taxa decimal, e A2 na projeção percentual
-equivale a A4 na projeção decimal. Em `yd.vna.projetado`, o parâmetro
-`inflacao` de NTN-B e NTN-C aceita taxa decimal (`0.0045`) ou percentual
-explícito (`"0.45%"` ou `"0,45%"`), assim como `inflacao_projetada` de
-`yd.vna.contexto`. O retorno `Decimal("0.0045")` de
+equivale a A4 na projeção decimal. Em `yd.ntnb.vna.projetado` e
+`yd.ntnc.vna.projetado`, o parâmetro `inflacao` aceita taxa decimal (`0.0045`)
+ou percentual explícito (`"0.45%"` ou `"0,45%"`), assim como
+`inflacao_projetada` de `contexto`. O retorno `Decimal("0.0045")` de
 `yd.ipca.taxa_projetada().valor_projetado` pode ser usado diretamente em
-`vna.projetado`, assim como `yd.igpm.taxa_projetada().valor_projetado` para a
-NTN-C.
+`yd.ntnb.vna.projetado`, assim como
+`yd.igpm.taxa_projetada().valor_projetado` em `yd.ntnc.vna.projetado`.
 A normalização da taxa de precificação dos títulos de leilão trunca a taxa
 decimal em oito casas antes do desconto.
 
@@ -108,8 +108,8 @@ Para a NTN-B1, consulte a [metodologia específica do Tesouro Direto](referencia
 
 Na precificação dos títulos, `pu` e `cotacao` reproduzem as regras oficiais
 de truncamento e arredondamento e retornam `Decimal`, com as casas definidas
-pelo Tesouro. As regras de atualização do VNA são descritas na página de
-[VNA](vna.md).
+pelo Tesouro. As regras de atualização do VNA são descritas na página de cada
+título: [NTN-B](ntnb.md#vna), [NTN-C](ntnc.md#vna) e [LFT](lft.md#vna).
 
 As demais funções de títulos (`taxa`, `dv01`, `duration`, prêmios, taxas zero
 e rentabilidade) são medidas analíticas: descontam os fluxos com o prazo

@@ -9,9 +9,12 @@ import pytest
 
 import pyield as yd
 from pyield.ipca import historico as _ipca
-from pyield.vna import _download, _ntnb, _ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnb_vna as _ntnb  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnc_vna as _ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
 
 DIRETORIO_DADOS = Path(__file__).parent / "data"
+VNA = {"NTN-B": yd.ntnb.vna, "NTN-C": yd.ntnc.vna}
 ARQUIVOS = {
     _ntnb._URL_ARQUIVO: "DP_Valores_Nominais_NTNB.xlsx",
     _ntnc._URL_ARQUIVO: "DP_Valores_Nominais_NTNC.xlsx",
@@ -21,7 +24,7 @@ ARQUIVOS = {
 @pytest.fixture(autouse=True)
 def planilhas_locais(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        _download,
+        _vna_ntnb_ntnc,
         "_buscar_conteudo",
         lambda url: (DIRETORIO_DADOS / ARQUIVOS[url]).read_bytes(),
     )
@@ -34,7 +37,7 @@ def planilhas_locais(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_historico_reproduz_referencia(titulo: str, referencia: str) -> None:
     esperado = pl.read_parquet(DIRETORIO_DADOS / referencia)
 
-    assert yd.vna.historico(titulo).equals(esperado)
+    assert VNA[titulo].historico().equals(esperado)
 
 
 @pytest.mark.parametrize(
@@ -44,7 +47,8 @@ def test_historico_reproduz_referencia(titulo: str, referencia: str) -> None:
 def test_historico_nao_tem_lacunas_mensais(
     titulo: str, vencimento: str | None, dia: int
 ) -> None:
-    datas = yd.vna.historico(titulo, vencimento)["data"]
+    historico = VNA[titulo].historico
+    datas = (historico() if vencimento is None else historico(vencimento))["data"]
     esperado = pl.date_range(datas.min(), datas.max(), "1mo", eager=True)
 
     assert datas.dt.day().unique().to_list() == [dia]
@@ -53,7 +57,7 @@ def test_historico_nao_tem_lacunas_mensais(
 
 def test_ntnc_le_celula_de_texto_brasileiro() -> None:
     # Na planilha, B223 (01/01/2018) é texto: "\xa03.580,282456".
-    assert yd.vna.valor("NTN-C", dt.date(2018, 1, 1), "01-01-2031") == Decimal(
+    assert yd.ntnc.vna.valor(dt.date(2018, 1, 1), "01-01-2031") == Decimal(
         "3580.282456"
     )
 
@@ -66,4 +70,4 @@ def test_vna_ntnb_independe_da_precisao_externa(monkeypatch) -> None:
     )
 
     with localcontext(prec=9):
-        assert yd.vna.valor("NTN-B", "30-12-2025") == Decimal("4577.369436")
+        assert yd.ntnb.vna.valor("30-12-2025") == Decimal("4577.369436")

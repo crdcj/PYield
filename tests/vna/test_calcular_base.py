@@ -14,8 +14,7 @@ import polars as pl
 import pytest
 
 import pyield as yd
-from pyield.vna import _calculo as calculo  # noqa: PLC2701
-from pyield.vna import _consulta as consulta  # noqa: PLC2701
+from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
 
 DADOS = Path(__file__).parent / "data"
 REFERENCIAS = pl.read_parquet(DADOS / "vna_ntnb.parquet")
@@ -39,7 +38,7 @@ def _indice(data: dt.date) -> Decimal:
     REFERENCIAS.filter(pl.col("data") != DATA_DIVERGENTE).rows(),
 )
 def test_reconstroi_referencias_publicadas(data, publicado):
-    resultado = yd.vna.calcular_base("NTN-B", _indice(data))
+    resultado = yd.ntnb.vna.calcular_base(_indice(data))
 
     assert isinstance(resultado, Decimal)
     assert resultado == publicado
@@ -50,7 +49,7 @@ def test_registra_divergencia_da_publicacao_em_fevereiro_2014():
     """Expõe a divergência entre fontes; não altera nem tolera a referência."""
     publicado = REFERENCIAS.filter(pl.col("data") == DATA_DIVERGENTE).item(0, "vna")
 
-    calculado = yd.vna.calcular_base("NTN-B", _indice(DATA_DIVERGENTE))
+    calculado = yd.ntnb.vna.calcular_base(_indice(DATA_DIVERGENTE))
 
     assert publicado == Decimal("2376.026557")
     assert calculado == Decimal("2376.020363")
@@ -63,7 +62,9 @@ def test_base_anterior_truncada_perde_precisao():
         0, "vna"
     )
 
-    calculado = calculo.calcular_base(anterior, INDICES["200008"], INDICES["200009"])
+    calculado = _vna_ntnb_ntnc.calcular_base(
+        anterior, INDICES["200008"], INDICES["200009"]
+    )
 
     assert calculado == Decimal("1031.778374")
     assert publicado == Decimal("1031.778375")
@@ -73,7 +74,7 @@ def test_encadear_bases_truncadas_acumula_perda():
     base = REFERENCIAS.item(0, "vna")
     datas = REFERENCIAS["data"].to_list()
     for anterior, atual in zip(datas, datas[1:]):
-        base = calculo.calcular_base(base, _indice(anterior), _indice(atual))
+        base = _vna_ntnb_ntnc.calcular_base(base, _indice(anterior), _indice(atual))
 
     assert base == Decimal("4766.334768")
     assert REFERENCIAS.item(-1, "vna") == Decimal("4766.335112")
@@ -81,19 +82,21 @@ def test_encadear_bases_truncadas_acumula_perda():
 
 def test_aceita_float_e_independe_do_contexto_decimal():
     with localcontext(prec=9):
-        resultado = yd.vna.calcular_base("NTN-B", 7657.73)
+        resultado = yd.ntnb.vna.calcular_base(7657.73)
 
     assert resultado == Decimal("4742.744422")
 
 
 def test_trunca_fator_antes_de_multiplicar_e_trunca_resultado():
     # Sem T16, o resultado seria 100000000000.000001; arredondar também difere.
-    resultado = calculo.calcular_base(
+    resultado = _vna_ntnb_ntnc.calcular_base(
         Decimal("100000000000"), Decimal("1"), Decimal("1.000000000000000019")
     )
 
     assert resultado == Decimal("100000000000.000000")
-    assert calculo.calcular_base(1000.0, 1.0, 1.0000000019) == Decimal("1000.000001")
+    assert _vna_ntnb_ntnc.calcular_base(1000.0, 1.0, 1.0000000019) == Decimal(
+        "1000.000001"
+    )
 
 
 @pytest.mark.parametrize("parametro", ["vna_base", "indice_base", "indice_atual"])
@@ -103,41 +106,35 @@ def test_rejeita_valores_nao_positivos_ou_nao_finitos(parametro, valor):
     entradas[parametro] = valor
 
     with pytest.raises(ValueError, match="positivo e finito"):
-        calculo.calcular_base(**entradas)
+        _vna_ntnb_ntnc.calcular_base(**entradas)
 
 
 @pytest.mark.parametrize("valor", [0.0, -1.0, float("inf"), float("nan")])
 @pytest.mark.parametrize(
-    ("titulo", "vencimento"),
-    [("LFT", None), ("NTN-B", None), ("NTN-C", "01-01-2031"), ("NTN-C", "01-01-2006")],
+    "calcular",
+    [
+        pytest.param(yd.lft.vna.calcular_base, id="LFT"),
+        pytest.param(yd.ntnb.vna.calcular_base, id="NTN-B"),
+        pytest.param(
+            lambda valor: yd.ntnc.vna.calcular_base(valor, "01-01-2031"),
+            id="NTN-C-2031",
+        ),
+        pytest.param(
+            lambda valor: yd.ntnc.vna.calcular_base(valor, "01-01-2006"),
+            id="NTN-C-2006",
+        ),
+    ],
 )
-def test_calculo_publico_rejeita_indice_invalido(titulo, vencimento, valor):
+def test_calculo_publico_rejeita_indice_invalido(calcular, valor):
     with pytest.raises(ValueError, match="positivo e finito"):
-        yd.vna.calcular_base(titulo, valor, vencimento=vencimento)
-
-
-@pytest.mark.parametrize("titulo", ["NTN-F", "invalido"])
-def test_calculo_publico_rejeita_titulo_invalido(titulo):
-    with pytest.raises(ValueError, match="LFT, NTN-B ou NTN-C"):
-        yd.vna.calcular_base(titulo, 7657.73)
+        calcular(valor)
 
 
 @pytest.mark.parametrize("vencimento", [None, "", "31-02-2031"])
 def test_calculo_ntnc_exige_vencimento_valido(vencimento):
     with pytest.raises(ValueError, match="vencimento|Data inválida"):
-        yd.vna.calcular_base("NTN-C", 1225.846, vencimento=vencimento)
-
-
-@pytest.mark.parametrize("titulo", ["NTN-B", "LFT"])
-def test_calculo_sem_serie_de_vencimento_rejeita_vencimento(titulo):
-    with pytest.raises(ValueError, match="apenas à NTN-C"):
-        yd.vna.calcular_base(titulo, 7657.73, vencimento="01-01-2031")
+        yd.ntnc.vna.calcular_base(1225.846, data_vencimento=vencimento)
 
 
 def test_calculo_ntnc_sem_serie_retorna_nan():
-    assert yd.vna.calcular_base("NTN-C", 1225.846, vencimento="01-01-2040").is_nan()
-
-
-def test_api_publica_reexporta_implementacao():
-    assert "calcular_base" in yd.vna.__all__
-    assert yd.vna.calcular_base is consulta.calcular_base
+    assert yd.ntnc.vna.calcular_base(1225.846, data_vencimento="01-01-2040").is_nan()

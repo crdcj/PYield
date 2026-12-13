@@ -5,9 +5,11 @@ import polars as pl
 import pytest
 
 import pyield as yd
-from pyield.vna import _consulta as consulta  # noqa: PLC2701
-from pyield.vna import _ntnb as ntnb  # noqa: PLC2701
-from pyield.vna import _ntnc as ntnc  # noqa: PLC2701
+from pyield.tpf.titulos import _lft_vna as lft  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnb_vna as ntnb  # noqa: PLC2701
+from pyield.tpf.titulos import _ntnc_vna as ntnc  # noqa: PLC2701
+
+VNA = {"NTN-B": yd.ntnb.vna, "NTN-C": yd.ntnc.vna}
 
 
 @pytest.fixture
@@ -15,7 +17,7 @@ def series(monkeypatch):
     datas = [dt.date(2026, 2, 1), dt.date(2026, 1, 1)]
     monkeypatch.setattr(
         ntnb,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": datas,
@@ -29,7 +31,7 @@ def series(monkeypatch):
     )
     monkeypatch.setattr(
         ntnc,
-        "vnas",
+        "_vnas",
         lambda: pl.DataFrame(
             {
                 "data": [*datas, datas[1]],
@@ -60,35 +62,32 @@ def series(monkeypatch):
 
 @pytest.mark.usefixtures("series")
 def test_historico_e_ultimo_por_serie():
-    assert yd.vna.historico("NTN-B")["vna"].to_list() == [
+    assert yd.ntnb.vna.historico()["vna"].to_list() == [
         Decimal("100.000000"),
         Decimal("110.000000"),
     ]
-    assert yd.vna.historico("NTN-B")["vna"].dtype == pl.Decimal(precision=18, scale=6)
-    assert yd.vna.ultimo("NTN-B").row(0) == (
+    assert yd.ntnb.vna.historico()["vna"].dtype == pl.Decimal(precision=18, scale=6)
+    assert yd.ntnb.vna.ultimo().row(0) == (
         dt.date(2026, 2, 1),
         Decimal("110.000000"),
     )
-    assert yd.vna.ultimo("NTN-C")["vna"].to_list() == [
+    assert yd.ntnc.vna.ultimo()["vna"].to_list() == [
         Decimal("300.000000"),
         Decimal("220.000000"),
     ]
-    filtrado = yd.vna.ultimo("NTN-C", "01-01-2031")
+    filtrado = yd.ntnc.vna.ultimo("01-01-2031")
     assert filtrado["vna"].to_list() == [220.0]
-    vazio = yd.vna.ultimo("NTN-C", "01-01-2040")
+    vazio = yd.ntnc.vna.ultimo("01-01-2040")
     assert vazio.is_empty()
-    assert vazio.schema == yd.vna.historico("NTN-C").schema
+    assert vazio.schema == yd.ntnc.vna.historico().schema
 
 
 @pytest.mark.usefixtures("series")
 def test_valor_preserva_consultas_existentes():
-    assert yd.vna.valor("NTN-B", "01-02-2026") == Decimal("110.000000")
-    assert yd.vna.valor("NTN-C", "01-02-2026", "01-01-2031") == Decimal("220.000000")
-    assert yd.vna.valor("NTN-C", "16-01-2026", "01-01-2031") == ntnc.vna(
-        "16-01-2026", "01-01-2031"
-    )
-    assert yd.vna.valor("NTN-C", "01-02-2026").is_nan()
-    assert yd.vna.valor("LFT").is_nan()
+    assert yd.ntnb.vna.valor("01-02-2026") == Decimal("110.000000")
+    assert yd.ntnc.vna.valor("01-02-2026", "01-01-2031") == Decimal("220.000000")
+    assert yd.ntnc.vna.valor("01-02-2026").is_nan()
+    assert yd.lft.vna.valor().is_nan()
 
 
 @pytest.mark.parametrize(
@@ -100,33 +99,32 @@ def test_valor_preserva_consultas_existentes():
 )
 def test_projecao_independe_da_precisao_externa(titulo, data, base, inflacao, esperado):
     with localcontext(prec=9):
-        assert yd.vna.projetado(titulo, data, base, inflacao) == esperado
+        assert VNA[titulo].projetado(data, base, inflacao) == esperado
 
 
 def test_projecao_ntnb_aceita_float_e_retorna_decimal():
-    resultado = yd.vna.projetado("NTN-B", "30-06-2026", 4731.856412, 0.0045)
+    resultado = yd.ntnb.vna.projetado("30-06-2026", 4731.856412, 0.0045)
 
     assert isinstance(resultado, Decimal)
     assert resultado == Decimal("4742.491138")
 
 
 def test_projecao_ntnc_com_numeros_comuns():
-    resultado = yd.vna.projetado("NTN-C", "16-06-2026", 6693.537239, 0.0030)
+    resultado = yd.ntnc.vna.projetado("16-06-2026", 6693.537239, 0.0030)
 
     assert resultado == Decimal("6703.570025")
 
 
 def test_projecao_tambem_aceita_decimal():
-    resultado = yd.vna.projetado(
-        "NTN-C", "16-06-2026", Decimal("6693.537239"), Decimal("0.0030")
+    resultado = yd.ntnc.vna.projetado(
+        "16-06-2026", Decimal("6693.537239"), Decimal("0.0030")
     )
 
     assert resultado == Decimal("6703.570025")
 
 
 def test_projecao_lft_usa_a_mesma_operacao_publica():
-    resultado = yd.vna.projetado(
-        "LFT",
+    resultado = yd.lft.vna.projetado(
         vna_base=Decimal("19905.773236"),
         selic="13.75%",
     )
@@ -134,51 +132,36 @@ def test_projecao_lft_usa_a_mesma_operacao_publica():
     assert resultado == Decimal("19915.952451")
 
 
-def test_projecao_lft_informa_selic_com_nome_explicito():
-    with pytest.raises(ValueError, match="selic"):
-        yd.vna.projetado("LFT", "21-09-2026", 19905.773236, 0.1375)
-
-
-@pytest.mark.parametrize("titulo", ["LTN", "invalido"])
-def test_operacoes_mensais_rejeitam_titulo_invalido(titulo):
-    with pytest.raises(ValueError, match="NTN-B e NTN-C"):
-        yd.vna.ultimo(titulo)
-    with pytest.raises(ValueError, match="LFT, NTN-B ou NTN-C"):
-        yd.vna.vigencia(titulo, "01-01-2026")
-    with pytest.raises(ValueError, match="LFT, NTN-B ou NTN-C"):
-        yd.vna.projetado(titulo, "01-01-2026", 1000, "0.45%")
-
-
-def test_argumentos_incompativeis():
-    with pytest.raises(ValueError, match="Título"):
-        yd.vna.valor("LTN", "01-01-2026")
-    with pytest.raises(ValueError, match="Vencimento"):
-        yd.vna.valor("NTN-B", "01-01-2026", "01-01-2031")
-    with pytest.raises(ValueError, match="Vencimento"):
-        yd.vna.historico("NTN-B", "01-01-2031")
-
-
-def test_namespace_reexporta_implementacoes():
-    for nome in (
-        "valor",
+def test_vna_e_subnamespace_de_cada_titulo():
+    assert not hasattr(yd, "vna")
+    assert yd.ntnb.vna is ntnb
+    assert yd.ntnc.vna is ntnc
+    assert yd.lft.vna is lft
+    assert yd.ntnbp.vna is ntnb
+    assert yd.ntnb1.vna is ntnb
+    mensais = [
+        "calcular_base",
+        "contexto",
         "historico",
-        "ultimo",
-        "vigencia",
         "projetado",
         "realizado",
-    ):
-        assert getattr(yd.vna, nome) is getattr(consulta, nome)
-    assert not hasattr(yd.vna, "projetado_lft")
+        "ultimo",
+        "valor",
+        "vigencia",
+    ]
+    assert dir(yd.ntnb.vna) == mensais
+    assert dir(yd.ntnc.vna) == mensais
+    assert dir(yd.lft.vna) == ["calcular_base", "projetado", "valor", "vigencia"]
     for modulo in (yd.ntnb, yd.ntnc, yd.lft):
-        for nome in ("vna", "vnas", "vna_projetado", "vigencia"):
+        for nome in ("vnas", "vna_projetado", "vigencia"):
             assert not hasattr(modulo, nome)
 
 
 @pytest.mark.parametrize("titulo", ["NTN-B", "NTN-C"])
 @pytest.mark.parametrize("inflacao", [0.0045, Decimal("0.0045"), "0.45%", "0,45%"])
 def test_projecao_formatos_equivalentes(titulo, inflacao):
-    assert yd.vna.projetado(titulo, "30-06-2026", 4731.856412, inflacao) == (
-        yd.vna.projetado(titulo, "30-06-2026", 4731.856412, Decimal("0.0045"))
+    assert VNA[titulo].projetado("30-06-2026", 4731.856412, inflacao) == (
+        VNA[titulo].projetado("30-06-2026", 4731.856412, Decimal("0.0045"))
     )
 
 
@@ -186,7 +169,7 @@ def test_projecao_formatos_equivalentes(titulo, inflacao):
 @pytest.mark.parametrize("inflacao", ["0.45", "0,45", "NaN%", "inf%", "abc", "-100%"])
 def test_projecao_rejeita_percentual_invalido(titulo, inflacao):
     with pytest.raises(ValueError, match="Taxa textual|inflação"):
-        yd.vna.projetado(titulo, "30-06-2026", 4731.856412, inflacao)
+        VNA[titulo].projetado("30-06-2026", 4731.856412, inflacao)
 
 
 @pytest.mark.parametrize("titulo", ["NTN-B", "NTN-C"])
@@ -198,14 +181,14 @@ def test_projecao_preserva_arredondamento_meio_para_par(
     titulo, inflacao, taxa_arredondada
 ):
     data = "30-06-2026" if titulo == "NTN-B" else "16-06-2026"
-    resultado = yd.vna.projetado(titulo, data, 1000, inflacao)
-    assert resultado == yd.vna.projetado(titulo, data, 1000, taxa_arredondada)
+    resultado = VNA[titulo].projetado(data, 1000, inflacao)
+    assert resultado == VNA[titulo].projetado(data, 1000, taxa_arredondada)
 
 
 @pytest.mark.parametrize("titulo", ["NTN-B", "NTN-C"])
 def test_vigencia_rejeita_data_em_branco(titulo):
     with pytest.raises(ValueError, match="deve ser informada"):
-        yd.vna.vigencia(titulo, "  ")
+        VNA[titulo].vigencia("  ")
 
 
 @pytest.mark.parametrize(
@@ -220,10 +203,9 @@ def test_vigencia_rejeita_data_em_branco(titulo):
     ],
 )
 def test_realizado_usa_os_numeros_indice(titulo, data, base, anterior, atual, esperado):
-    assert yd.vna.realizado(titulo, data, base, anterior, atual) == Decimal(esperado)
+    assert VNA[titulo].realizado(data, base, anterior, atual) == Decimal(esperado)
     with localcontext(prec=9):
-        assert yd.vna.realizado(
-            titulo,
+        assert VNA[titulo].realizado(
             data,
             Decimal(str(base)),
             Decimal(str(anterior)),
@@ -232,14 +214,12 @@ def test_realizado_usa_os_numeros_indice(titulo, data, base, anterior, atual, es
 
 
 def test_realizado_entradas_vazias_e_dominio():
-    assert yd.vna.realizado("NTN-B", None, 4739.424756, 7652.37, 7657.73).is_nan()
-    assert yd.vna.realizado("NTN-B", "13-08-2026", None, 7652.37, 7657.73).is_nan()
-    assert yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, None, 7657.73).is_nan()
-    with pytest.raises(ValueError, match="NTN-B e NTN-C"):
-        yd.vna.realizado("LFT", "13-08-2026", 4739.424756, 7652.37, 7657.73)
+    assert yd.ntnb.vna.realizado(None, 4739.424756, 7652.37, 7657.73).is_nan()
+    assert yd.ntnb.vna.realizado("13-08-2026", None, 7652.37, 7657.73).is_nan()
+    assert yd.ntnb.vna.realizado("13-08-2026", 4739.424756, None, 7657.73).is_nan()
     with pytest.raises(ValueError, match="VNA-base"):
-        yd.vna.realizado("NTN-B", "13-08-2026", 0, 7652.37, 7657.73)
+        yd.ntnb.vna.realizado("13-08-2026", 0, 7652.37, 7657.73)
     with pytest.raises(ValueError, match="índice anterior"):
-        yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, 0, 7657.73)
+        yd.ntnb.vna.realizado("13-08-2026", 4739.424756, 0, 7657.73)
     with pytest.raises(ValueError, match="índice atual"):
-        yd.vna.realizado("NTN-B", "13-08-2026", 4739.424756, 7652.37, -1)
+        yd.ntnb.vna.realizado("13-08-2026", 4739.424756, 7652.37, -1)
