@@ -324,9 +324,14 @@ def _buscar_ptax(df: pl.DataFrame) -> pl.DataFrame:
 def _adicionar_dv01_usd(df: pl.DataFrame) -> pl.DataFrame:
     """Adiciona o DV01 em USD usando a PTAX mais recente por join_asof.
 
-    Sem PTAX disponível, as colunas ``ptax`` e ``dv01_*_usd`` ficam nulas.
+    Sem PTAX disponível, inclusive quando a consulta ao SGS falha, as colunas
+    ``ptax`` e ``dv01_*_usd`` ficam nulas.
     """
-    df_ptax = _buscar_ptax(df)
+    try:
+        df_ptax = _buscar_ptax(df)
+    except requests.exceptions.RequestException as erro:
+        logger.warning("Falha ao buscar a PTAX (%s); DV01 em USD fica nulo.", erro)
+        df_ptax = pl.DataFrame(schema={"data_ref": pl.Date, "ptax": pl.Float64})
     if df_ptax.is_empty():
         logger.warning("Sem dados de PTAX para calcular DV01 em USD.")
 

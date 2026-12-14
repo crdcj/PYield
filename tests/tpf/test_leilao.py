@@ -5,6 +5,8 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+import requests
+from polars import selectors as cs
 
 import pyield as yd
 
@@ -43,6 +45,25 @@ def test_pipeline_leiloes_por_data(monkeypatch):
     )
     resultado = yd.tpf.leiloes(data="23-10-2025")
     assert resultado.equals(pl.read_parquet(CAMINHO_PARQUET))
+
+
+def test_leiloes_falha_da_ptax_deixa_dv01_usd_nulo(monkeypatch):
+    """Falha na consulta da PTAX não derruba os leilões: só o DV01 em USD fica nulo."""
+    monkeypatch.setattr(
+        modulo_leiloes,
+        "_buscar_dados_leiloes",
+        lambda *_, **__: json.loads(CAMINHO_JSON.read_bytes()),
+    )
+
+    def _falhar(*_, **__):
+        raise requests.ConnectionError("SGS indisponível")
+
+    monkeypatch.setattr(modulo_leiloes, "_buscar_ptax", _falhar)
+    resultado = yd.tpf.leiloes(data="23-10-2025")
+    sem_ptax = cs.by_name("ptax") | cs.ends_with("_usd")
+    referencia = pl.read_parquet(CAMINHO_PARQUET)
+    assert resultado.select(pl.all_horizontal(sem_ptax.is_null().all())).item()
+    assert resultado.select(~sem_ptax).equals(referencia.select(~sem_ptax))
 
 
 def test_pipeline_leiloes_com_ptax_decimal_do_sgs(monkeypatch):
