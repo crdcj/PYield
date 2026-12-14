@@ -6,6 +6,7 @@ orientações de migração. Consulte também as
 
 | Versão | Principais mudanças |
 |---|---|
+| [0.67.1](release-0.67.1.md) | `yd.tpf.leiloes` mantém os leilões quando a consulta da PTAX ao SGS falha, com `ptax` e `dv01_*_usd` nulos. |
 | [0.67.0](release-0.67.0.md) | VNA no namespace de cada título (`yd.ntnb.vna`, `yd.ntnc.vna`, `yd.lft.vna`) e remoção de `yd.vna`; VNA da LFT consultado pela data de vigência e projetado por `dias_uteis`, com o fator diário arredondado como no BCB; `dir()` dos namespaces públicos restrito à API pública. |
 | [0.66.3](release-0.66.3.md) | Calendário de divulgação do IPCA-15 em `yd.ipca15.calendario`, dia em que a ANBIMA coleta a projeção do IPCA; mensagens de erro de `yd.ipca.calendario` passam a citar o calendário do IBGE. |
 | [0.66.2](release-0.66.2.md) | `yd.vna.valor` calcula o VNA realizado da NTN-B e da NTN-C com os números-índice, sem depender do VNA do fim da vigência; depois da última referência publicada, a base é calculada pelo índice; nova `yd.vna.realizado`, com o mesmo cálculo sem consultar a rede; na NTN-C, o pró-rata entre referências pode diferir em `0,000001`. |
