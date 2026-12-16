@@ -17,6 +17,16 @@ def test_pu_retorna_decimal_e_preserva_escala() -> None:
     assert taxa_resultado == pytest.approx(0.12145, abs=1e-8)
 
 
+def test_pu_reproduz_o_truncamento_do_excel() -> None:
+    # Caso de fronteira conferido no Excel, com 1706 dias úteis:
+    # =TRUNC(1000/(1+0,11354485)^TRUNC(1706/252;14);6) devolve 482,832163.
+    # O float da conta é 482.8321629999996; o Excel lê 15 dígitos significativos,
+    # 482,832163000000, antes de truncar.
+    resultado = ltn.pu("12-03-2025", "01-01-2032", "11.354485%")
+
+    assert resultado == Decimal("482.832163")
+
+
 @pytest.mark.parametrize("data_liquidacao", ["01-01-2027", "05-01-2027"])
 def test_calculos_rejeitam_prazo_nao_positivo(data_liquidacao: str) -> None:
     data_vencimento = "01-01-2027"

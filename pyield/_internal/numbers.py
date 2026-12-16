@@ -23,11 +23,20 @@ def converter_taxa(taxa: float | Decimal | str) -> float | Decimal:
 
 
 def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
-    """Trunca um escalar e preserva o resultado como Decimal."""
+    """Trunca um escalar e preserva o resultado como Decimal.
+
+    Float é lido com 15 dígitos significativos antes do corte: é a precisão que
+    um float garante e a regra que reproduz o ``TRUNC`` do Excel. Assim o ruído
+    de uma conta, como ``10.04 / 100`` (0.10039999999999999), não tira uma
+    unidade da última casa mantida.
+    """
     if decimals < 0:
         raise ValueError(_ERRO_CASAS_NEGATIVAS)
 
-    decimal = para_decimal(value)
+    if isinstance(value, float):
+        decimal = Decimal(format(value, ".15g"))
+    else:
+        decimal = para_decimal(value)
     if not decimal.is_finite():
         return decimal
     quantizer = Decimal(f"1e-{decimals}")

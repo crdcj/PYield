@@ -326,6 +326,9 @@ def pu(
             Aceita também percentual explícito: "5.75%" ou "5,75%".
             Antes do cálculo, é truncada em oito casas decimais (seis na
             forma percentual), descartando as casas excedentes sem arredondar.
+            Taxa em `float` é lida com 15 dígitos significativos, como no
+            Excel, para que o ruído de ponto flutuante de uma conta como
+            `10.04 / 100` não reduza a oitava casa.
 
     Returns:
         Decimal: Preço da NTN-F truncado em seis casas decimais. Retorna

@@ -41,6 +41,17 @@ def test_precificacao_percentual_equivale_a_decimal(funcao, extras, texto, decim
     assert funcao(LIQUIDACAO, VENCIMENTO, texto, *extras) == esperado
 
 
+@pytest.mark.parametrize("funcao", [yd.ltn.pu, yd.ntnf.pu])
+def test_pu_ignora_ruido_de_float_na_taxa(funcao):
+    taxa_limpa = 0.1004
+    taxa_com_ruido = 10.04 / 100  # 0.10039999999999999
+
+    assert taxa_com_ruido != taxa_limpa
+    assert funcao(LIQUIDACAO, VENCIMENTO, taxa_com_ruido) == (
+        funcao(LIQUIDACAO, VENCIMENTO, "10.04%")
+    )
+
+
 @pytest.mark.parametrize(
     "texto", ["5.75", "5,75", "", " ", "%", "NaN%", "Inf%", "1.000,5%", "5%%", "1e2%"]
 )

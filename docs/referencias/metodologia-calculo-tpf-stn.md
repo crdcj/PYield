@@ -86,6 +86,41 @@ truncadas em quatro casas, como no documento. Os cupons de NTN-B e NTN-C usam
 seis casas e cada fluxo descontado é arredondado em dez casas antes da soma.
 O PU é calculado como `VNA * cotacao / 100`, truncado em seis casas.
 
+### Truncamento de valores em ponto flutuante
+
+A metodologia descreve as regras sobre números decimais, e seus exemplos são
+feitos em planilha. A biblioteca calcula em ponto flutuante, e um `float` quase
+nunca representa um decimal de forma exata: `10.04 / 100` vale
+`0.10039999999999999`. Truncado diretamente em oito casas, esse valor perderia
+uma unidade da oitava casa, e o PU sairia diferente na quinta casa.
+
+Por isso, um `float` é lido com 15 dígitos significativos antes de ser
+truncado. É a precisão que um `float` garante e é como o `TRUNC` do Excel se
+comporta. Entradas em `Decimal` ou em percentual textual, como `"10.04%"`, não
+passam por essa leitura: são truncadas exatamente como informadas.
+
+A regra se aplica aos valores que ficam sobre uma fronteira de truncamento, por
+terem poucas casas decimais: taxa, VNA, cotação e PU. Uma consequência é que um
+prazo a partir de dez anos só comporta 13 casas decimais em um `float`; o
+truncamento em 14 casas devolve essas 13, como no Excel.
+
+A regra foi conferida no Excel 16.115 para macOS. Um modelo com a leitura de
+15 dígitos reproduziu a planilha em todos os casos testados:
+
+- `TRUNC` do prazo `DU/252` em 14 casas, para todos os prazos de 1 a 12.600
+  dias úteis;
+- PU da LTN em 30 casos escolhidos na fronteira da sexta casa;
+- `ROUND` em 40 valores presentes nos quais o arredondamento binário diverge;
+- nenhuma das 300.000 taxas de quatro casas percentuais, obtidas por
+  `percentual / 100`, foi truncada para a casa anterior.
+
+Nos títulos com cupom, o prazo e o valor presente de cada fluxo são calculados
+em séries do Polars, cujo truncamento e arredondamento operam diretamente sobre
+o binário. Esses valores são intermediários e não ficam sobre uma fronteira. Em
+120.000 precificações de NTN-B e NTN-F, comparadas com a regra dos 15 dígitos
+aplicada a todos os passos, a cotação e o PU finais foram idênticos. A taxa de
+entrada e o resultado final desses títulos passam pela regra dos 15 dígitos.
+
 ## VNA-base mensal da NTN-B
 
 A fórmula por razão de números-índice é explicitada na seção 7, item 1
