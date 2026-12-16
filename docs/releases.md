@@ -6,6 +6,7 @@ orientações de migração. Consulte também as
 
 | Versão | Principais mudanças |
 |---|---|
+| [0.67.2](release-0.67.2.md) | Truncamento de `float` nos cálculos de títulos lê 15 dígitos significativos, como o Excel; taxa em `float` obtida por uma conta deixa de perder uma unidade da oitava casa. |
 | [0.67.1](release-0.67.1.md) | `yd.tpf.leiloes` mantém os leilões quando a consulta da PTAX ao SGS falha, com `ptax` e `dv01_*_usd` nulos. |
 | [0.67.0](release-0.67.0.md) | VNA no namespace de cada título (`yd.ntnb.vna`, `yd.ntnc.vna`, `yd.lft.vna`) e remoção de `yd.vna`; VNA da LFT consultado pela data de vigência e projetado por `dias_uteis`, com o fator diário arredondado como no BCB; `dir()` dos namespaces públicos restrito à API pública. |
 | [0.66.3](release-0.66.3.md) | Calendário de divulgação do IPCA-15 em `yd.ipca15.calendario`, dia em que a ANBIMA coleta a projeção do IPCA; mensagens de erro de `yd.ipca.calendario` passam a citar o calendário do IBGE. |
