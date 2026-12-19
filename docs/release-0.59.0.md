@@ -1,6 +1,6 @@
 # Novidades na versão 0.59.0
 
-Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/07a2f4ed) e o [diff desde o incremento anterior](https://github.com/crdcj/PYield/compare/7a535165...07a2f4ed). O recorte é definido pelos commits de versão, não por tags de publicação.
+Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/3b6d2dfe) e o [diff desde o incremento anterior](https://github.com/crdcj/PYield/compare/7db950c2...3b6d2dfe). O recorte é definido pelos commits de versão, não por tags de publicação.
 
 ## Taxas e DV01 analíticos
 

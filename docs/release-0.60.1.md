@@ -1,6 +1,6 @@
 # Novidades na versão 0.60.1
 
-Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/26e898a5) e o [diff desde o último snapshot da 0.60.0](https://github.com/crdcj/PYield/compare/90734c00...26e898a5). O recorte é definido pelos commits de versão, não por tags de publicação.
+Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/4cb3ea4d) e o [diff desde o último snapshot da 0.60.0](https://github.com/crdcj/PYield/compare/2c0cfc91...4cb3ea4d). O recorte é definido pelos commits de versão, não por tags de publicação.
 
 ## Consultas de um dia no SGS
 

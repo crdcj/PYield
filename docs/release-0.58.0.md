@@ -1,6 +1,6 @@
 # Novidades na versão 0.58.0
 
-Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/dbcec48a) e o [diff desde o incremento anterior](https://github.com/crdcj/PYield/compare/d9b5bcea...dbcec48a). O recorte é definido pelos commits de versão, não por tags de publicação.
+Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/6816cb06) e o [diff desde o incremento anterior](https://github.com/crdcj/PYield/compare/6952ee5d...6816cb06). O recorte é definido pelos commits de versão, não por tags de publicação.
 
 As orientações abaixo descrevem a API histórica. Para chegar à API atual,
 consulte também as notas das versões seguintes no

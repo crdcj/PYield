@@ -1,6 +1,6 @@
 # Novidades na versão 0.58.1
 
-Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/d6d61658) e o [diff desde o incremento anterior](https://github.com/crdcj/PYield/compare/dbcec48a...d6d61658). O recorte é definido pelos commits de versão, não por tags de publicação.
+Nota reconstituída a partir do histórico Git, usando o [commit de incremento da versão](https://github.com/crdcj/PYield/commit/a0eec669) e o [diff desde o incremento anterior](https://github.com/crdcj/PYield/compare/6816cb06...a0eec669). O recorte é definido pelos commits de versão, não por tags de publicação.
 
 ## DV01 de LTN e NTN-F
 
@@ -30,5 +30,5 @@ em quatro casas: passa a retornar o valor em formato decimal sem arredondamento.
 Arredondamento comercial e spreads ficam a cargo do consumidor.
 
 Fontes adicionais: commits de
-[DV01](https://github.com/crdcj/PYield/commit/7c2daa5f) e
-[curvas e projeção de VNA](https://github.com/crdcj/PYield/commit/aa9a9759).
+[DV01](https://github.com/crdcj/PYield/commit/d2f756f7) e
+[curvas e projeção de VNA](https://github.com/crdcj/PYield/commit/cca7329c).
