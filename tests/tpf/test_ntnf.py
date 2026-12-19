@@ -93,6 +93,11 @@ def test_pu_trunca_taxa_percentual_excedente() -> None:
     assert ntnf.pu("21-05-2008", "01-01-2014", "13.6600009%") == Decimal("903.075616")
 
 
+def test_pu_na_fronteira_do_arredondamento_reproduz_excel() -> None:
+    # O último VP fica a 3e-13 de um empate na 9ª casa. Conferido no Excel.
+    assert ntnf.pu("05-07-2024", "01-01-2035", "5.209040%") == Decimal("1374.617923")
+
+
 def test_premio_limpo_e_nan_alem_do_ultimo_vertice_di() -> None:
     """Sem extrapolação da curva DI, pagamento além do último vértice gera NaN."""
     premio = ntnf.premio_limpo(
