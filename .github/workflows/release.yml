@@ -69,18 +69,8 @@ jobs:
 
   docs:
     needs: pypi
-    runs-on: ubuntu-latest
     permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv sync
-      - run: uv run zensical build --clean --strict
-      - name: Publicar no GitHub Pages
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # -o -f: cada publicação substitui a branch por um commit único, para
-          # o repositório não acumular builds antigos.
-          uv tool run ghp-import -n -p -f -o site
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml

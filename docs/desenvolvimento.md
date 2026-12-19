@@ -81,17 +81,18 @@ arquivo. As páginas oferecem o botão **Copy as Markdown**, inclusive na
 referência da API gerada a partir das docstrings. Esses recursos usam o suporte
 nativo do Zensical, sem plugins adicionais instalados.
 
-Para publicar a documentação no GitHub Pages, após o build estrito, use:
+A documentação é publicada no GitHub Pages pelo workflow `docs`, que gera o
+site e o envia direto ao Pages, sem branch intermediária: nenhum build entra no
+histórico do Git. Ele roda a cada versão, chamado pelo workflow de release. Para
+publicar a documentação da `main` fora de uma versão, dispare-o manualmente:
 
 ```sh
-uv tool run ghp-import -n -p -f -o site
+gh workflow run docs.yml
 ```
 
-Esse comando publica o conteúdo de `site/` na branch `gh-pages` do remoto
-`origin`. As opções `-o -f` substituem a branch por um commit único a cada
-publicação, para o repositório não acumular builds antigos. No GitHub, configure
-**Settings → Pages → Build and deployment** com **Source: Deploy from a branch**,
-branch `gh-pages` e pasta `/ (root)`.
+No GitHub, configure **Settings → Pages → Build and deployment** com
+**Source: GitHub Actions** e, em **Settings → Environments → github-pages**,
+permita a branch `main` e as tags `v*`.
 
 ## Notas de versão
 
@@ -153,7 +154,8 @@ O workflow executa, em ordem:
 3. **release-github**: cria a Release `PYield X.Y.Z` com o conteúdo de
    `docs/release-X.Y.Z.md`, convertendo links relativos em URLs absolutas do
    site;
-4. **docs**: gera a documentação e publica no GitHub Pages.
+4. **docs**: chama o workflow `docs`, que gera a documentação e publica no
+   GitHub Pages.
 
 Se uma etapa falhar, as seguintes não rodam. Corrija a causa e use **Re-run
 failed jobs** na execução do workflow. Não recrie a tag depois que a versão

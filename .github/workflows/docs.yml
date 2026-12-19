@@ -1,0 +1,34 @@
+# Gera a documentação e a publica no GitHub Pages direto do build, sem branch
+# intermediária. É chamado pelo workflow de release e pode ser disparado
+# manualmente para publicar a documentação fora de uma versão.
+# O procedimento está em docs/desenvolvimento.md.
+name: docs
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write     # publicar no Pages
+      id-token: write  # comprovar a origem da publicação
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync
+      - run: uv run zensical build --clean --strict
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: publicacao
+        uses: actions/deploy-pages@v5
