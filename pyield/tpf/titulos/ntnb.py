@@ -347,12 +347,9 @@ def cotacao(
     dias_uteis = du.contar(data_liquidacao, df_fluxos["data_pagamento"])
     anos_uteis = truncar(dias_uteis / 252, 14)
     fatores_desconto = (1 + taxa) ** anos_uteis
-    # Calcula o valor presente de cada fluxo com arredondamento STN
+    # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
     vp = (valores_fluxo / fatores_desconto).round(10)
-    # Retorna a cotação (soma dos valores presentes) com truncamento STN
-    # Soma decimal preserva os fluxos arredondados no limite do truncamento.
-    cotacao_total = sum(Decimal(str(valor)) for valor in vp)
-    return truncar_decimal(cotacao_total, 4)
+    return truncar_decimal(vp.sum(), 4)
 
 
 def _cotacao_analitica(

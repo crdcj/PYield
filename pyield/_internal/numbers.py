@@ -25,10 +25,10 @@ def converter_taxa(taxa: float | Decimal | str) -> float | Decimal:
 def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
     """Trunca um escalar e preserva o resultado como Decimal.
 
-    Float é lido com 15 dígitos significativos antes do corte: é a precisão que
-    um float garante e a regra que reproduz o ``TRUNC`` do Excel. Assim o ruído
-    de uma conta, como ``10.04 / 100`` (0.10039999999999999), não tira uma
-    unidade da última casa mantida.
+    O float é lido com 15 dígitos significativos antes do corte para reduzir o
+    efeito de resíduos binários e preservar a compatibilidade com os casos
+    verificados no Excel. Assim, o ruído de uma conta como ``10.04 / 100``
+    (0.10039999999999999) não tira uma unidade da última casa mantida.
     """
     if decimals < 0:
         raise ValueError(_ERRO_CASAS_NEGATIVAS)
@@ -53,6 +53,11 @@ def truncar(
     values: float | int | Decimal | pl.Series, decimals: int
 ) -> float | pl.Series:
     """Trunca floats escalares ou séries em direção a zero.
+
+    O escalar segue a regra de ``truncar_decimal``. A série usa o truncamento
+    nativo do Polars, sem a leitura em 15 dígitos: serve para o prazo em 14
+    casas, onde a diferença não chega ao preço, mas com poucas casas corta
+    ``0.29`` para ``0.28``.
 
     Args:
         values: Número escalar ou série Polars.
