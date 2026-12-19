@@ -84,12 +84,14 @@ nativo do Zensical, sem plugins adicionais instalados.
 Para publicar a documentação no GitHub Pages, após o build estrito, use:
 
 ```sh
-uv tool run ghp-import -n -p site
+uv tool run ghp-import -n -p -f -o site
 ```
 
 Esse comando publica o conteúdo de `site/` na branch `gh-pages` do remoto
-`origin`. No GitHub, configure **Settings → Pages → Build and deployment** com
-**Source: Deploy from a branch**, branch `gh-pages` e pasta `/ (root)`.
+`origin`. As opções `-o -f` substituem a branch por um commit único a cada
+publicação, para o repositório não acumular builds antigos. No GitHub, configure
+**Settings → Pages → Build and deployment** com **Source: Deploy from a branch**,
+branch `gh-pages` e pasta `/ (root)`.
 
 ## Notas de versão
 

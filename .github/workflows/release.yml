@@ -81,6 +81,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch --depth=1 origin gh-pages
-          git branch gh-pages FETCH_HEAD
-          uv tool run ghp-import -n -p site
+          # -o -f: cada publicação substitui a branch por um commit único, para
+          # o repositório não acumular builds antigos.
+          uv tool run ghp-import -n -p -f -o site
