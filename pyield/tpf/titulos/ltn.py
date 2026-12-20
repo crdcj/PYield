@@ -391,7 +391,8 @@ def dv01(
 
     Returns:
         float: DV01, variação de preço para 1 bp. Retorna ``NaN`` quando o
-            prazo até o vencimento não é positivo.
+            prazo até o vencimento não é positivo, quando a taxa é menor ou
+            igual a -1 ou quando o desconto excede o alcance do float.
 
     Notes:
         Mantendo liquidação e vencimento fixos, o pagamento e seu prazo
@@ -429,12 +430,18 @@ def dv01(
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return float("nan")
 
+    taxa = float(taxa)
+
     dias_uteis = du.contar(data_liquidacao, data_vencimento)
-    if dias_uteis <= 0:
+    if dias_uteis <= 0 or taxa <= -1:
         return float("nan")
     anos_uteis = dias_uteis / 252
-    pu1 = VALOR_FACE / (1 + float(taxa)) ** anos_uteis
-    pu2 = VALOR_FACE / (1 + float(taxa) + 0.0001) ** anos_uteis
+    try:
+        pu1 = VALOR_FACE / (1 + taxa) ** anos_uteis
+        pu2 = VALOR_FACE / (1 + taxa + 0.0001) ** anos_uteis
+    except (OverflowError, ZeroDivisionError):
+        # Desconto além do alcance do float: sem resultado
+        return float("nan")
     return pu1 - pu2
 
 
@@ -487,14 +494,18 @@ def dv01_expr(
 
     Returns:
         pl.Expr: Expressão sem alias com o DV01. Resulta em NaN para entradas
-            nulas ou prazo não positivo, como em ``dv01``.
+            nulas, prazo não positivo, taxa menor ou igual a -1 ou desconto
+            além do alcance do float, como em ``dv01``.
     """
     dias_uteis = du.contar_expr(data_liquidacao, data_vencimento)
     anos_uteis = dias_uteis / 252
     expr_taxa = taxa if isinstance(taxa, pl.Expr) else pl.col(taxa)
-    pu1 = VALOR_FACE / (1 + expr_taxa) ** anos_uteis
-    pu2 = VALOR_FACE / (1 + expr_taxa + 0.0001) ** anos_uteis
-    return pl.when(dias_uteis > 0).then(pu1 - pu2).fill_null(float("nan"))
+    fator = (1 + expr_taxa) ** anos_uteis
+    fator_1bp = (1 + expr_taxa + 0.0001) ** anos_uteis
+    # O fator zera ou vira infinito onde o ``dv01`` escalar não tem resultado
+    valido = (dias_uteis > 0) & (expr_taxa > -1) & (fator > 0) & fator_1bp.is_finite()
+    dv01 = VALOR_FACE / fator - VALOR_FACE / fator_1bp
+    return pl.when(valido).then(dv01).fill_null(float("nan"))
 
 
 def taxas_forward(data: DateLike) -> pl.DataFrame:

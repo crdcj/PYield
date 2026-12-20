@@ -182,7 +182,9 @@ def dv01(
 
     Returns:
         float: DV01 (Dollar Value of 01), variação de preço para 1 bp. Retorna
-            ``NaN`` se a liquidação for igual ou posterior ao vencimento.
+            ``NaN`` se a liquidação for igual ou posterior ao vencimento, se a
+            taxa for menor ou igual a -1 ou se o desconto exceder o alcance do
+            float.
 
     Examples:
         >>> from pyield import ntnbp as bp
@@ -197,12 +199,16 @@ def dv01(
     taxa_tir = float(taxa_tir)
 
     dias_uteis = du.contar(data_liquidacao, data_vencimento)
-    if dias_uteis <= 0:
+    if dias_uteis <= 0 or taxa_tir <= -1:
         return float("nan")
     anos_uteis = dias_uteis / 252
-    fator_preco = (1 + taxa_tir) ** anos_uteis
-    fator_preco_1bp = (1 + taxa_tir + 0.0001) ** anos_uteis
-    return float(pu) * (1 - fator_preco / fator_preco_1bp)
+    try:
+        fator_preco = (1 + taxa_tir) ** anos_uteis
+        fator_preco_1bp = (1 + taxa_tir + 0.0001) ** anos_uteis
+        return float(pu) * (1 - fator_preco / fator_preco_1bp)
+    except (OverflowError, ZeroDivisionError):
+        # Desconto além do alcance do float: sem resultado
+        return float("nan")
 
 
 __all__ = [

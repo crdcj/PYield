@@ -251,12 +251,16 @@ def valores_e_prazos(
 def valor_presente(valores: list[float], prazos: list[float], taxa: float) -> float:
     """Soma dos fluxos descontados pela taxa, sem arredondamentos.
 
-    Retorna NaN sem fluxos ou com taxa menor ou igual a -1.
+    Retorna NaN sem fluxos, com taxa menor ou igual a -1 ou quando o desconto
+    excede o alcance do float.
     """
     if not valores or taxa <= -1:
         return float("nan")
     fator = 1 + taxa
-    return sum(valor / fator**prazo for valor, prazo in zip(valores, prazos))
+    try:
+        return sum(valor / fator**prazo for valor, prazo in zip(valores, prazos))
+    except (OverflowError, ZeroDivisionError):
+        return float("nan")
 
 
 def valor_presente_por_taxas(
@@ -264,26 +268,34 @@ def valor_presente_por_taxas(
 ) -> float:
     """Soma dos fluxos descontados, cada um pela sua taxa, sem arredondamentos.
 
-    Retorna NaN se alguma taxa for NaN ou menor ou igual a -1.
+    Retorna NaN se alguma taxa for NaN ou menor ou igual a -1, ou quando o
+    desconto excede o alcance do float.
     """
     if not all(taxa > -1 for taxa in taxas):
         return float("nan")
-    return sum(
-        valor / (1 + taxa) ** prazo
-        for valor, taxa, prazo in zip(valores, taxas, prazos)
-    )
+    try:
+        return sum(
+            valor / (1 + taxa) ** prazo
+            for valor, taxa, prazo in zip(valores, taxas, prazos)
+        )
+    except (OverflowError, ZeroDivisionError):
+        return float("nan")
 
 
 def duration(valores: list[float], prazos: list[float], taxa: float) -> float:
     """Macaulay duration dos fluxos, na unidade dos prazos.
 
-    Retorna NaN sem fluxos ou com taxa menor ou igual a -1.
+    Retorna NaN sem fluxos, com taxa menor ou igual a -1 ou quando o desconto
+    excede o alcance do float.
     """
     if not valores or taxa <= -1:
         return float("nan")
     fator = 1 + taxa
-    vps = [valor / fator**prazo for valor, prazo in zip(valores, prazos)]
-    return sum(vp * prazo for vp, prazo in zip(vps, prazos)) / sum(vps)
+    try:
+        vps = [valor / fator**prazo for valor, prazo in zip(valores, prazos)]
+        return sum(vp * prazo for vp, prazo in zip(vps, prazos)) / sum(vps)
+    except (OverflowError, ZeroDivisionError):
+        return float("nan")
 
 
 def pu_por_vna(vna: float | Decimal, cotacao: float | Decimal) -> Decimal:

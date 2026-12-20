@@ -252,6 +252,76 @@ def test_taxa_decimal_equivale_a_float_e_a_percentual(funcao):
     assert funcao("6.25%") == esperado
 
 
+FUNCOES_COM_DESCONTO = [
+    lambda taxa: ltn.dv01("26-03-2025", "01-01-2032", taxa),
+    lambda taxa: ntnf.duration("02-09-2024", "01-01-2035", taxa),
+    lambda taxa: ntnf.dv01("02-09-2024", "01-01-2035", taxa),
+    lambda taxa: ntnb.duration("05-09-2024", "15-08-2040", taxa),
+    lambda taxa: ntnb.dv01("05-09-2024", "15-08-2040", taxa, 4300.0),
+    lambda taxa: ntnc.duration("21-03-2025", "01-01-2031", taxa),
+    lambda taxa: ntnc.dv01("21-03-2025", "01-01-2031", taxa, 8000.0),
+    lambda taxa: ntnb1.duration("23-06-2025", "15-12-2084", taxa, R_MAIS),
+    lambda taxa: ntnb1.dv01("23-06-2025", "15-12-2084", taxa, 100.0, R_MAIS),
+    lambda taxa: ntnbp.dv01("03-01-2025", "15-05-2035", taxa, 2000.0),
+    lambda taxa: ntnf.premio_limpo(
+        "23-08-2024", "01-01-2035", taxa, ["2025-01-01", "2035-01-01"], [0.108, 0.115]
+    ),
+]
+
+
+@pytest.mark.parametrize("funcao", FUNCOES_COM_DESCONTO)
+@pytest.mark.parametrize("taxa", [-2.0, -1.0, 1e200])
+def test_taxa_sem_desconto_finito_retorna_nan(funcao, taxa):
+    """Taxa menor ou igual a -1 ou além do alcance do float não tem resultado."""
+    assert math.isnan(funcao(taxa))
+
+
+def test_duration_com_fator_de_desconto_nulo_retorna_nan():
+    """Perto de -1 o fator de um prazo longo zera no float."""
+    taxa = math.nextafter(-1.0, 0.0)
+
+    assert math.isnan(ntnb.duration("31-05-2024", "15-08-2060", taxa))
+    assert math.isnan(ntnb.dv01("31-05-2024", "15-08-2060", taxa, 4300.0))
+
+
+@pytest.mark.parametrize("taxa", [None, -2.0, -1.0, 1e200])
+def test_ltn_dv01_expr_sem_resultado_e_nan_como_no_escalar(taxa):
+    liquidacao, vencimento = "26-03-2025", "01-01-2032"
+    resultado = pl.DataFrame(
+        {
+            "data_liquidacao": [liquidacao] * 2,
+            "data_vencimento": [vencimento] * 2,
+            "taxa": [taxa, 0.15097],
+        },
+        schema_overrides={"taxa": pl.Float64},
+    ).select(dv01=ltn.dv01_expr("data_liquidacao", "data_vencimento", "taxa"))["dv01"]
+
+    assert math.isnan(ltn.dv01(liquidacao, vencimento, taxa))
+    assert math.isnan(resultado[0])
+    # A linha válida do mesmo DataFrame não é afetada
+    assert resultado[1] == pytest.approx(ltn.dv01(liquidacao, vencimento, 0.15097))
+
+
+def test_expr_isola_taxa_fora_do_alcance_do_float():
+    """A taxa absurda resulta em NaN só na sua linha."""
+    liquidacao, vencimento = "02-09-2024", "01-01-2035"
+    resultado = pl.DataFrame(
+        {
+            "data_liquidacao": [liquidacao] * 2,
+            "data_vencimento": [vencimento] * 2,
+            "taxa": [1e200, 0.12],
+        }
+    ).select(
+        duration=ntnf.duration_expr("data_liquidacao", "data_vencimento", "taxa"),
+        dv01=ntnf.dv01_expr("data_liquidacao", "data_vencimento", "taxa"),
+    )
+
+    assert math.isnan(resultado["duration"][0])
+    assert math.isnan(resultado["dv01"][0])
+    assert resultado["duration"][1] == ntnf.duration(liquidacao, vencimento, 0.12)
+    assert resultado["dv01"][1] == ntnf.dv01(liquidacao, vencimento, 0.12)
+
+
 @pytest.mark.parametrize("modulo", [ltn, lft])
 @pytest.mark.parametrize(
     ("taxa", "taxa_di"),
