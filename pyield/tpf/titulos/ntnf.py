@@ -359,13 +359,13 @@ def pu(
         return Decimal("NaN")
     taxa = _utils.normalizar_taxa_precificacao(taxa)
 
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    df_fluxos = fluxos_caixa(liquidacao, data_vencimento)
-    if df_fluxos.is_empty():
+    valores, dias_uteis = _utils.valores_e_dias(
+        _fluxos, data_liquidacao, data_vencimento
+    )
+    if not valores:
         return Decimal("NaN")
 
-    dias_uteis = du.contar(liquidacao, df_fluxos["data_pagamento"])
-    soma = _utils.somar_vps(df_fluxos["valor_pagamento"], dias_uteis, taxa, 9)
+    soma = _utils.somar_vps(pl.Series(valores), pl.Series(dias_uteis), taxa, 9)
     return truncar_decimal(soma, 6)
 
 
@@ -535,7 +535,7 @@ def taxas_zero(  # noqa: PLR0914, PLR0917
     # As linhas vêm em ordem crescente de data e cobrem todos os pagamentos:
     # os cupons de um vértice são as linhas anteriores, com prazo já contado
     # e taxa zero já resolvida.
-    prazos = df["anos_uteis"]
+    prazos = df["anos_uteis"].to_list()
     taxas_resolvidas: list[float] = []
 
     for n_cupons, (data_vertice, dias_uteis, anos_uteis, tir) in enumerate(
@@ -548,13 +548,13 @@ def taxas_zero(  # noqa: PLR0914, PLR0917
 
         # Cupons anteriores ao pagamento final, com taxas zero já resolvidas.
         # Sem cupons anteriores, o valor presente é zero e a taxa zero é a TIR.
-        valor_presente_cupons = _utils.calcular_pv(
-            fluxos_caixa=[VALOR_CUPOM] * n_cupons,
-            taxas=taxas_resolvidas,
-            prazos=prazos.head(n_cupons),
+        cupons = [VALOR_CUPOM] * n_cupons
+        valor_presente_cupons = _utils.valor_presente_por_taxas(
+            cupons, prazos, taxas_resolvidas
         )
-        valores = pl.Series([VALOR_CUPOM] * n_cupons + [VALOR_FINAL])
-        preco_titulo = float((valores / (1 + tir) ** prazos.head(n_cupons + 1)).sum())
+        preco_titulo = _utils.valor_presente(
+            [*cupons, VALOR_FINAL], prazos[: n_cupons + 1], tir
+        )
         fator_preco = VALOR_FINAL / (preco_titulo - valor_presente_cupons)
         taxas_resolvidas.append(fator_preco ** (1 / anos_uteis) - 1)
 
@@ -577,26 +577,21 @@ def _fluxos_com_taxa_di(
     data_vencimento: DateLike,
     vencimentos_di: DatesLike,
     taxas_di: ArrayLike,
-) -> pl.DataFrame:
-    """Fluxos da NTN-F com prazo em anos úteis e taxa DI de cada pagamento.
+) -> tuple[list[float], list[float], list[float]]:
+    """Valor, prazo em anos úteis e taxa DI de cada pagamento da NTN-F.
 
-    A taxa DI é interpolada por flat forward e fica nula nos pagamentos além
-    do último vértice da curva. Sem pagamentos, retorna o DataFrame vazio.
+    A taxa DI é interpolada por flat forward e fica NaN nos pagamentos além
+    do último vértice da curva. Sem pagamentos, as listas saem vazias.
     """
     liquidacao = conversores.converter_datas(data_liquidacao)
-    df = fluxos_caixa(liquidacao, data_vencimento)
-    if df.is_empty():
-        return df
+    valores, dias = _utils.valores_e_dias(_fluxos, liquidacao, data_vencimento)
+    if not valores:
+        return [], [], []
 
     flat_forward_di = interpolador.Interpolador(
         du.contar(liquidacao, vencimentos_di), taxas_di, "flat_forward"
     )
-    return df.with_columns(
-        dias_uteis=du.contar(liquidacao, df["data_pagamento"]),
-    ).with_columns(
-        anos_uteis=pl.col("dias_uteis") / 252,
-        taxa_di=flat_forward_di.interpolar_expr("dias_uteis"),
-    )
+    return valores, [d / 252 for d in dias], [flat_forward_di(d) for d in dias]
 
 
 def rentabilidade(
@@ -729,23 +724,19 @@ def rentabilidade(
         return float("nan")
     taxa_ntnf = float(taxa_ntnf)
 
-    df = _fluxos_com_taxa_di(data_liquidacao, data_vencimento, vencimentos_di, taxas_di)
-    if df.is_empty():
+    valores, prazos, taxas = _fluxos_com_taxa_di(
+        data_liquidacao, data_vencimento, vencimentos_di, taxas_di
+    )
+    if not valores:
         return float("nan")
 
-    # Taxa DI nula (pagamento além do último vértice) resulta em preço NaN
-    preco_referencia = _utils.calcular_pv(
-        fluxos_caixa=df["valor_pagamento"],
-        taxas=df["taxa_di"],
-        prazos=df["anos_uteis"],
-    )
-
+    # Taxa DI NaN (pagamento além do último vértice) resulta em preço NaN
+    preco_referencia = _utils.valor_presente_por_taxas(valores, prazos, taxas)
     if math.isnan(preco_referencia):
         return float("nan")
 
     def diferenca_preco(taxa: float) -> float:
-        fluxos_descontados = df["valor_pagamento"] / (1 + taxa) ** df["anos_uteis"]
-        return float(fluxos_descontados.sum()) - preco_referencia
+        return _utils.valor_presente(valores, prazos, taxa) - preco_referencia
 
     tir_di = _utils.encontrar_raiz(diferenca_preco)
     if taxa_ntnf <= -1:
@@ -887,21 +878,26 @@ def premio_limpo(
         return float("nan")
     taxa_ntnf = float(taxa_ntnf)
 
-    df = _fluxos_com_taxa_di(data_liquidacao, data_vencimento, vencimentos_di, taxas_di)
-    # A soma ignoraria fluxos com taxa DI nula e igualaria só parte deles ao preço
-    if df.is_empty() or df["taxa_di"].has_nulls():
+    valores, prazos, taxas = _fluxos_com_taxa_di(
+        data_liquidacao, data_vencimento, vencimentos_di, taxas_di
+    )
+    # Sem a taxa DI de algum fluxo (NaN além do último vértice) não há preço
+    if not valores or any(math.isnan(taxa) for taxa in taxas):
         return float("nan")
 
     # Os fluxos e os prazos do preço pela TIR são os mesmos já montados
-    preco_titulo = float(
-        (df["valor_pagamento"] / (1 + taxa_ntnf) ** df["anos_uteis"]).sum()
-    )
+    preco_titulo = _utils.valor_presente(valores, prazos, taxa_ntnf)
 
     def diferenca_preco(spread: float) -> float:
-        fluxos_descontados = (
-            df["valor_pagamento"] / (1 + df["taxa_di"] + spread) ** df["anos_uteis"]
+        fatores = [1 + taxa_di + spread for taxa_di in taxas]
+        # Base não positiva sai do domínio real da potência
+        if min(fatores) <= 0:
+            return float("nan")
+        preco = sum(
+            valor / fator**prazo
+            for valor, fator, prazo in zip(valores, fatores, prazos)
         )
-        return float(fluxos_descontados.sum()) - preco_titulo
+        return preco - preco_titulo
 
     return _utils.encontrar_raiz(diferenca_preco)
 
@@ -1208,15 +1204,12 @@ def taxa(
         return float("nan")
 
     # Fluxos e prazos não dependem da taxa: ficam fora da busca de raiz.
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    df_fluxos = fluxos_caixa(liquidacao, data_vencimento)
-    if df_fluxos.is_empty():
+    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
+    if not valores:
         return float("nan")
-    valores = df_fluxos["valor_pagamento"]
-    anos_uteis = du.contar(liquidacao, df_fluxos["data_pagamento"]) / 252
 
     def diferenca_preco(taxa_candidata: float) -> float:
-        return float((valores / (1 + taxa_candidata) ** anos_uteis).sum()) - pu_float
+        return _utils.valor_presente(valores, prazos, taxa_candidata) - pu_float
 
     return _utils.encontrar_raiz(diferenca_preco)
 

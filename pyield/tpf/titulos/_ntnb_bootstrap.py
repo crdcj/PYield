@@ -76,13 +76,13 @@ def _calibrar_taxa_forward(
 
 
 def _bootstrap(
-    liquidacao: dt.date, titulos: pl.DataFrame, fluxos_titulos: list[pl.DataFrame]
+    liquidacao: dt.date,
+    titulos: pl.DataFrame,
+    fluxos_titulos: list[tuple[list[dt.date], list[float]]],
 ) -> pl.DataFrame:
     """Acumula os descontos dos trechos calibrados e retorna a curva nos vencimentos."""
     # Os vértices são as datas de pagamento de todos os títulos
-    vertices = sorted(
-        {data for fluxos in fluxos_titulos for data in fluxos["data_pagamento"]}
-    )
+    vertices = sorted({data for datas, _ in fluxos_titulos for data in datas})
     dias_por_data = dict(
         zip(vertices, du.contar(liquidacao, pl.Series(vertices)), strict=True)
     )
@@ -97,7 +97,7 @@ def _bootstrap(
         titulos["data_vencimento"], titulos["taxa_tir"], fluxos_titulos, strict=True
     ):
         taxa_forward = _calibrar_taxa_forward(
-            [(dias_por_data[data], valor) for data, valor in fluxos.iter_rows()],
+            [(dias_por_data[data], valor) for data, valor in zip(*fluxos)],
             taxa_tir,
             descontos,
             dias_anterior,
@@ -354,7 +354,7 @@ def taxas_zero(
         >>> 0 < flat_forward(du_intermediario) < 1
         True
     """
-    from pyield.tpf.titulos.ntnb import fluxos_caixa  # noqa: PLC0415
+    from pyield.tpf.titulos.ntnb import _fluxos  # noqa: PLC0415
 
     schema_vazio = {
         "data_vencimento": pl.Date,
@@ -380,7 +380,6 @@ def taxas_zero(
         "data_vencimento"
     )
     fluxos_titulos = [
-        fluxos_caixa(liquidacao, vencimento)
-        for vencimento in titulos["data_vencimento"]
+        _fluxos(liquidacao, vencimento) for vencimento in titulos["data_vencimento"]
     ]
     return _bootstrap(liquidacao, titulos, fluxos_titulos)

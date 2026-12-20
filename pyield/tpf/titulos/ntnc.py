@@ -290,14 +290,14 @@ def cotacao(
         return Decimal("NaN")
     taxa = _utils.normalizar_taxa_precificacao(taxa)
 
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    df_fluxos = fluxos_caixa(liquidacao, data_vencimento)
-    if df_fluxos.is_empty():
+    valores, dias_uteis = _utils.valores_e_dias(
+        _fluxos, data_liquidacao, data_vencimento
+    )
+    if not valores:
         return Decimal("NaN")
 
-    dias_uteis = du.contar(liquidacao, df_fluxos["data_pagamento"])
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    soma = _utils.somar_vps(df_fluxos["valor_pagamento"], dias_uteis, taxa, 10)
+    soma = _utils.somar_vps(pl.Series(valores), pl.Series(dias_uteis), taxa, 10)
     return truncar_decimal(soma, 4)
 
 
@@ -475,10 +475,10 @@ def taxa_curva_zero(
     if not math.isfinite(alvo):
         return float("nan")
 
+    valores, dias_uteis = pagamentos["valor_pagamento"], pagamentos["dias_uteis"]
+
     def erro(taxa: float) -> float:
-        return (
-            _utils.cotacao_por_taxas(pagamentos.with_columns(taxa=pl.lit(taxa))) - alvo
-        )
+        return _utils.somar_vps(valores, dias_uteis, taxa, 10) - alvo
 
     taxas = pagamentos["taxa"].sort()
     return _utils.encontrar_raiz(erro, intervalo=(float(taxas[0]), float(taxas[-1])))
@@ -600,15 +600,12 @@ def taxa(
     vna_float = float(vna)
 
     # Fluxos e prazos não dependem da taxa: ficam fora da busca de raiz.
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    df_fluxos = fluxos_caixa(liquidacao, data_vencimento)
-    if df_fluxos.is_empty():
+    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
+    if not valores:
         return float("nan")
-    valores = df_fluxos["valor_pagamento"]
-    anos_uteis = du.contar(liquidacao, df_fluxos["data_pagamento"]) / 252
 
     def diferenca_preco(taxa: float) -> float:
-        cot = float((valores / (1 + taxa) ** anos_uteis).sum())
+        cot = _utils.valor_presente(valores, prazos, taxa)
         return vna_float * cot / 100 - pu_float
 
     return _utils.encontrar_raiz(diferenca_preco)

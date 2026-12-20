@@ -320,15 +320,16 @@ def _resolver_taxa_equivalente(
     Args:
         cotacao_alvo: Cotação em base 100 a ser reproduzida.
         pagamentos_base: DataFrame com as colunas ``valor_pagamento`` e
-            ``dias_uteis`` de cada fluxo. A coluna ``taxa`` é adicionada
-            a cada iteração.
+            ``dias_uteis`` de cada fluxo.
         taxa_inicial: Estimativa inicial usada para dimensionar o limite
             superior da busca.
     """
 
+    valores = pagamentos_base["valor_pagamento"]
+    dias_uteis = pagamentos_base["dias_uteis"]
+
     def erro(taxa: float) -> float:
-        pagamentos = pagamentos_base.with_columns(taxa=pl.lit(taxa, dtype=pl.Float64))
-        return _utils.cotacao_por_taxas(pagamentos) - cotacao_alvo
+        return _utils.somar_vps(valores, dias_uteis, taxa, 10) - cotacao_alvo
 
     limite_inferior = -0.99
     limite_superior = max(1.0, 2 * taxa_inicial + 0.01)

@@ -213,6 +213,26 @@ def montar_fluxos_caixa(
     )
 
 
+def valores_e_dias(
+    fluxos: Callable[..., tuple[list[dt.date], list[float]]],
+    data_liquidacao: DateLike,
+    data_vencimento: DateLike,
+    *args: object,
+) -> tuple[list[float], list[int]]:
+    """Valores e prazos, em dias úteis, dos pagamentos do título.
+
+    ``fluxos`` é a função do título que devolve datas e valores em listas.
+    Sem pagamentos após a liquidação, as duas listas saem vazias.
+    """
+    liquidacao = conversores.converter_datas(data_liquidacao)
+    vencimento = conversores.converter_datas(data_vencimento)
+    # Strings em branco passam por any_is_empty e são convertidas em None
+    if liquidacao is None or vencimento is None:
+        return [], []
+    datas, valores = fluxos(liquidacao, vencimento, *args)
+    return valores, [du.contar(liquidacao, data) for data in datas]
+
+
 def valores_e_prazos(
     fluxos: Callable[..., tuple[list[dt.date], list[float]]],
     data_liquidacao: DateLike,
@@ -224,13 +244,8 @@ def valores_e_prazos(
     ``fluxos`` é a função do título que devolve datas e valores em listas.
     Sem pagamentos após a liquidação, as duas listas saem vazias.
     """
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    vencimento = conversores.converter_datas(data_vencimento)
-    # Strings em branco passam por any_is_empty e são convertidas em None
-    if liquidacao is None or vencimento is None:
-        return [], []
-    datas, valores = fluxos(liquidacao, vencimento, *args)
-    return valores, [du.contar(liquidacao, data) / 252 for data in datas]
+    valores, dias = valores_e_dias(fluxos, data_liquidacao, data_vencimento, *args)
+    return valores, [d / 252 for d in dias]
 
 
 def valor_presente(valores: list[float], prazos: list[float], taxa: float) -> float:
@@ -242,6 +257,21 @@ def valor_presente(valores: list[float], prazos: list[float], taxa: float) -> fl
         return float("nan")
     fator = 1 + taxa
     return sum(valor / fator**prazo for valor, prazo in zip(valores, prazos))
+
+
+def valor_presente_por_taxas(
+    valores: list[float], prazos: list[float], taxas: list[float]
+) -> float:
+    """Soma dos fluxos descontados, cada um pela sua taxa, sem arredondamentos.
+
+    Retorna NaN se alguma taxa for NaN ou menor ou igual a -1.
+    """
+    if not all(taxa > -1 for taxa in taxas):
+        return float("nan")
+    return sum(
+        valor / (1 + taxa) ** prazo
+        for valor, taxa, prazo in zip(valores, taxas, prazos)
+    )
 
 
 def duration(valores: list[float], prazos: list[float], taxa: float) -> float:
@@ -268,68 +298,6 @@ def pu_por_vna(vna: float | Decimal, cotacao: float | Decimal) -> Decimal:
 def normalizar_taxa_precificacao(taxa: float | Decimal) -> float:
     """Trunca a taxa decimal em seis casas percentuais, conforme a STN."""
     return truncar(taxa, 8)
-
-
-def calcular_pv(
-    fluxos_caixa: pl.Series | list[float],
-    taxas: pl.Series | list[float],
-    prazos: pl.Series | list[float],
-) -> float:
-    """Calcula o valor presente de uma série de fluxos de caixa de forma estrita.
-
-    O valor presente é calculado descontando cada fluxo de caixa pela taxa
-    correspondente e período, usando a fórmula: VP = CF / (1 + r)^t
-
-    Args:
-        fluxos_caixa: Fluxos de caixa a descontar.
-        taxas: Taxas de desconto para cada fluxo (em decimal, ex: 0.10 para 10%).
-        prazos: Prazos (em anos) para cada fluxo de caixa.
-
-    Returns:
-        Soma dos valores presentes. Retorna ``0.0`` se todas as entradas estiverem
-        vazias. Retorna ``float('nan')`` se:
-        - Qualquer valor de entrada ou resultado do cálculo for null ou NaN.
-
-    Examples:
-        Título com cupons anuais de 10% e principal de R$1000, descontado a 8% a.a.:
-        >>> fluxos_caixa = [100, 100, 1100]  # Cupons de R$100 + principal no vencimento
-        >>> taxas = [0.08, 0.08, 0.08]  # Taxa de desconto de 8% a.a.
-        >>> prazos = [1.0, 2.0, 3.0]  # Pagamentos anuais
-        >>> round(calcular_pv(fluxos_caixa, taxas, prazos), 2)
-        1051.54
-
-        Retorna zero para entradas vazias:
-        >>> calcular_pv([], [], [])
-        0.0
-
-        Tamanhos incompatíveis seguem a validação do Polars:
-        >>> calcular_pv([100], [0.10, 0.10], [1.0])
-        Traceback (most recent call last):
-        ...
-        polars.exceptions.ShapeError: could not create a new DataFrame: height of
-        column 'taxas' (2) does not match height of column 'fluxos_caixa' (1)
-    """
-    df = pl.DataFrame(
-        {
-            "fluxos_caixa": fluxos_caixa,
-            "taxas": taxas,
-            "prazos": prazos,
-        },
-        schema={
-            "fluxos_caixa": pl.Float64,
-            "taxas": pl.Float64,
-            "prazos": pl.Float64,
-        },
-    )
-
-    if df.is_empty():
-        return 0.0
-
-    valores_presentes = df["fluxos_caixa"] / (1 + df["taxas"]) ** df["prazos"]
-    if valores_presentes.has_nulls():
-        return float("nan")
-
-    return float(valores_presentes.sum())
 
 
 def _encontrar_intervalo_raiz(  # noqa: PLR0911
@@ -359,7 +327,7 @@ def _encontrar_intervalo_raiz(  # noqa: PLR0911
             b = min(max(a + passo, taxa_min), taxa_max)
             try:
                 fb = func(b)
-            except (OverflowError, InvalidOperation):
+            except (OverflowError, ZeroDivisionError, InvalidOperation):
                 # Taxas próximas de -1 podem exceder a precisão da precificação.
                 return None
             if not math.isfinite(fb):
@@ -426,7 +394,8 @@ def encontrar_raiz(
         encontrar mudança de sinal, houver avaliação não finita ou não convergir
         em 100 iterações.
         A busca automática também retorna NaN se a expansão exceder a capacidade
-        numérica da precificação (OverflowError ou InvalidOperation).
+        numérica da precificação (OverflowError, ZeroDivisionError ou
+        InvalidOperation).
 
     Raises:
         ValueError: Limites não finitos ou em ordem decrescente.
