@@ -109,7 +109,8 @@ def calendario(
 
     Args:
         inicio: Limite inicial inclusivo para a data de decisão. Sem limite
-            quando None. Aceita DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD e date.
+            quando None. Aceita DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD (também com
+            ano de dois dígitos, DD-MM-YY e DD/MM/YY) e date.
         fim: Limite final inclusivo para a data de decisão, nos mesmos formatos.
             Sem limite quando None.
 
@@ -180,7 +181,8 @@ def proxima_reuniao(referencia: DateLike | None = None) -> pl.DataFrame:
 
     Args:
         referencia: Data inclusiva nos formatos DD-MM-YYYY, DD/MM/YYYY,
-            YYYY-MM-DD ou date. None usa a data atual no Brasil.
+            YYYY-MM-DD (também com ano de dois dígitos, DD-MM-YY e DD/MM/YY) ou
+            date. None usa a data atual no Brasil.
 
     Returns:
         DataFrame com até uma linha, com o mesmo esquema de calendario.

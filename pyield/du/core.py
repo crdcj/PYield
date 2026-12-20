@@ -192,10 +192,27 @@ def _contar(inicio: pl.Expr, fim: pl.Expr, calendario: Calendario) -> pl.Expr:
     ).cast(pl.Int64)
 
 
+def _deslocamento_inteiro(deslocamento: pl.Expr, dtype: pl.DataType) -> pl.Expr:
+    """Leva o deslocamento a ``Int64`` e recusa o que não é inteiro.
+
+    O Polars só aceita alguns tipos inteiros e trunca decimais sem avisar.
+    Coluna toda nula chega sem tipo e também vira ``Int64``.
+    """
+    if dtype == pl.Null or dtype.is_integer():
+        return deslocamento.cast(pl.Int64)
+    msg = f"deslocamento deve ser inteiro, recebido {dtype}."
+    raise TypeError(msg)
+
+
 def _deslocar(
     data: pl.Expr, deslocamento: int | pl.Expr, ajuste: Ajuste, calendario: Calendario
 ) -> pl.Expr:
     roll = _traduzir_ajuste(ajuste)
+    if isinstance(deslocamento, pl.Expr):
+        deslocamento = deslocamento.pipe_with_dtype(_deslocamento_inteiro)
+    elif type(deslocamento) is not int:
+        msg = f"deslocamento deve ser inteiro, recebido {type(deslocamento).__name__}."
+        raise TypeError(msg)
     return _por_regime(
         data,
         calendario,
@@ -355,6 +372,8 @@ def contar(
         - Com ``calendario="auto"``, a lista é determinada por linha com base na
           data ``inicio``.
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
+          O ano também pode ter dois dígitos (``DD-MM-YY`` e ``DD/MM/YY``):
+          ``00`` a ``69`` vira 2000 a 2069, e ``70`` a ``99``, 1970 a 1999.
         - Strings inválidas são tratadas como ``null`` e propagadas ao resultado.
 
     Examples:
@@ -459,6 +478,11 @@ def deslocar_expr(
 
     Returns:
         Uma ``pl.Expr`` que resulta em Date.
+
+    Raises:
+        TypeError: Se ``deslocamento`` não for inteiro (booleano e decimal,
+            mesmo exato como ``1.0``, são recusados). Com coluna, o erro surge
+            quando o Polars monta o plano.
 
     Examples:
         >>> import datetime as dt
@@ -596,6 +620,10 @@ def deslocar(
         qualquer entrada de array, ou ``None`` se um argumento escalar nulo foi
         fornecido.
 
+    Raises:
+        TypeError: Se ``deslocamento`` não for inteiro. Booleano e decimal,
+            mesmo exato como ``1.0``, são recusados.
+
     Notes:
         - Encapsulamento de ``polars.Expr.dt.add_business_days`` aplicado
           condicionalmente. Com data e deslocamento escalares (``datetime.date``
@@ -605,6 +633,8 @@ def deslocar(
           com a data de transição 26-12-2023.
         - Fins de semana são sempre tratados como não-úteis.
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
+          O ano também pode ter dois dígitos (``DD-MM-YY`` e ``DD/MM/YY``):
+          ``00`` a ``69`` vira 2000 a 2069, e ``70`` a ``99``, 1970 a 1999.
         - Strings inválidas são tratadas como ``null`` e propagadas ao resultado.
 
     Examples:
@@ -727,14 +757,8 @@ def deslocar(
         )
         expr_datas = pl.col("datas")
 
-    # Deslocamento todo nulo chega sem tipo; o Polars exige inteiro para
-    # propagar o nulo ao resultado.
-    expr_deslocamento = pl.col("deslocamento")
-    if df.schema["deslocamento"] == pl.Null:
-        expr_deslocamento = expr_deslocamento.cast(pl.Int64)
-
     resultado = df.select(
-        data_ajustada=_deslocar(expr_datas, expr_deslocamento, ajuste, calendario)
+        data_ajustada=_deslocar(expr_datas, pl.col("deslocamento"), ajuste, calendario)
     ).get_column("data_ajustada")
 
     if not tp.any_is_array_like(datas, deslocamento):
@@ -769,6 +793,8 @@ def gerar(
 
     Notes:
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
+          O ano também pode ter dois dígitos (``DD-MM-YY`` e ``DD/MM/YY``):
+          ``00`` a ``69`` vira 2000 a 2069, e ``70`` a ``99``, 1970 a 1999.
         - ``inicio`` e ``fim`` nulos usam a data atual.
         - Datas inválidas levantam ``ValueError``.
 
@@ -928,6 +954,8 @@ def eh_dia_util(
         - Fins de semana sempre avaliam como ``False``.
         - Elementos nulos propagam.
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
+          O ano também pode ter dois dígitos (``DD-MM-YY`` e ``DD/MM/YY``):
+          ``00`` a ``69`` vira 2000 a 2069, e ``70`` a ``99``, 1970 a 1999.
         - Strings inválidas são tratadas como ``null`` e propagadas ao resultado.
     """
     datas = cv.escalar_em_data(datas)

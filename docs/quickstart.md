@@ -230,9 +230,21 @@ A conversão pode introduzir aproximação binária. Veja as
 ## Datas e ausência de dados
 
 Datas escalares aceitam `DD-MM-YYYY`, `DD/MM/YYYY`, `YYYY-MM-DD`,
-`datetime.date` e `datetime.datetime`. Datas escalares malformadas levantam
-`ValueError`; em operações vetorizadas, elementos ausentes ou malformados
-tornam-se `null` para preservar o pipeline Polars.
+`datetime.date` e `datetime.datetime`. Fora do ISO, o texto é lido sempre como
+dia, mês e ano, e o ano também pode ter dois dígitos (`DD-MM-YY` e
+`DD/MM/YY`): `00` a `69` vira 2000 a 2069, e `70` a `99`, 1970 a 1999. Datas
+escalares malformadas levantam `ValueError`; em operações vetorizadas,
+elementos ausentes ou malformados tornam-se `null` para preservar o pipeline
+Polars.
+
+Data e hora valem pela data no horário de Brasília. Sem fuso, presume-se que
+já estão em Brasília, e vale a data escrita. Com fuso explícito (`datetime`
+com `tzinfo`, coluna Polars `Datetime` com fuso ou texto com deslocamento,
+como `2024-07-06 02:59:00+00:00`), o momento é levado ao horário de Brasília
+antes de tirar a data: `02:59` de 06/07 em UTC é `23:59` de 05/07 em
+Brasília, logo 05/07. Numa mesma coleção, não misture `datetime` com e sem
+fuso: o Polars adota o tipo do primeiro elemento e descarta ou presume o fuso
+dos demais.
 
 Consultas válidas sem dados — por exemplo, para uma data futura, feriado ou fim
 de semana — retornam um DataFrame vazio, `nan` ou `Decimal("NaN")`, conforme

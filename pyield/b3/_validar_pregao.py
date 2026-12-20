@@ -29,6 +29,8 @@ def eh_pregao(data: DateLike) -> bool:
         - Fechamentos excepcionais ou históricos não recorrentes, como feriados
           municipais de São Paulo em anos anteriores, não são modelados.
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
+          O ano também pode ter dois dígitos (``DD-MM-YY`` e ``DD/MM/YY``):
+          ``00`` a ``69`` vira 2000 a 2069, e ``70`` a ``99``, 1970 a 1999.
 
     Examples:
         >>> yd.b3.eh_pregao("23-12-2025")

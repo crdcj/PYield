@@ -119,7 +119,8 @@ def baixar_zip(data: DateLike, boletim_completo: bool = False) -> bytes:
 
     Args:
         data: Data de negociação no formato 'DD-MM-YYYY', 'DD/MM/YYYY',
-            'YYYY-MM-DD' ou objeto datetime.date.
+            'YYYY-MM-DD' (também com ano de dois dígitos, 'DD-MM-YY' e
+            'DD/MM/YY') ou objeto datetime.date.
         boletim_completo: Se False (padrão), usa o simplified price report
             (SPR). Se True, usa o price report completo (PR).
 
@@ -366,7 +367,8 @@ def buscar(
 
     Args:
         data: Data de negociação no formato 'DD-MM-YYYY', 'DD/MM/YYYY',
-            'YYYY-MM-DD' ou objeto datetime.date.
+            'YYYY-MM-DD' (também com ano de dois dígitos, 'DD-MM-YY' e
+            'DD/MM/YY') ou objeto datetime.date.
         prefixo_ticker: Prefixo do ticker B3 (ex.: 'DI1', 'DOL',
             'CPM') ou lista de prefixos (ex.: ['DI1', 'DAP']).
             Usado como filtro starts-with no XML. Se None (padrão),
