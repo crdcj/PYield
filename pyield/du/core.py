@@ -1,4 +1,5 @@
 import datetime as dt
+from collections.abc import Callable
 from typing import Literal, overload
 
 import polars as pl
@@ -45,7 +46,7 @@ def _traduzir_limites_inclusivos(
 def _selecionar_feriados(
     data: dt.date,
     calendario: Calendario,
-) -> list[dt.date]:
+) -> pl.Expr:
     match calendario:
         case "anterior":
             return feriados_br.ANTERIORES
@@ -59,20 +60,67 @@ def _selecionar_feriados(
             raise ValueError("Opção inválida para calendario.")
 
 
-def _expressao_feriados(expr_data: pl.Expr, calendario: Calendario) -> pl.Expr:
+def _por_regime(
+    expr_data: pl.Expr,
+    calendario: Calendario,
+    operacao: Callable[[pl.Expr], pl.Expr],
+) -> pl.Expr:
+    """Aplica a operação com a lista de feriados do regime de cada linha.
+
+    No modo ``"auto"``, calcula com as duas listas fixas e escolhe por linha,
+    em vez de montar uma lista de feriados por linha.
+    """
     match calendario:
         case "anterior":
-            return pl.lit(feriados_br.ANTERIORES)
+            return operacao(feriados_br.ANTERIORES)
         case "atual":
-            return pl.lit(feriados_br.ATUAIS)
+            return operacao(feriados_br.ATUAIS)
         case "auto":
             return (
                 pl.when(expr_data < feriados_br.DATA_TRANSICAO)
-                .then(pl.lit(feriados_br.ANTERIORES))
-                .otherwise(pl.lit(feriados_br.ATUAIS))
+                .then(operacao(feriados_br.ANTERIORES))
+                .otherwise(operacao(feriados_br.ATUAIS))
             )
         case _:
             raise ValueError("Opção inválida para calendario.")
+
+
+def _colunas_em_data(df: pl.DataFrame, *colunas: str) -> pl.DataFrame:
+    """Converte para ``Date`` as colunas indicadas que ainda não são ``Date``.
+
+    Nas funções escalares e de Series o tipo já é conhecido; o parse por texto
+    fica para strings e datetimes.
+    """
+    return df.with_columns(
+        cv.converter_datas_expr(nome) for nome in colunas if df.schema[nome] != pl.Date
+    )
+
+
+def _contar(inicio: pl.Expr, fim: pl.Expr, calendario: Calendario) -> pl.Expr:
+    return _por_regime(
+        inicio,
+        calendario,
+        lambda feriados: pl.business_day_count(inicio, fim, holidays=feriados),
+    ).cast(pl.Int64)
+
+
+def _deslocar(
+    data: pl.Expr, deslocamento: int | pl.Expr, ajuste: Ajuste, calendario: Calendario
+) -> pl.Expr:
+    roll = _traduzir_ajuste(ajuste)
+    return _por_regime(
+        data,
+        calendario,
+        lambda feriados: data.dt.add_business_days(
+            n=deslocamento, roll=roll, holidays=feriados
+        ),
+    )
+
+
+def _eh_dia_util(data: pl.Expr, calendario: Calendario) -> pl.Expr:
+    return _por_regime(
+        data, calendario, lambda feriados: data.dt.is_business_day(holidays=feriados)
+    )
 
 
 def contar_expr(
@@ -135,11 +183,7 @@ def contar_expr(
     else:
         fim = cv.converter_datas_expr(fim)
 
-    return pl.business_day_count(
-        start=inicio,
-        end=fim,
-        holidays=_expressao_feriados(inicio, calendario),
-    ).cast(pl.Int64)
+    return _contar(inicio, fim, calendario)
 
 
 @overload
@@ -270,8 +314,10 @@ def contar(
         [253, 231, 212]
     """
     resultado = (
-        pl.DataFrame(data={"inicio": inicio, "fim": fim})
-        .select(dias_uteis=contar_expr("inicio", "fim", calendario))
+        _colunas_em_data(
+            pl.DataFrame(data={"inicio": inicio, "fim": fim}), "inicio", "fim"
+        )
+        .select(dias_uteis=_contar(pl.col("inicio"), pl.col("fim"), calendario))
         .get_column("dias_uteis")
     )
 
@@ -341,13 +387,7 @@ def deslocar_expr(
     if isinstance(deslocamento, str):
         deslocamento = pl.col(deslocamento)
 
-    data = cv.converter_datas_expr(data)
-
-    return data.dt.add_business_days(
-        n=deslocamento,
-        roll=_traduzir_ajuste(ajuste),
-        holidays=_expressao_feriados(data, calendario),
-    )
+    return _deslocar(cv.converter_datas_expr(data), deslocamento, ajuste, calendario)
 
 
 @overload
@@ -559,13 +599,12 @@ def deslocar(
         ]
     """
     resultado = (
-        pl.DataFrame(data={"datas": datas, "deslocamento": deslocamento})
+        _colunas_em_data(
+            pl.DataFrame(data={"datas": datas, "deslocamento": deslocamento}), "datas"
+        )
         .select(
-            data_ajustada=deslocar_expr(
-                "datas",
-                deslocamento="deslocamento",
-                ajuste=ajuste,
-                calendario=calendario,
+            data_ajustada=_deslocar(
+                pl.col("datas"), pl.col("deslocamento"), ajuste, calendario
             )
         )
         .get_column("data_ajustada")
@@ -692,9 +731,7 @@ def eh_dia_util_expr(
         │ 2023-12-26 │
         └────────────┘
     """
-    data = cv.converter_datas_expr(data)
-
-    return data.dt.is_business_day(holidays=_expressao_feriados(data, calendario))
+    return _eh_dia_util(cv.converter_datas_expr(data), calendario)
 
 
 @overload
@@ -767,8 +804,8 @@ def eh_dia_util(
         - Strings inválidas são tratadas como ``null`` e propagadas ao resultado.
     """
     resultado = (
-        pl.DataFrame({"datas": datas})
-        .select(eh_dia_util=eh_dia_util_expr("datas", calendario=calendario))
+        _colunas_em_data(pl.DataFrame({"datas": datas}), "datas")
+        .select(eh_dia_util=_eh_dia_util(pl.col("datas"), calendario))
         .get_column("eh_dia_util")
     )
 
