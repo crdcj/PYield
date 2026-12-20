@@ -185,6 +185,12 @@ def converter_datas(
             2024-12-27
         ]
     """
+    # O que já é data dispensa o parse por texto.
+    if isinstance(dates, dt.date) and not isinstance(dates, dt.datetime):
+        return dates
+    if isinstance(dates, pl.Series) and dates.dtype == pl.Date:
+        return dates.alias("dates")
+
     eh_escalar = not is_array_like(dates)
     serie = (
         pl.DataFrame({"dates": pl.Series(values=[dates] if eh_escalar else dates)})
