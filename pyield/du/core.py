@@ -138,6 +138,18 @@ def _contar_escalar(inicio: dt.date, fim: dt.date, calendario: Calendario) -> in
     return sinal * (_dias_uteis_antes(ate, feriados) - _dias_uteis_antes(de, feriados))
 
 
+def contar_a_partir_de(inicio: dt.date, fins: list[dt.date]) -> list[int]:
+    """Conta os dias úteis de ``inicio`` até cada data de ``fins``, em Python.
+
+    Uso interno. Com nenhuma data de ``fins`` anterior a ``inicio``, equivale a
+    ``contar(inicio, fim)`` para cada ``fim``, sem converter as datas nem
+    recontar o lado de ``inicio`` a cada chamada.
+    """
+    feriados = _selecionar_ordinais(inicio, "auto")
+    antes = _dias_uteis_antes(inicio.toordinal(), feriados)
+    return [_dias_uteis_antes(fim.toordinal(), feriados) - antes for fim in fins]
+
+
 def _eh_dia_util_escalar(data: dt.date, calendario: Calendario) -> bool:
     """Indica se a data é dia útil em Python, sem passar pelo Polars.
 

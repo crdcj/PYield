@@ -7,9 +7,9 @@ from decimal import Decimal, InvalidOperation
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield import du
 from pyield._internal.numbers import truncar, truncar_decimal
 from pyield._internal.types import ArrayLike, DateLike, any_is_empty
+from pyield.du.core import contar_a_partir_de
 from pyield.futuro import di1
 from pyield.tpf import _taxas
 
@@ -230,7 +230,7 @@ def valores_e_dias(
     if liquidacao is None or vencimento is None:
         return [], []
     datas, valores = fluxos(liquidacao, vencimento, *args)
-    return valores, [du.contar(liquidacao, data) for data in datas]
+    return valores, contar_a_partir_de(liquidacao, datas)
 
 
 def valores_e_prazos(

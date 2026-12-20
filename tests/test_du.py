@@ -5,6 +5,7 @@ import polars as pl
 import pytest
 
 from pyield import du
+from pyield.du.core import contar_a_partir_de
 
 DATA_ZUMBI = dt.date(2024, 11, 20)
 DIA_SEGUINTE = dt.date(2024, 11, 21)
@@ -131,6 +132,26 @@ def test_contar_escalar_igual_a_series(calendario: str) -> None:
 
     em_series = du.contar(pl.Series(inicios), pl.Series(fins), calendario)
     assert escalares == em_series.to_list()
+
+
+def test_contar_a_partir_de_igual_a_contar() -> None:
+    """A contagem interna dos fluxos dá o mesmo que ``contar`` data a data."""
+    gerador = random.Random(20261220)
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    transicao = dt.date(2023, 12, 26).toordinal()
+
+    inicios = [gerador.randint(primeiro, ultimo) for _ in range(200)]
+    inicios += range(transicao - 15, transicao + 16)
+    for ordinal in inicios:
+        inicio = dt.date.fromordinal(ordinal)
+        fins = [
+            dt.date.fromordinal(ordinal + gerador.randint(0, 15_000)) for _ in range(50)
+        ]
+        fins.append(inicio)
+
+        esperado = [du.contar(inicio, fim) for fim in fins]
+        assert contar_a_partir_de(inicio, fins) == esperado
 
 
 def test_contar_escalar_calendario_invalido() -> None:
