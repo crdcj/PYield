@@ -125,6 +125,13 @@ def test_vertice_repetido_identico_e_considerado_uma_vez():
     assert resultado.to_list() == [sem_repeticao(250)]
 
 
+def test_repr_e_len_mostram_os_vertices_validos_em_ordem():
+    curva = Interpolador([60, 30, 30, -5], [0.05, 0.045, 0.045, 0.10], "linear")
+    vertices = pl.DataFrame({"dus": [30, 60], "txs": [0.045, 0.05]})
+    assert len(curva) == vertices.height
+    assert repr(curva) == repr(vertices)
+
+
 def test_mesmo_prazo_com_taxas_diferentes_gera_erro():
     taxas = [0.10, 0.11, 0.13, 0.12]
     with pytest.raises(ValueError, match=r"DU 200: taxas \[0.11, 0.13\]"):

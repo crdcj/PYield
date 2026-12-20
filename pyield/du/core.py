@@ -1,6 +1,7 @@
 import datetime as dt
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable
-from typing import Literal, overload
+from typing import Literal, TypeGuard, overload
 
 import polars as pl
 
@@ -60,6 +61,21 @@ def _selecionar_feriados(
             raise ValueError("Opção inválida para calendario.")
 
 
+def _selecionar_ordinais(data: dt.date, calendario: Calendario) -> list[int]:
+    """Feriados em dia de semana, como ordinais, para os cálculos escalares."""
+    match calendario:
+        case "anterior":
+            return feriados_br.ORDINAIS_ANTERIORES
+        case "atual":
+            return feriados_br.ORDINAIS_ATUAIS
+        case "auto":
+            if data < feriados_br.DATA_TRANSICAO:
+                return feriados_br.ORDINAIS_ANTERIORES
+            return feriados_br.ORDINAIS_ATUAIS
+        case _:
+            raise ValueError("Opção inválida para calendario.")
+
+
 def _por_regime(
     expr_data: pl.Expr,
     calendario: Calendario,
@@ -91,9 +107,81 @@ def _colunas_em_data(df: pl.DataFrame, *colunas: str) -> pl.DataFrame:
     Nas funções escalares e de Series o tipo já é conhecido; o parse por texto
     fica para strings e datetimes.
     """
-    return df.with_columns(
+    conversoes = [
         cv.converter_datas_expr(nome) for nome in colunas if df.schema[nome] != pl.Date
+    ]
+    return df.with_columns(conversoes) if conversoes else df
+
+
+def _eh_data(valor: object) -> TypeGuard[dt.date]:
+    """Indica um ``date`` escalar, que dispensa conversão (``datetime`` não entra)."""
+    return isinstance(valor, dt.date) and not isinstance(valor, dt.datetime)
+
+
+def _dias_uteis_antes(ordinal: int, feriados: list[int]) -> int:
+    """Dias úteis anteriores ao ordinal (o ordinal 1 é uma segunda-feira)."""
+    semanas, resto = divmod(ordinal - 1, 7)
+    return semanas * 5 + min(resto, 5) - bisect_left(feriados, ordinal)
+
+
+def _contar_escalar(inicio: dt.date, fim: dt.date, calendario: Calendario) -> int:
+    """Conta dias úteis entre duas datas em Python, sem passar pelo Polars.
+
+    Segue ``polars.business_day_count``: conta ``[inicio, fim)`` e, com ``fim``
+    anterior a ``inicio``, conta ``(fim, inicio]`` com sinal negativo. O regime
+    do modo ``"auto"`` é o de ``inicio``, como em ``_por_regime``.
+    """
+    feriados = _selecionar_ordinais(inicio, calendario)
+    de, ate, sinal = inicio.toordinal(), fim.toordinal(), 1
+    if ate < de:
+        de, ate, sinal = ate + 1, de + 1, -1
+    return sinal * (_dias_uteis_antes(ate, feriados) - _dias_uteis_antes(de, feriados))
+
+
+def _eh_dia_util_escalar(data: dt.date, calendario: Calendario) -> bool:
+    """Indica se a data é dia útil em Python, sem passar pelo Polars.
+
+    É dia útil a data que acrescenta um à contagem de ``_dias_uteis_antes``.
+    """
+    feriados = _selecionar_ordinais(data, calendario)
+    ordinal = data.toordinal()
+    return _dias_uteis_antes(ordinal + 1, feriados) > _dias_uteis_antes(
+        ordinal, feriados
     )
+
+
+def _deslocar_escalar(
+    data: dt.date, deslocamento: int, ajuste: Ajuste, calendario: Calendario
+) -> dt.date:
+    """Desloca a data em dias úteis em Python, sem passar pelo Polars.
+
+    Segue ``polars.Expr.dt.add_business_days``: a data que não é dia útil é
+    antes ajustada para o dia útil seguinte ou anterior, e o regime do modo
+    ``"auto"`` é o da data original, como em ``_por_regime``.
+    """
+    recua = _traduzir_ajuste(ajuste) == "backward"
+    feriados = _selecionar_ordinais(data, calendario)
+
+    # Posição do dia útil de chegada na sequência de dias úteis. Partindo de um
+    # dia não útil, o seguinte tem a posição da própria data e o anterior, uma
+    # a menos.
+    ordinal = data.toordinal()
+    antes = _dias_uteis_antes(ordinal, feriados)
+    eh_dia_util = _dias_uteis_antes(ordinal + 1, feriados) > antes
+    posicao = antes + deslocamento
+    if recua and not eh_dia_util:
+        posicao -= 1
+
+    # O dia de semana de posição p é o ordinal 1 + 7 * (p // 5) + p % 5. Cada
+    # feriado até a data de chegada empurra a posição em um, até estabilizar.
+    qtd_feriados = 0
+    while True:
+        semanas, resto = divmod(posicao + qtd_feriados, 5)
+        ordinal = 1 + 7 * semanas + resto
+        feriados_ate_aqui = bisect_right(feriados, ordinal)
+        if feriados_ate_aqui == qtd_feriados:
+            return dt.date.fromordinal(ordinal)
+        qtd_feriados = feriados_ate_aqui
 
 
 def _contar(inicio: pl.Expr, fim: pl.Expr, calendario: Calendario) -> pl.Expr:
@@ -260,7 +348,10 @@ def contar(
         se qualquer um deles for um array de datas.
 
     Notes:
-        - Esta função é um encapsulamento de ``polars.business_day_count``.
+        - Esta função é um encapsulamento de ``polars.business_day_count``. Com
+          duas datas escalares (``datetime.date`` ou texto escrito exatamente num
+          dos formatos aceitos), a mesma contagem é feita em Python, sem passar
+          pelo Polars.
         - Com ``calendario="auto"``, a lista é determinada por linha com base na
           data ``inicio``.
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
@@ -313,11 +404,28 @@ def contar(
         >>> du.contar(datas_inicio, "01-01-2025").to_list()
         [253, 231, 212]
     """
+    inicio = cv.escalar_em_data(inicio)
+    fim = cv.escalar_em_data(fim)
+    if _eh_data(inicio) and _eh_data(fim):
+        return _contar_escalar(inicio, fim, calendario)
+
+    # Data escalar entra como literal, sem virar coluna; sendo ``inicio``, o
+    # regime do modo "auto" é um só e é escolhido aqui, não por linha.
+    if calendario == "auto" and _eh_data(inicio):
+        calendario = "anterior" if inicio < feriados_br.DATA_TRANSICAO else "atual"
+
+    colunas = {
+        nome: valor
+        for nome, valor in (("inicio", inicio), ("fim", fim))
+        if not _eh_data(valor)
+    }
+    expr_inicio = (
+        pl.lit(inicio, dtype=pl.Date) if _eh_data(inicio) else pl.col("inicio")
+    )
+    expr_fim = pl.lit(fim, dtype=pl.Date) if _eh_data(fim) else pl.col("fim")
     resultado = (
-        _colunas_em_data(
-            pl.DataFrame(data={"inicio": inicio, "fim": fim}), "inicio", "fim"
-        )
-        .select(dias_uteis=_contar(pl.col("inicio"), pl.col("fim"), calendario))
+        _colunas_em_data(pl.DataFrame(colunas), *colunas)
+        .select(dias_uteis=_contar(expr_inicio, expr_fim, calendario))
         .get_column("dias_uteis")
     )
 
@@ -490,7 +598,9 @@ def deslocar(
 
     Notes:
         - Encapsulamento de ``polars.Expr.dt.add_business_days`` aplicado
-          condicionalmente.
+          condicionalmente. Com data e deslocamento escalares (``datetime.date``
+          ou texto escrito exatamente num dos formatos aceitos, e ``int``), o
+          mesmo deslocamento é feito em Python, sem passar pelo Polars.
         - Com ``calendario="auto"``, o regime é decidido por elemento comparando
           com a data de transição 26-12-2023.
         - Fins de semana são sempre tratados como não-úteis.
@@ -569,6 +679,8 @@ def deslocar(
         Nulos escalares propagam para None:
         >>> du.deslocar(None, 1) is None
         True
+        >>> du.deslocar("19-09-2024", None) is None
+        True
 
         Nulo escalar propaga dentro de arrays:
         >>> du.deslocar(None, [1, 2])
@@ -598,17 +710,32 @@ def deslocar(
             2024-09-24
         ]
     """
-    resultado = (
-        _colunas_em_data(
-            pl.DataFrame(data={"datas": datas, "deslocamento": deslocamento}), "datas"
+    datas = cv.escalar_em_data(datas)
+    if _eh_data(datas) and type(deslocamento) is int:
+        return _deslocar_escalar(datas, deslocamento, ajuste, calendario)
+
+    if _eh_data(datas):
+        # Data escalar entra como literal, sem virar coluna, e o regime do modo
+        # "auto" é um só: é escolhido aqui, não por linha.
+        if calendario == "auto":
+            calendario = "anterior" if datas < feriados_br.DATA_TRANSICAO else "atual"
+        df = pl.DataFrame({"deslocamento": deslocamento})
+        expr_datas = pl.lit(datas, dtype=pl.Date)
+    else:
+        df = _colunas_em_data(
+            pl.DataFrame({"datas": datas, "deslocamento": deslocamento}), "datas"
         )
-        .select(
-            data_ajustada=_deslocar(
-                pl.col("datas"), pl.col("deslocamento"), ajuste, calendario
-            )
-        )
-        .get_column("data_ajustada")
-    )
+        expr_datas = pl.col("datas")
+
+    # Deslocamento todo nulo chega sem tipo; o Polars exige inteiro para
+    # propagar o nulo ao resultado.
+    expr_deslocamento = pl.col("deslocamento")
+    if df.schema["deslocamento"] == pl.Null:
+        expr_deslocamento = expr_deslocamento.cast(pl.Int64)
+
+    resultado = df.select(
+        data_ajustada=_deslocar(expr_datas, expr_deslocamento, ajuste, calendario)
+    ).get_column("data_ajustada")
 
     if not tp.any_is_array_like(datas, deslocamento):
         return resultado.item()
@@ -803,6 +930,10 @@ def eh_dia_util(
         - Strings de data aceitas: ``DD-MM-YYYY``, ``DD/MM/YYYY`` e ``YYYY-MM-DD``.
         - Strings inválidas são tratadas como ``null`` e propagadas ao resultado.
     """
+    datas = cv.escalar_em_data(datas)
+    if _eh_data(datas):
+        return _eh_dia_util_escalar(datas, calendario)
+
     resultado = (
         _colunas_em_data(pl.DataFrame({"datas": datas}), "datas")
         .select(eh_dia_util=_eh_dia_util(pl.col("datas"), calendario))

@@ -475,8 +475,7 @@ def dv01_expr(
 ) -> pl.Expr:
     """Cria expressão Polars para o DV01 da LTN.
 
-    O cálculo é aplicado linha a linha e reprecifica o PU teórico para um
-    aumento de 1 bp na taxa.
+    O cálculo reprecifica o PU teórico para um aumento de 1 bp na taxa.
 
     Args:
         data_liquidacao: Nome de coluna ou expressão Polars com a data de
@@ -487,20 +486,15 @@ def dv01_expr(
             em decimal, na base de 252 dias úteis.
 
     Returns:
-        pl.Expr: Expressão sem alias com o DV01.
+        pl.Expr: Expressão sem alias com o DV01. Resulta em NaN para entradas
+            nulas ou prazo não positivo, como em ``dv01``.
     """
-    return pl.struct(
-        _utils.coluna_ou_expr(data_liquidacao, "data_liquidacao"),
-        _utils.coluna_ou_expr(data_vencimento, "data_vencimento"),
-        _utils.coluna_ou_expr(taxa, "taxa"),
-    ).map_elements(
-        lambda s: dv01(
-            s["data_liquidacao"],
-            s["data_vencimento"],
-            s["taxa"],
-        ),
-        return_dtype=pl.Float64,
-    )
+    dias_uteis = du.contar_expr(data_liquidacao, data_vencimento)
+    anos_uteis = dias_uteis / 252
+    expr_taxa = taxa if isinstance(taxa, pl.Expr) else pl.col(taxa)
+    pu1 = VALOR_FACE / (1 + expr_taxa) ** anos_uteis
+    pu2 = VALOR_FACE / (1 + expr_taxa + 0.0001) ** anos_uteis
+    return pl.when(dias_uteis > 0).then(pu1 - pu2).fill_null(float("nan"))
 
 
 def taxas_forward(data: DateLike) -> pl.DataFrame:

@@ -1,9 +1,14 @@
 import datetime as dt
+import re
 from typing import overload
 
 import polars as pl
 
 from pyield._internal.types import DateLike, DatesLike, is_array_like
+
+_DIA_MES_ANO = re.compile(r"(\d{2})([-/])(\d{2})\2(\d{4})", re.ASCII)
+_ANO_MES_DIA = re.compile(r"(\d{4})-(\d{2})-(\d{2})", re.ASCII)
+_ESPACOS = " \t\n\r\x0b\x0c"
 
 
 def data_referencia_valida(date: dt.date | None) -> bool:
@@ -63,6 +68,70 @@ def converter_datas_expr(expr: pl.Expr | str) -> pl.Expr:
         # Datetime com fuso (ex.: relogio.agora()) mantém a data local.
         expr_str.str.to_date(format="%Y-%m-%d %H:%M:%S%.f%z", strict=False),
     )
+
+
+def escalar_em_data[T](valor: T) -> T | dt.date:
+    """Converte em ``date``, sem passar pelo Polars, o valor escalar que permite.
+
+    Ponto único do tratamento de datas escalares, que evita montar um DataFrame
+    para uma data só. Converte:
+
+    - texto escrito exatamente em ``DD-MM-YYYY``, ``DD/MM/YYYY`` ou
+      ``YYYY-MM-DD``, com ou sem espaços em volta;
+    - ``datetime`` sem fuso, pela sua data.
+
+    Qualquer outro valor volta como veio, e quem chama segue para o parse
+    tolerante de ``converter_datas_expr``, que continua definindo o resultado.
+    É o caso de texto em outro formato, de ``datetime`` com fuso (cuja data
+    depende das regras de fuso do Polars) e de coleções.
+
+    Args:
+        valor: Valor escalar ou coleção recebido de quem chama.
+
+    Returns:
+        A data, se ``valor`` for um dos escalares acima; senão, o próprio
+        ``valor``.
+
+    Examples:
+        >>> escalar_em_data("25-12-2024")
+        datetime.date(2024, 12, 25)
+        >>> escalar_em_data("25/12/2024")
+        datetime.date(2024, 12, 25)
+        >>> escalar_em_data(" 2024-12-25 ")
+        datetime.date(2024, 12, 25)
+        >>> escalar_em_data(dt.datetime(2024, 12, 25, 23, 59))
+        datetime.date(2024, 12, 25)
+
+        Outros formatos e datas inexistentes ficam para o parse tolerante:
+        >>> escalar_em_data("25-12-24")
+        '25-12-24'
+        >>> escalar_em_data("31-02-2024")
+        '31-02-2024'
+
+        O que não é texto nem ``datetime`` volta como veio:
+        >>> escalar_em_data(None) is None
+        True
+        >>> escalar_em_data(["25-12-2024"])
+        ['25-12-2024']
+    """
+    if isinstance(valor, dt.datetime):
+        # Com fuso, ou sendo subclasse, segue para o Polars.
+        if type(valor) is dt.datetime and valor.tzinfo is None:
+            return valor.date()
+        return valor
+    if not isinstance(valor, str):
+        return valor
+    texto = valor.strip(_ESPACOS)
+    if achado := _DIA_MES_ANO.fullmatch(texto):
+        dia, _, mes, ano = achado.groups()
+    elif achado := _ANO_MES_DIA.fullmatch(texto):
+        ano, mes, dia = achado.groups()
+    else:
+        return valor
+    try:
+        return dt.date(int(ano), int(mes), int(dia))
+    except ValueError:
+        return valor
 
 
 @overload
@@ -185,7 +254,12 @@ def converter_datas(
             2024-12-27
         ]
     """
-    # O que já é data dispensa o parse por texto.
+    # Escalar vazio não tem data.
+    if dates is None or (isinstance(dates, str) and not dates.strip()):
+        return None
+    # O escalar que dispensa o Polars vira data aqui, e o que já é data
+    # dispensa o parse por texto.
+    dates = escalar_em_data(dates)
     if isinstance(dates, dt.date) and not isinstance(dates, dt.datetime):
         return dates
     if isinstance(dates, pl.Series) and dates.dtype == pl.Date:
@@ -200,8 +274,7 @@ def converter_datas(
 
     if eh_escalar:
         resultado = serie.item()
-        entrada_vazia = dates is None or (isinstance(dates, str) and not dates.strip())
-        if resultado is None and not entrada_vazia:
+        if resultado is None:
             raise ValueError(f"Data inválida: {dates!r}.")
         return resultado
 

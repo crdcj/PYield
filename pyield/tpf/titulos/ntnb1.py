@@ -1,5 +1,6 @@
 """Precificação de NTN-B1."""
 
+import datetime as dt
 from decimal import Decimal
 from enum import Enum
 
@@ -49,6 +50,24 @@ def _obter_parametros_titulo(
     )
 
     return pagamento_amortizacao, pagamento_amortizacao_final, numero_amortizacoes
+
+
+def _fluxos(
+    liquidacao: dt.date, vencimento: dt.date, nome_comercial: NomeComercial
+) -> tuple[list[dt.date], list[float]]:
+    """Datas e valores das amortizações da NTN-B1 após a liquidação."""
+    amortizacao, amortizacao_final, numero = _obter_parametros_titulo(nome_comercial)
+    # A última amortização ocorre no dia 15 do mês de vencimento
+    ultima = vencimento.replace(day=15)
+    datas = [
+        data
+        for i in range(numero - 1, -1, -1)
+        if (data := _utils.subtrair_meses(ultima, i)) > liquidacao
+    ]
+    valores = [amortizacao] * len(datas)
+    if valores:
+        valores[-1] = amortizacao_final
+    return datas, valores
 
 
 def datas_pagamento(
@@ -103,22 +122,8 @@ def datas_pagamento(
             2050-12-15
         ]
     """
-    if any_is_empty(data_liquidacao, data_vencimento, nome_comercial):
-        return pl.Series("datas_pagamento", dtype=pl.Date)
-
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    # A última amortização ocorre no dia 15 do mês de vencimento
-    vencimento = conversores.converter_datas(data_vencimento).replace(day=15)
-
-    # Parâmetros do título
-    _, _, numero_amortizacoes = _obter_parametros_titulo(nome_comercial)
-
-    datas_amortizacao = [
-        _utils.subtrair_meses(vencimento, i) for i in range(numero_amortizacoes)
-    ]
-
-    serie_datas_pagamento = pl.Series(name="datas_pagamento", values=datas_amortizacao)
-    return serie_datas_pagamento.filter(serie_datas_pagamento > liquidacao).sort()
+    fluxos = fluxos_caixa(data_liquidacao, data_vencimento, nome_comercial)
+    return fluxos["data_pagamento"].alias("datas_pagamento")
 
 
 def fluxos_caixa(
@@ -176,23 +181,8 @@ def fluxos_caixa(
         └────────────────┴─────────────────┘
 
     """
-    if any_is_empty(data_liquidacao, data_vencimento, nome_comercial):
-        return pl.DataFrame(
-            schema={"data_pagamento": pl.Date, "valor_pagamento": pl.Float64}
-        )
-
-    serie_datas_pagamento = datas_pagamento(
-        data_liquidacao, data_vencimento, nome_comercial
-    )
-    pagamento_amort, pagamento_amort_final, _ = _obter_parametros_titulo(nome_comercial)
-    # A última amortização ocorre no dia 15, como em ``datas_pagamento``.
-    vencimento = conversores.converter_datas(data_vencimento).replace(day=15)
-
-    # Define o fluxo final no vencimento e os demais como amortizações
-    return pl.DataFrame({"data_pagamento": serie_datas_pagamento}).with_columns(
-        valor_pagamento=pl.when(pl.col("data_pagamento") == vencimento)
-        .then(pagamento_amort_final)
-        .otherwise(pagamento_amort)
+    return _utils.montar_fluxos_caixa(
+        _fluxos, data_liquidacao, data_vencimento, nome_comercial
     )
 
 
@@ -239,29 +229,14 @@ def cotacao(
         return Decimal("NaN")
 
     taxa_float = float(taxa)
-    df_fluxos = fluxos_caixa(data_liquidacao, data_vencimento, nome_comercial)
+    liquidacao = conversores.converter_datas(data_liquidacao)
+    df_fluxos = fluxos_caixa(liquidacao, data_vencimento, nome_comercial)
     if df_fluxos.is_empty():
         return Decimal("NaN")
-    valores_fluxo = df_fluxos["valor_pagamento"]
-    dias_uteis = du.contar(data_liquidacao, df_fluxos["data_pagamento"])
-    anos_uteis = truncar(dias_uteis / 252, 14)
-    fatores_desconto = (1 + taxa_float) ** anos_uteis
+    dias_uteis = du.contar(liquidacao, df_fluxos["data_pagamento"])
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    vp = (valores_fluxo / fatores_desconto).round(10)
-    return truncar_decimal(vp.sum(), 4)
-
-
-def _cotacao_analitica(
-    data_liquidacao: DateLike,
-    data_vencimento: DateLike,
-    taxa: float,
-    nome_comercial: NomeComercial,
-) -> float:
-    df_fluxos = fluxos_caixa(data_liquidacao, data_vencimento, nome_comercial)
-    if df_fluxos.is_empty():
-        return float("nan")
-    anos_uteis = du.contar(data_liquidacao, df_fluxos["data_pagamento"]) / 252
-    return float((df_fluxos["valor_pagamento"] / (1 + taxa) ** anos_uteis).sum())
+    soma = _utils.somar_vps(df_fluxos["valor_pagamento"], dias_uteis, taxa_float, 10)
+    return truncar_decimal(soma, 4)
 
 
 def _pagamentos_curva_zero(
@@ -272,10 +247,11 @@ def _pagamentos_curva_zero(
 ) -> pl.DataFrame:
     """Fluxos com prazo em dias úteis e taxa zero interpolada de cada pagamento."""
     curva = _utils.validar_curva_zero(curva_zero)
-    fluxos = fluxos_caixa(data_liquidacao, data_vencimento, nome_comercial)
+    liquidacao = conversores.converter_datas(data_liquidacao)
+    fluxos = fluxos_caixa(liquidacao, data_vencimento, nome_comercial)
     if fluxos.is_empty():
         return fluxos
-    dias_uteis = du.contar(data_liquidacao, fluxos["data_pagamento"])
+    dias_uteis = du.contar(liquidacao, fluxos["data_pagamento"])
     flat_forward = interpolador.Interpolador(
         curva["dias_uteis"], curva["taxa_zero"], "flat_forward", extrapolar=True
     )
@@ -487,19 +463,16 @@ def duration(
         >>> from pyield import ntnb1
         >>> r_mais = ntnb1.NomeComercial.RENDA_MAIS
         >>> ntnb1.duration("23-06-2025", "15-12-2084", "6.86%", r_mais)
-        47.10494386899199
+        47.10494386899198
     """
     taxa = converter_taxa(taxa)
     if any_is_empty(data_liquidacao, data_vencimento, taxa, nome_comercial):
         return float("nan")
-    taxa = float(taxa)
 
-    df_fluxos = fluxos_caixa(data_liquidacao, data_vencimento, nome_comercial)
-    if df_fluxos.is_empty():
-        return float("nan")
-    anos_uteis = du.contar(data_liquidacao, df_fluxos["data_pagamento"]) / 252
-    vp = df_fluxos["valor_pagamento"] / (1 + taxa) ** anos_uteis
-    return float((vp * anos_uteis).sum()) / float(vp.sum())
+    valores, prazos = _utils.valores_e_prazos(
+        _fluxos, data_liquidacao, data_vencimento, nome_comercial
+    )
+    return _utils.duration(valores, prazos, float(taxa))
 
 
 def dv01(
@@ -533,17 +506,19 @@ def dv01(
         >>> cot = ntnb1.cotacao("23-06-2025", "15-12-2084", "6.86%", r_mais)
         >>> pu = ntnb1.pu(4299.160173, cot)
         >>> ntnb1.dv01("23-06-2025", "15-12-2084", "6.86%", pu, r_mais)
-        0.7746782352496799
+        0.774678235249719
     """
     taxa = converter_taxa(taxa)
     if any_is_empty(data_liquidacao, data_vencimento, taxa, pu, nome_comercial):
         return float("nan")
     taxa = float(taxa)
 
-    cot1 = _cotacao_analitica(data_liquidacao, data_vencimento, taxa, nome_comercial)
-    cot2 = _cotacao_analitica(
-        data_liquidacao, data_vencimento, taxa + 0.0001, nome_comercial
+    # Fluxos e prazos não dependem da taxa: servem às duas cotações.
+    valores, prazos = _utils.valores_e_prazos(
+        _fluxos, data_liquidacao, data_vencimento, nome_comercial
     )
+    cot1 = _utils.valor_presente(valores, prazos, taxa)
+    cot2 = _utils.valor_presente(valores, prazos, taxa + 0.0001)
     return float(pu) * (1 - cot2 / cot1)
 
 

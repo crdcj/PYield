@@ -1,4 +1,5 @@
 import datetime as dt
+import random
 
 import polars as pl
 import pytest
@@ -96,3 +97,234 @@ def test_limites_inclusivos_gerar(
     )
 
     assert resultado.to_list() == datas_esperadas
+
+
+@pytest.mark.parametrize("calendario", ["auto", "anterior", "atual"])
+def test_contar_escalar_igual_a_series(calendario: str) -> None:
+    """Duas datas escalares são contadas em Python e as Series, no Polars.
+
+    As duas contagens precisam dar o mesmo número, inclusive com ``fim``
+    anterior a ``inicio``, perto de feriados e dos dois lados da transição.
+    """
+    gerador = random.Random(20261220)
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    transicao = dt.date(2023, 12, 26).toordinal()
+
+    pares = [
+        (gerador.randint(primeiro, ultimo), gerador.randint(primeiro, ultimo))
+        for _ in range(10_000)
+    ]
+    for _ in range(10_000):
+        inicio = gerador.randint(primeiro, ultimo)
+        pares.append((inicio, inicio + gerador.randint(-40, 40)))
+    pares += [
+        (transicao + i, transicao + j) for i in range(-15, 16) for j in range(-15, 16)
+    ]
+    inicios = [dt.date.fromordinal(inicio) for inicio, _ in pares]
+    fins = [dt.date.fromordinal(fim) for _, fim in pares]
+
+    escalares = [
+        du.contar(inicio, fim, calendario)
+        for inicio, fim in zip(inicios, fins, strict=True)
+    ]
+
+    em_series = du.contar(pl.Series(inicios), pl.Series(fins), calendario)
+    assert escalares == em_series.to_list()
+
+
+def test_contar_escalar_calendario_invalido() -> None:
+    with pytest.raises(ValueError, match="calendario"):
+        du.contar(DATA_ZUMBI, DIA_SEGUINTE, "feriados")
+
+
+@pytest.mark.parametrize("formato", ["%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d"])
+def test_contar_texto_escalar_igual_a_series(formato: str) -> None:
+    """Texto escalar num formato exato é convertido em Python; em lista, no Polars."""
+    gerador = random.Random(20261221)
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    inicios, fins = (
+        [
+            dt.date.fromordinal(gerador.randint(primeiro, ultimo)).strftime(formato)
+            for _ in range(2_000)
+        ]
+        for _ in range(2)
+    )
+
+    escalares = [
+        du.contar(inicio, fim) for inicio, fim in zip(inicios, fins, strict=True)
+    ]
+
+    assert escalares == du.contar(inicios, fins).to_list()
+
+
+TEXTOS_FORA_DO_FORMATO_EXATO = [
+    "31-02-2024",
+    "",
+    "  ",
+    " 05-07-2024 ",
+    "5-7-2024",
+    "05-07-24",
+    "2024/07/05",
+    "05-07/2024",
+    "2024-07-05 10:30:00",
+    "٠٥-٠٧-٢٠٢٤",
+    "abc",
+]
+
+
+@pytest.mark.parametrize("texto", TEXTOS_FORA_DO_FORMATO_EXATO)
+def test_contar_texto_fora_do_formato_exato_segue_o_polars(texto: str) -> None:
+    """Fora dos formatos exatos, o escalar dá o mesmo que o elemento de uma lista."""
+    assert du.contar(texto, DIA_SEGUINTE) == du.contar([texto], DIA_SEGUINTE).item()
+    assert du.contar(DATA_ZUMBI, texto) == du.contar(DATA_ZUMBI, [texto]).item()
+
+
+@pytest.mark.parametrize("formato", ["%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d"])
+def test_deslocar_e_eh_dia_util_texto_escalar_igual_a_series(formato: str) -> None:
+    """Texto escalar num formato exato é convertido em Python; em lista, no Polars."""
+    gerador = random.Random(20261222)
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    textos = [
+        dt.date.fromordinal(gerador.randint(primeiro, ultimo)).strftime(formato)
+        for _ in range(300)
+    ]
+    deslocamentos = [gerador.randint(-30, 30) for _ in textos]
+
+    deslocadas = [
+        du.deslocar(texto, deslocamento)
+        for texto, deslocamento in zip(textos, deslocamentos, strict=True)
+    ]
+    dias_uteis = [du.eh_dia_util(texto) for texto in textos]
+
+    assert deslocadas == du.deslocar(textos, deslocamentos).to_list()
+    assert dias_uteis == du.eh_dia_util(textos).to_list()
+
+
+@pytest.mark.parametrize("texto", TEXTOS_FORA_DO_FORMATO_EXATO)
+def test_deslocar_e_eh_dia_util_texto_fora_do_formato_exato(texto: str) -> None:
+    """Fora dos formatos exatos, o escalar dá o mesmo que o elemento de uma lista."""
+    assert du.deslocar(texto, 1) == du.deslocar([texto], 1).item()
+    assert du.eh_dia_util(texto) == du.eh_dia_util([texto]).item()
+
+
+@pytest.mark.parametrize("calendario", ["auto", "anterior", "atual"])
+@pytest.mark.parametrize("ajuste", ["seguinte", "anterior"])
+def test_deslocar_escalar_igual_a_series(ajuste: str, calendario: str) -> None:
+    """Data e deslocamento escalares são deslocados em Python e as Series, no Polars.
+
+    Os dois precisam chegar à mesma data, com deslocamento positivo, negativo
+    e nulo, partindo de dia útil ou não e dos dois lados da transição.
+    """
+    gerador = random.Random(20261223)
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    transicao = dt.date(2023, 12, 26).toordinal()
+
+    pares = [
+        (gerador.randint(primeiro, ultimo), gerador.randint(-600, 600))
+        for _ in range(10_000)
+    ]
+    pares += [
+        (gerador.randint(primeiro, ultimo), gerador.randint(-5, 5))
+        for _ in range(10_000)
+    ]
+    pares += [(transicao + i, n) for i in range(-15, 16) for n in range(-15, 16)]
+    datas = [dt.date.fromordinal(ordinal) for ordinal, _ in pares]
+    deslocamentos = [deslocamento for _, deslocamento in pares]
+
+    escalares = [
+        du.deslocar(data, deslocamento, ajuste, calendario)
+        for data, deslocamento in zip(datas, deslocamentos, strict=True)
+    ]
+
+    em_series = du.deslocar(
+        pl.Series(datas), pl.Series(deslocamentos), ajuste, calendario
+    )
+    assert escalares == em_series.to_list()
+
+
+@pytest.mark.parametrize("calendario", ["auto", "anterior", "atual"])
+def test_eh_dia_util_escalar_igual_a_series(calendario: str) -> None:
+    """Todos os dias de 1990 a 2100: o escalar em Python dá o mesmo que a Series."""
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    datas = [dt.date.fromordinal(ordinal) for ordinal in range(primeiro, ultimo + 1)]
+
+    escalares = [du.eh_dia_util(data, calendario) for data in datas]
+
+    assert escalares == du.eh_dia_util(pl.Series(datas), calendario).to_list()
+
+
+def test_deslocar_e_eh_dia_util_escalar_opcao_invalida() -> None:
+    with pytest.raises(ValueError, match="calendario"):
+        du.deslocar(DATA_ZUMBI, 1, calendario="feriados")
+    with pytest.raises(ValueError, match="ajuste"):
+        du.deslocar(DATA_ZUMBI, 1, ajuste="proximo")
+    with pytest.raises(ValueError, match="calendario"):
+        du.eh_dia_util(DATA_ZUMBI, "feriados")
+
+
+@pytest.mark.parametrize("calendario", ["auto", "anterior", "atual"])
+@pytest.mark.parametrize("ajuste", ["seguinte", "anterior"])
+def test_deslocar_data_escalar_igual_a_data_repetida(
+    ajuste: str, calendario: str
+) -> None:
+    """Data escalar com Series de deslocamentos dá o mesmo que a data repetida."""
+    deslocamentos = pl.Series(range(-60, 61))
+    datas = [
+        dt.date(2020, 11, 20),
+        dt.date(2023, 12, 23),
+        dt.date(2023, 12, 25),
+        dt.date(2023, 12, 26),
+        DATA_ZUMBI,
+    ]
+
+    for data in datas:
+        repetida = pl.Series([data] * len(deslocamentos))
+        esperado = du.deslocar(repetida, deslocamentos, ajuste, calendario)
+
+        resultado = du.deslocar(data, deslocamentos, ajuste, calendario)
+
+        assert resultado.to_list() == esperado.to_list()
+
+
+def test_deslocar_deslocamento_nulo() -> None:
+    """Deslocamento nulo propaga: ``None`` entre escalares, nulo dentro de Series."""
+    data = dt.date(2024, 9, 19)
+
+    assert du.deslocar(data, None) is None
+    assert du.deslocar("19-09-2024", None) is None
+    assert du.deslocar(None, None) is None
+
+    assert du.deslocar(data, [None]).to_list() == [None]
+    assert du.deslocar([data, data], None).to_list() == [None, None]
+    assert du.deslocar(pl.Series([data]), [None]).dtype == pl.Date
+    assert du.deslocar(data, [1, None]).to_list() == [dt.date(2024, 9, 20), None]
+
+
+def test_datetime_sem_fuso_escalar_igual_a_series() -> None:
+    """``datetime`` sem fuso escalar é convertido em Python; em lista, no Polars."""
+    gerador = random.Random(20261226)
+    primeiro = dt.date(1990, 1, 1).toordinal()
+    ultimo = dt.date(2100, 12, 31).toordinal()
+    momentos = [
+        dt.datetime.fromordinal(gerador.randint(primeiro, ultimo))
+        + dt.timedelta(microseconds=gerador.randrange(86_400_000_000))
+        for _ in range(300)
+    ]
+    momentos += [
+        dt.datetime(2023, 12, 25, 23, 59, 59, 999999),
+        dt.datetime(2023, 12, 26),
+    ]
+    fim = dt.date(2030, 1, 1)
+
+    contagens = [du.contar(momento, fim) for momento in momentos]
+    deslocadas = [du.deslocar(momento, 3) for momento in momentos]
+    dias_uteis = [du.eh_dia_util(momento) for momento in momentos]
+
+    assert contagens == du.contar(momentos, fim).to_list()
+    assert deslocadas == du.deslocar(momentos, 3).to_list()
+    assert dias_uteis == du.eh_dia_util(momentos).to_list()

@@ -7,12 +7,15 @@ from decimal import Decimal, InvalidOperation
 import polars as pl
 
 import pyield._internal.converters as conversores
+from pyield import du
 from pyield._internal.numbers import truncar, truncar_decimal
 from pyield._internal.types import ArrayLike, DateLike, any_is_empty
 from pyield.futuro import di1
 from pyield.tpf import _taxas
 
 logger = logging.getLogger(__name__)
+
+SCHEMA_FLUXOS = {"data_pagamento": pl.Date, "valor_pagamento": pl.Float64}
 
 COLUNAS_DADOS_TPF = (
     "data_referencia",
@@ -147,16 +150,110 @@ def gerar_datas_pagamento(inicio: DateLike, fim: DateLike) -> pl.Series:
     if data_inicio is None or data_pagamento is None:
         return vazia
 
-    datas_pagamento = []
-    while data_pagamento > data_inicio:
-        datas_pagamento.append(data_pagamento)
-        data_pagamento = subtrair_meses(data_pagamento, 6)
-
     return pl.Series(
         name="datas_pagamento",
-        values=datas_pagamento,
+        values=datas_semestrais(data_inicio, data_pagamento),
         dtype=pl.Date,
-    ).sort()
+    )
+
+
+def datas_semestrais(inicio: dt.date, fim: dt.date) -> list[dt.date]:
+    """Datas semestrais, em ordem, entre o início exclusivo e o fim inclusivo.
+
+    As datas retrocedem de 6 em 6 meses a partir do fim.
+    """
+    datas = []
+    data = fim
+    while data > inicio:
+        datas.append(data)
+        data = subtrair_meses(data, 6)
+    datas.reverse()
+    return datas
+
+
+def fluxos_semestrais(
+    liquidacao: dt.date,
+    vencimento: dt.date,
+    valor_cupom: float,
+    valor_final: float,
+) -> tuple[list[dt.date], list[float]]:
+    """Datas e valores dos pagamentos semestrais após a liquidação.
+
+    O último pagamento é o final, no vencimento; os demais são cupons.
+    """
+    datas = datas_semestrais(liquidacao, vencimento)
+    valores = [valor_cupom] * len(datas)
+    if valores:
+        valores[-1] = valor_final
+    return datas, valores
+
+
+def montar_fluxos_caixa(
+    fluxos: Callable[..., tuple[list[dt.date], list[float]]],
+    data_liquidacao: DateLike,
+    data_vencimento: DateLike,
+    *args: object,
+) -> pl.DataFrame:
+    """Monta o DataFrame de fluxos de caixa a partir dos fluxos do título.
+
+    ``fluxos`` é a função do título que devolve datas e valores em listas.
+    Entrada ausente ou sem pagamentos após a liquidação resulta em DataFrame
+    vazio com o mesmo esquema.
+    """
+    datas: list[dt.date] = []
+    valores: list[float] = []
+    if not any_is_empty(data_liquidacao, data_vencimento, *args):
+        liquidacao = conversores.converter_datas(data_liquidacao)
+        vencimento = conversores.converter_datas(data_vencimento)
+        # Strings em branco passam por any_is_empty e são convertidas em None
+        if liquidacao is not None and vencimento is not None:
+            datas, valores = fluxos(liquidacao, vencimento, *args)
+    return pl.DataFrame(
+        {"data_pagamento": datas, "valor_pagamento": valores}, schema=SCHEMA_FLUXOS
+    )
+
+
+def valores_e_prazos(
+    fluxos: Callable[..., tuple[list[dt.date], list[float]]],
+    data_liquidacao: DateLike,
+    data_vencimento: DateLike,
+    *args: object,
+) -> tuple[list[float], list[float]]:
+    """Valores e prazos, em anos de 252 dias úteis, dos pagamentos do título.
+
+    ``fluxos`` é a função do título que devolve datas e valores em listas.
+    Sem pagamentos após a liquidação, as duas listas saem vazias.
+    """
+    liquidacao = conversores.converter_datas(data_liquidacao)
+    vencimento = conversores.converter_datas(data_vencimento)
+    # Strings em branco passam por any_is_empty e são convertidas em None
+    if liquidacao is None or vencimento is None:
+        return [], []
+    datas, valores = fluxos(liquidacao, vencimento, *args)
+    return valores, [du.contar(liquidacao, data) / 252 for data in datas]
+
+
+def valor_presente(valores: list[float], prazos: list[float], taxa: float) -> float:
+    """Soma dos fluxos descontados pela taxa, sem arredondamentos.
+
+    Retorna NaN sem fluxos ou com taxa menor ou igual a -1.
+    """
+    if not valores or taxa <= -1:
+        return float("nan")
+    fator = 1 + taxa
+    return sum(valor / fator**prazo for valor, prazo in zip(valores, prazos))
+
+
+def duration(valores: list[float], prazos: list[float], taxa: float) -> float:
+    """Macaulay duration dos fluxos, na unidade dos prazos.
+
+    Retorna NaN sem fluxos ou com taxa menor ou igual a -1.
+    """
+    if not valores or taxa <= -1:
+        return float("nan")
+    fator = 1 + taxa
+    vps = [valor / fator**prazo for valor, prazo in zip(valores, prazos)]
+    return sum(vp * prazo for vp, prazo in zip(vps, prazos)) / sum(vps)
 
 
 def pu_por_vna(vna: float | Decimal, cotacao: float | Decimal) -> Decimal:
@@ -345,6 +442,27 @@ def encontrar_raiz(
     return _metodo_bissecao(func_diferenca_preco, a, b)
 
 
+def somar_vps(
+    valores: pl.Series,
+    dias_uteis: pl.Series,
+    taxas: pl.Series | float,
+    casas: int,
+) -> float:
+    """Soma os fluxos descontados pela regra da STN.
+
+    O prazo de cada fluxo é DU / 252 truncado em 14 casas, e cada valor
+    presente é arredondado em ``casas`` decimais antes da soma.
+
+    Args:
+        valores: Valor de cada fluxo.
+        dias_uteis: Dias úteis entre a liquidação e cada fluxo.
+        taxas: Taxa única ou uma taxa por fluxo, em decimal.
+        casas: Casas decimais do arredondamento de cada valor presente.
+    """
+    anos_uteis = truncar(dias_uteis / 252, 14)
+    return float((valores / (1 + taxas) ** anos_uteis).round(casas).sum())
+
+
 def cotacao_por_taxas(pagamentos: pl.DataFrame) -> float:
     """
     Soma os valores presentes dos fluxos, arredondados na 10ª casa decimal.
@@ -354,7 +472,6 @@ def cotacao_por_taxas(pagamentos: pl.DataFrame) -> float:
             ``valor_pagamento`` (Float64), ``dias_uteis`` (Int64) e
             ``taxa`` (Float64) alinhadas por linha.
     """
-    anos_uteis = truncar(pagamentos["dias_uteis"] / 252, 14)
-    fatores = (1 + pagamentos["taxa"]) ** anos_uteis
-    valores_presentes = pagamentos["valor_pagamento"] / fatores
-    return float(valores_presentes.round(10).sum())
+    return somar_vps(
+        pagamentos["valor_pagamento"], pagamentos["dias_uteis"], pagamentos["taxa"], 10
+    )

@@ -1,4 +1,5 @@
 import bisect
+import math
 import numbers
 from typing import Any, Literal, overload
 
@@ -168,20 +169,29 @@ class Interpolador:
         if metodo not in _FORMULAS:
             raise ValueError(f"Método de interpolação '{metodo}' não reconhecido.")
         dus = _dus_inteiros(pl.Series("dus", dias_uteis), "dias_uteis")
-        df = (
-            pl.DataFrame({"dus": dus, "txs": taxas})
-            .with_columns(txs=pl.col("txs").cast(pl.Float64))
-            .drop_nulls()
-            .drop_nans()
-            .filter(pl.col("dus") >= 0)
-        )
-        df = _rejeitar_vertices_conflitantes(df, "dus", "txs").sort("dus")
-        if df.is_empty():
+        # O DataFrame só alinha os tamanhos. A validação corre em Python: numa
+        # curva pequena, cada operação do Polars custa mais que percorrer
+        # todos os vértices.
+        df = pl.DataFrame({"dus": dus, "txs": taxas})
+        txs = df.get_column("txs").cast(pl.Float64)
+        vertices = [
+            (du, tx)
+            for du, tx in zip(df.get_column("dus").to_list(), txs.to_list())
+            if du is not None and tx is not None and not math.isnan(tx) and du >= 0
+        ]
+        curva = dict(vertices)
+        if len(curva) < len(vertices):
+            # Prazo repetido é raro e fica com o Polars, que remove os vértices
+            # idênticos e rejeita os conflitantes.
+            df = pl.DataFrame(
+                vertices, schema={"dus": pl.Int64, "txs": pl.Float64}, orient="row"
+            )
+            curva = dict(_rejeitar_vertices_conflitantes(df, "dus", "txs").iter_rows())
+        if not curva:
             raise ValueError("A curva deve conter ao menos um vértice válido.")
-        self._df = df
         self._metodo = str(metodo)
-        self._dus = tuple(df.get_column("dus"))
-        self._txs = tuple(df.get_column("txs"))
+        self._dus = tuple(sorted(curva))
+        self._txs = tuple(curva[du] for du in self._dus)
         self._extrapolar = bool(extrapolar)
 
     @overload
@@ -247,11 +257,14 @@ class Interpolador:
 
     def _interpolar_serie(self, du: ArrayLike) -> pl.Series:
         """Interpola uma sequência de DUs; também serve a ``interpolar_expr``."""
-        return (
-            _dus_inteiros(pl.Series("taxa_interpolada", du), "du")
-            .map_elements(self._taxa_interpolada, return_dtype=pl.Float64)
-            .fill_nan(None)
-        )
+        dus = _dus_inteiros(pl.Series("taxa_interpolada", du), "du")
+        taxa = self._taxa_interpolada
+        # Lista em vez de map_elements: o Polars analisa a função recebida a
+        # cada instância nova, o que custa mais que a própria interpolação.
+        taxas = [
+            None if d is None or math.isnan(t := taxa(d)) else t for d in dus.to_list()
+        ]
+        return pl.Series("taxa_interpolada", taxas, dtype=pl.Float64)
 
     def interpolar_expr(self, du: str | pl.Expr) -> pl.Expr:
         """Cria expressão Polars que interpola taxas para uma coluna de DU.
@@ -332,11 +345,11 @@ class Interpolador:
 
     def __repr__(self) -> str:
         """Representação textual, usada em terminal ou scripts."""
-        return repr(self._df)
+        return repr(pl.DataFrame({"dus": self._dus, "txs": self._txs}))
 
     def __len__(self) -> int:
         """Retorna o número de dias úteis conhecidos."""
-        return len(self._df)
+        return len(self._dus)
 
 
 def interpolar(
