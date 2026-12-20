@@ -6,6 +6,7 @@ orientações de migração. Consulte também as
 
 | Versão | Principais mudanças |
 |---|---|
+| [0.67.4](release-0.67.4.md) | Funções escalares de dias úteis e de títulos dezenas a centenas de vezes mais rápidas, sem mudar preços, cotações e taxas oficiais; `yd.futuro.historico` cerca de três vezes mais rápido; datas com ano de dois dígitos; data e hora com fuso lidas no horário de Brasília; `NaN` com taxas fora do domínio. |
 | [0.67.3](release-0.67.3.md) | Cotação da NTN-B, NTN-B1 e NTN-C soma os valores presentes no Polars, sem o laço em `Decimal`; resultados conferidos com o Excel não mudam. |
 | [0.67.2](release-0.67.2.md) | Truncamento de `float` nos cálculos de títulos lê 15 dígitos significativos, como o Excel; taxa em `float` obtida por uma conta deixa de perder uma unidade da oitava casa. |
 | [0.67.1](release-0.67.1.md) | `yd.tpf.leiloes` mantém os leilões quando a consulta da PTAX ao SGS falha, com `ptax` e `dv01_*_usd` nulos. |
