@@ -154,7 +154,9 @@ def buscar_historico_cacheado(datas: list[dt.date], contrato: str) -> pl.DataFra
     if not datas:
         return pl.DataFrame()
 
-    df = _obter_cache_filtrado(contrato).filter(pl.col("TradDt").is_in(datas))
+    # Só a data é filtrada aqui: o contrato é filtrado em ``enriquecer``, já
+    # sobre as linhas das datas, e não por texto no dataset inteiro.
+    df = obter_dataset_cacheado("futuro").filter(pl.col("TradDt").is_in(datas))
     return enriquecer(df, contrato)
 
 
