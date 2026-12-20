@@ -848,8 +848,15 @@ def taxa(
         return float("nan")
     vna_float = float(vna)
 
+    # Fluxos e prazos não dependem da taxa: ficam fora da busca de raiz.
+    df_fluxos = fluxos_caixa(data_liquidacao, data_vencimento)
+    if df_fluxos.is_empty():
+        return float("nan")
+    valores = df_fluxos["valor_pagamento"]
+    anos_uteis = du.contar(data_liquidacao, df_fluxos["data_pagamento"]) / 252
+
     def diferenca_preco(taxa_candidata: float) -> float:
-        cot = _cotacao_analitica(data_liquidacao, data_vencimento, taxa_candidata)
+        cot = float((valores / (1 + taxa_candidata) ** anos_uteis).sum())
         return vna_float * cot / 100 - pu_float
 
     return _utils.encontrar_raiz(diferenca_preco)
