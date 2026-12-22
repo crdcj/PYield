@@ -23,9 +23,10 @@ Antes de editar:
 - não refatore código adjacente por gosto;
 - não reverta mudanças existentes que você não fez.
 
-Antes de começar e antes de cada commit, rode `git fetch` e compare a `main` com
-`origin/main`. Se a `main` local estiver atrás, traga os commits primeiro: o
-`git status` sozinho não consulta o GitHub.
+No início da conversa, antes da primeira alteração no código, rode `git fetch` e
+confira se a `main` local está atualizada com `origin/main`. Se estiver atrás,
+traga os commits antes de mexer em qualquer arquivo: o `git status` sozinho não
+consulta o GitHub. Depois disso, não é preciso repetir a conferência.
 
 ## Comandos Essenciais
 
