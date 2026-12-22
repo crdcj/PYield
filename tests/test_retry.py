@@ -136,7 +136,8 @@ def test_304_sem_requisicao_condicional_e_erro_http(monkeypatch, transporte):
         yd.selic.meta_serie(ultimos=1)
 
     assert capturado.value.response is nao_modificado
-    assert len(chamadas) == 1
+    # O SGS tenta uma única vez a URL alternativa, sem ``formato``.
+    assert len(chamadas) == TOTAL_TENTATIVAS
     assert esperas == []
 
 

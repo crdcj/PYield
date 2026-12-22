@@ -408,3 +408,39 @@ def test_sgs_entrada_vazia_retorna_decimal_nan_sem_consultar(monkeypatch, consul
 
     assert isinstance(resultado, Decimal)
     assert resultado.is_nan()
+
+
+@pytest.mark.parametrize(
+    ("argumentos", "consulta", "alternativa"),
+    [
+        (
+            {"ultimos": 12},
+            "/dados/ultimos/12?formato=json",
+            "/dados/ultimos/12",
+        ),
+        (
+            {"inicio": "30-05-2024", "fim": "31-05-2024"},
+            "/dados?formato=json&dataInicial=30/05/2024&dataFinal=31/05/2024",
+            "/dados?dataInicial=30/05/2024&dataFinal=31/05/2024",
+        ),
+    ],
+)
+def test_sgs_304_consulta_a_url_sem_formato(
+    monkeypatch, argumentos, consulta, alternativa
+):
+    urls = []
+
+    def buscar(self, url, **kwargs):
+        urls.append(url)
+        resposta = requests.Response()
+        resposta.status_code = 304 if len(urls) == 1 else 200
+        resposta._content = b'[{"data":"31/05/2024","valor":"10.40"}]'
+        return resposta
+
+    monkeypatch.setattr(requests.Session, "get", buscar)
+
+    resultado = yd.selic.over_serie(**argumentos)
+
+    assert resultado.rows() == [(dt.date(2024, 5, 31), Decimal("0.1040"))]
+    base = f"{sgs.URL_BASE}{sgs.SerieSGS.SELIC_OVER.value}"
+    assert urls == [base + consulta, base + alternativa]

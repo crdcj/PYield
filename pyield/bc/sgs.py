@@ -72,7 +72,18 @@ class SerieSGS(Enum):
 
 def _chamar_api(url_api: str) -> list[dict[str, str]]:
     # Consulta inédita leva 4-5 s até o primeiro byte (medido em 11/2026).
-    resposta = requisitar(url_api, timeout_leitura=15)
+    try:
+        resposta = requisitar(url_api, timeout_leitura=15)
+    except requests.HTTPError as erro:
+        if (
+            erro.response is None
+            or erro.response.status_code != HTTPStatus.NOT_MODIFIED
+        ):
+            raise
+        # O SGS responde 304 sem corpo a algumas URLs (medido em 12/2026). JSON é o
+        # formato padrão, então a URL sem ``formato`` traz os mesmos dados.
+        url_alternativa = url_api.replace("formato=json", "").replace("?&", "?")
+        resposta = requisitar(url_alternativa.removesuffix("?"), timeout_leitura=15)
     return resposta.json()
 
 
