@@ -85,9 +85,7 @@ def test_contratos_reproduzem_referencia_historica(monkeypatch, cpm_fixture):
     resposta = requests.Response()
     resposta.status_code = 200
     resposta._content = (DIRETORIO_DADOS / "SPRD250129.zip").read_bytes()
-    monkeypatch.setattr(
-        modulo_contratos.boletim._SESSAO, "get", lambda *a, **kw: resposta
-    )
+    monkeypatch.setattr(requests.Session, "get", lambda *a, **kw: resposta)
     monkeypatch.setattr(
         modulo_contratos,
         "_buscar_csv",

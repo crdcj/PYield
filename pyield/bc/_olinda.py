@@ -1,7 +1,6 @@
 """Helpers compartilhados para acesso à API OData do BCB (olinda.bcb.gov.br)."""
 
 import polars as pl
-import requests
 
 from pyield._internal.retry import requisitar
 
@@ -20,7 +19,7 @@ def montar_url(url_base: str, parametros: dict[str, str]) -> str:
 
 def buscar_csv(url: str) -> bytes:
     """Busca CSV da API OData do BCB."""
-    r = requisitar(requests.get, url, timeout_leitura=5)
+    r = requisitar(url, timeout_leitura=5)
     return r.content
 
 

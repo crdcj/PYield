@@ -86,13 +86,13 @@ def test_vna_le_relatorio_antigo_com_varias_paginas(
 
 
 def test_vna_sem_arquivo_na_fonte_retorna_nan(monkeypatch: pytest.MonkeyPatch) -> None:
-    def buscar(url: str, **kwargs: object) -> requests.Response:
+    def buscar(self: object, url: str, **kwargs: object) -> requests.Response:
         resposta = requests.Response()
         resposta.status_code = 400
         resposta.url = url
         return resposta
 
-    monkeypatch.setattr(lft.requests, "get", buscar)
+    monkeypatch.setattr(requests.Session, "get", buscar)
 
     assert yd.lft.vna.valor("03-06-2024").is_nan()
 

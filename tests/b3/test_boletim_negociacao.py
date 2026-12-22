@@ -74,9 +74,7 @@ def test_baixar_zip_descarta_zip_invalido(monkeypatch):
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr(
-        modulo_boletim._SESSAO, "get", lambda *_args, **_kwargs: Resposta()
-    )
+    monkeypatch.setattr(requests.Session, "get", lambda *_args, **_kwargs: Resposta())
 
     resultado = modulo_boletim.baixar_zip(dt.date(2026, 1, 13), False)
 

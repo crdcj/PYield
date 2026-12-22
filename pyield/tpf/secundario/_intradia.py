@@ -3,7 +3,6 @@
 import datetime as dt
 
 import polars as pl
-import requests
 
 from pyield import du, relogio
 from pyield._internal.br_numbers import float_br, inteiro_br, taxa_br
@@ -22,7 +21,7 @@ def _buscar_csv_intradia() -> bytes:
     data_formatada = hoje.strftime("%d-%m-%Y")
     url = f"{URL_BASE_TEMPO_REAL}{data_formatada}"
     # API costuma levar ~10s; 4,4 s medido fora do pregão em 11/2026.
-    resposta = requisitar(requests.get, url, timeout_leitura=15)
+    resposta = requisitar(url, timeout_leitura=15)
     return resposta.content
 
 

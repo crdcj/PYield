@@ -236,7 +236,7 @@ def _baixar_texto(data_arquivo: dt.date) -> str | None:
     url = url_base + url_file
 
     try:
-        response = requisitar(requests.get, url, timeout_leitura=5)
+        response = requisitar(url, timeout_leitura=5)
     except requests.HTTPError as erro:
         # O BCB responde 400 quando não tem o arquivo da data (medido em 12/2026).
         resposta = erro.response

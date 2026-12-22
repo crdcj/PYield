@@ -1,7 +1,6 @@
 """Instituições credenciadas como dealers pelo Tesouro Nacional."""
 
 import polars as pl
-import requests
 
 from pyield import relogio
 from pyield._internal import converters as cv
@@ -20,7 +19,7 @@ ESQUEMA_SAIDA = {
 
 def _buscar_dealers() -> dict:
     """Busca os dados brutos de dealers na API do Tesouro Nacional."""
-    resposta = requisitar(requests.get, URL_API, timeout_leitura=5)
+    resposta = requisitar(URL_API, timeout_leitura=5)
     return resposta.json()
 
 

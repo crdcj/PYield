@@ -2,7 +2,6 @@ import functools
 from typing import Literal
 
 import polars as pl
-import requests
 
 from pyield._internal.retry import requisitar
 from pyield.relogio import agora
@@ -26,7 +25,7 @@ def _carregar_arquivo_github(url_arquivo: str) -> pl.DataFrame:
     """
     # 1. Baixa os bytes usando requests (já lida com redirects e proxies do sistema)
     # Adicionando timeout para não travar o processo indefinidamente
-    response = requisitar(requests.get, url_arquivo, timeout_leitura=5)
+    response = requisitar(url_arquivo, timeout_leitura=5)
 
     # 2. O Polars lê o buffer como se fosse um arquivo local
     return pl.read_parquet(response.content)

@@ -28,8 +28,8 @@ def _buscar_calendario(ano: int) -> bytes:
     with requests.Session() as sessao:
         sessao.mount(_URL, _AdaptadorFGV())
         resposta = requisitar(
-            sessao.get,
             _URL,
+            sessao=sessao,
             params={
                 "field_indice_target_id": "128",
                 "field_divulgacao_data_value": f"{ano}-01-01",

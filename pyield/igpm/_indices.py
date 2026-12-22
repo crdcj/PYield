@@ -5,7 +5,6 @@ import json
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 import polars as pl
-import requests
 
 from pyield import relogio
 from pyield._internal.converters import converter_datas
@@ -24,7 +23,7 @@ _ESQUEMA = {"competencia": pl.Date, "indice": _TIPO_INDICE}
 def _buscar_historico() -> bytes:
     """Busca o JSON bruto das variações mensais compatíveis com o número-índice."""
     # Mesmo limite das demais consultas ao SGS, medido em 11/2026.
-    resposta = requisitar(requests.get, _URL_VARIACOES, timeout_leitura=15)
+    resposta = requisitar(_URL_VARIACOES, timeout_leitura=15)
     return resposta.content
 
 

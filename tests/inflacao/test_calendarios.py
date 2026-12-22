@@ -102,13 +102,13 @@ def test_paginacao_ipca_sem_cache(monkeypatch):
         def raise_for_status(self):
             pass
 
-    def buscar(url, *, params, timeout):
+    def buscar(self, url, *, params, timeout):
         chamadas.append(params["page"])
         assert url == f"{ibge._URL}/{ipca._PRODUTO_IPCA}"
         assert timeout == (5, 5)
         return Resposta(params["page"])
 
-    monkeypatch.setattr(ibge.requests, "get", buscar)
+    monkeypatch.setattr(requests.Session, "get", buscar)
     primeira = yd.ipca.calendario(2026)
     assert yd.ipca.calendario(2026).equals(primeira)
     assert chamadas == [1, 2, 1, 2]
@@ -128,7 +128,7 @@ def test_paginacao_invalida(monkeypatch):
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr(ibge.requests, "get", lambda *_, **__: Resposta())
+    monkeypatch.setattr(requests.Session, "get", lambda *_, **__: Resposta())
     with pytest.raises(ValueError, match="Paginação"):
         yd.ipca.calendario(2026)
 

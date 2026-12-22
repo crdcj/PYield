@@ -4,7 +4,6 @@ import datetime as dt
 import json
 
 import polars as pl
-import requests
 
 from pyield._internal.retry import requisitar
 
@@ -16,7 +15,6 @@ def _buscar_calendario(produto: int) -> list[bytes]:
     pagina = 1
     while True:
         resposta = requisitar(
-            requests.get,
             f"{_URL}/{produto}",
             params={"qtd": 100, "page": pagina},
             timeout_leitura=5,

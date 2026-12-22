@@ -3,7 +3,6 @@
 import io
 import zipfile as zf
 
-import requests
 from lxml import html
 
 from pyield._internal.retry import requisitar
@@ -15,7 +14,7 @@ _URL_PAGINA_RMD = (
 
 def _buscar_conteudo(url: str) -> bytes:
     """Busca o conteúdo de uma URL, seguindo redirects."""
-    resposta = requisitar(requests.get, url, timeout_leitura=5)
+    resposta = requisitar(url, timeout_leitura=5)
     return resposta.content
 
 

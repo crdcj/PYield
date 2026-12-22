@@ -8,7 +8,6 @@ from pathlib import Path
 
 import polars as pl
 import polars.selectors as cs
-import requests
 
 from pyield import relogio
 from pyield._internal.br_numbers import float_br, taxa_br
@@ -39,7 +38,7 @@ def _nome_arquivo_mensal(data: DateLike, extragrupo: bool = False) -> str:
 
 
 def _baixar_url_zip(url_arquivo: str) -> bytes:
-    return requisitar(requests.get, url_arquivo, timeout_leitura=5).content
+    return requisitar(url_arquivo, timeout_leitura=5).content
 
 
 def baixar_zip(data: DateLike, extragrupo: bool = False) -> bytes:

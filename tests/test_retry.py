@@ -1,7 +1,9 @@
 """Limites e Retry-After exercitados pelas consultas públicas."""
 
 import importlib
+import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 import requests
@@ -163,3 +165,61 @@ def test_consultas_separam_conexao_e_leitura(monkeypatch, consultar, timeout_esp
 
     assert capturado.value is erro
     assert timeouts == [timeout_esperado]
+
+
+@pytest.fixture
+def sessoes(monkeypatch):
+    """Registra a sessão e os cookies enviados em cada consulta."""
+    usadas = []
+    monkeypatch.setattr(retry, "_estado", retry._EstadoThread())
+
+    def enviar(self, requisicao, **kwargs):
+        usadas.append((self, requisicao.headers.get("Cookie")))
+        self.cookies.set("visita", "1")
+        resposta = requests.Response()
+        resposta.status_code = 200
+        resposta._content = b"[]"
+        return resposta
+
+    monkeypatch.setattr(requests.Session, "send", enviar)
+    return usadas
+
+
+def test_consultas_da_thread_reutilizam_sessao_sem_cookies(sessoes):
+    yd.selic.meta_serie(ultimos=1)
+    yd.ptax_serie(ultimos=1)
+
+    (primeira, _), (segunda, cookies) = sessoes
+    assert segunda is primeira
+    assert cookies is None
+
+
+def test_cada_thread_tem_sua_sessao(sessoes):
+    yd.selic.meta_serie(ultimos=1)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        executor.submit(yd.selic.meta_serie, ultimos=1).result()
+
+    (principal, _), (outra, _) = sessoes
+    assert outra is not principal
+
+
+def test_sessao_e_trocada_em_outro_processo(monkeypatch, sessoes):
+    yd.selic.meta_serie(ultimos=1)
+    pid = os.getpid()
+    monkeypatch.setattr(os, "getpid", lambda: pid + 1)
+    yd.selic.meta_serie(ultimos=1)
+
+    (do_pai, _), (do_filho, _) = sessoes
+    assert do_filho is not do_pai
+
+
+@pytest.mark.parametrize(("ociosidade", "mesma"), [(60, True), (61, False)])
+def test_sessao_ociosa_e_trocada(monkeypatch, sessoes, ociosidade, mesma):
+    relogio = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: relogio[0])
+    yd.selic.meta_serie(ultimos=1)
+    relogio[0] += ociosidade
+    yd.selic.meta_serie(ultimos=1)
+
+    (antes, _), (depois, _) = sessoes
+    assert (depois is antes) is mesma

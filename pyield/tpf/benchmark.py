@@ -22,7 +22,6 @@ Exemplo de resposta JSON da API:
 import logging
 
 import polars as pl
-import requests
 
 from pyield import relogio
 from pyield._internal.retry import requisitar
@@ -38,7 +37,7 @@ def _buscar_json_api(incluir_historico: bool) -> dict:
     """Busca os dados brutos de benchmarks na API do Tesouro Nacional."""
     param = "S" if incluir_historico else "N"
     url = f"{URL_BASE_API}?incluir_historico={param}"
-    resposta = requisitar(requests.get, url, timeout_leitura=5)
+    resposta = requisitar(url, timeout_leitura=5)
     return resposta.json()
 
 

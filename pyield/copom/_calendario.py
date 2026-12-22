@@ -4,7 +4,6 @@ import json
 import re
 
 import polars as pl
-import requests
 
 from pyield import du, relogio
 from pyield._internal.converters import converter_datas
@@ -30,14 +29,12 @@ _SCHEMA = {
 
 
 def _buscar_atas() -> bytes:
-    resposta = requisitar(
-        requests.get, _URL_ATAS, params={"quantidade": 500}, timeout_leitura=5
-    )
+    resposta = requisitar(_URL_ATAS, params={"quantidade": 500}, timeout_leitura=5)
     return resposta.content
 
 
 def _buscar_calendario() -> bytes:
-    resposta = requisitar(requests.get, _URL_ICS, timeout_leitura=5)
+    resposta = requisitar(_URL_ICS, timeout_leitura=5)
     return resposta.content
 
 

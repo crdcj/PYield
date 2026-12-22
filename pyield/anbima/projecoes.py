@@ -57,7 +57,7 @@ class ProjecaoIndicador:
 
 def _buscar_projecoes() -> bytes:
     try:
-        resposta = requisitar(requests.get, _URL, params=_PARAMETROS, timeout_leitura=5)
+        resposta = requisitar(_URL, params=_PARAMETROS, timeout_leitura=5)
     except requests.exceptions.RequestException as e:
         raise ConnectionError(f"Erro ao acessar as projeções da ANBIMA: {e}") from e
     return resposta.content

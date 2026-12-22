@@ -13,7 +13,6 @@ não descartar contratos de reuniões ainda ausentes do calendário.
 import datetime as dt
 
 import polars as pl
-import requests
 
 from pyield import copom, du
 from pyield._internal.converters import converter_datas
@@ -66,8 +65,8 @@ def _buscar_csv(data: dt.date) -> bytes:
     # POST de exportação de dados por data; seguro de repetir.
     # Export da B3 leva 2-9 s, com picos de até 40 s (medido em 11/2026).
     resposta = requisitar(
-        requests.post,
         url,
+        metodo="post",
         params=parametros,
         json=carga,
         headers=cabecalhos,

@@ -9,7 +9,6 @@ Exemplo de página HTML:
 import datetime as dt
 
 import polars as pl
-import requests
 from lxml.html import HtmlElement, HTMLParser
 from lxml.html import fromstring as html_fromstring
 
@@ -32,7 +31,7 @@ def _buscar_conteudo_url(data_referencia: dt.date) -> bytes:
     }
 
     # POST de consulta histórica por data; seguro de repetir.
-    resposta = requisitar(requests.post, URL_IMA, data=payload, timeout_leitura=5)
+    resposta = requisitar(URL_IMA, metodo="post", data=payload, timeout_leitura=5)
     if "Não há dados disponíveis" in resposta.text:
         return b""
     return resposta.content

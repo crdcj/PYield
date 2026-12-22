@@ -7,7 +7,6 @@ import pytest
 import requests
 
 import pyield as yd
-from pyield.tpf.titulos import _lft_vna as _lft  # noqa: PLC2701
 from pyield.tpf.titulos import _ntnb_vna as _ntnb  # noqa: PLC2701
 from pyield.tpf.titulos import _ntnc_vna as _ntnc  # noqa: PLC2701
 from pyield.tpf.titulos import _vna_ntnb_ntnc  # noqa: PLC2701
@@ -96,7 +95,7 @@ def test_lft_baixa_a_cada_consulta_e_propaga_erro(monkeypatch):
     chamadas = []
     falhar = False
 
-    def buscar(url, **kwargs):
+    def buscar(self, url, **kwargs):
         chamadas.append(url)
         if falhar:
             raise requests.HTTPError("falha de atualização")
@@ -105,7 +104,7 @@ def test_lft_baixa_a_cada_consulta_e_propaga_erro(monkeypatch):
             text=texto, status_code=200, raise_for_status=lambda: None
         )
 
-    monkeypatch.setattr(_lft.requests, "get", buscar)
+    monkeypatch.setattr(requests.Session, "get", buscar)
     assert yd.lft.vna.valor("31-05-2024") == Decimal(1)
     assert yd.lft.vna.valor("29-05-2024") == Decimal(2)
     assert yd.lft.vna.valor("31-05-2024") == Decimal(3)

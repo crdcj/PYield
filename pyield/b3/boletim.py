@@ -34,7 +34,6 @@ import zipfile
 from pathlib import Path
 
 import polars as pl
-import requests
 from lxml import etree
 
 import pyield._internal.converters as cv
@@ -103,11 +102,12 @@ COLUNAS_PRICE_REPORT: list[tuple[str, str, type[pl.DataType]]] = [
 SCHEMA_PRICE_REPORT = pl.Schema({nome: tipo for _, nome, tipo in COLUNAS_PRICE_REPORT})
 
 logger = logging.getLogger(__name__)
-_SESSAO = requests.Session()
-_SESSAO.headers["User-Agent"] = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-    " (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36"
-)
+_CABECALHOS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        " (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36"
+    )
+}
 
 
 def baixar_zip(data: DateLike, boletim_completo: bool = False) -> bytes:
@@ -150,7 +150,7 @@ def baixar_zip(data: DateLike, boletim_completo: bool = False) -> bytes:
     prefixo = "PR" if boletim_completo else "SPRD"
     url = f"https://www.b3.com.br/pesquisapregao/download?filelist={prefixo}{data_str}.zip"
 
-    resposta = requisitar(_SESSAO.get, url, timeout_leitura=5)
+    resposta = requisitar(url, headers=_CABECALHOS, timeout_leitura=5)
 
     if not _zip_valido(resposta.content):
         return bytes()

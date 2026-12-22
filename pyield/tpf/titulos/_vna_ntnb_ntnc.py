@@ -14,7 +14,6 @@ from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from typing import Literal
 
 import polars as pl
-import requests
 
 from pyield import igpm, ipca
 from pyield._internal.converters import converter_datas
@@ -47,7 +46,7 @@ _ESQUEMA_CONTEXTO = {
 
 def _buscar_conteudo(url: str) -> bytes:
     """Busca o conteúdo bruto de uma URL do Tesouro Nacional."""
-    resposta = requisitar(requests.get, url, timeout_leitura=5)
+    resposta = requisitar(url, timeout_leitura=5)
     return resposta.content
 
 

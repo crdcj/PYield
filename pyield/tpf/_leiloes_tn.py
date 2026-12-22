@@ -160,9 +160,7 @@ def _buscar_dados_leiloes(
     if ano_inicial is not None:
         parametros["anoinicial"] = str(ano_inicial)
 
-    resposta = requisitar(
-        requests.get, endpoint_api, params=parametros, timeout_leitura=5
-    )
+    resposta = requisitar(endpoint_api, params=parametros, timeout_leitura=5)
     return resposta.json().get("registros") or []
 
 
