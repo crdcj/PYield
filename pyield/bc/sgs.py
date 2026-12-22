@@ -99,7 +99,7 @@ def _montar_url_ultimos(serie: SerieSGS, n: int) -> str:
 
 
 def _buscar_api(url_api: str) -> pl.DataFrame:
-    """Busca dados da API e retorna DataFrame bruto {data, valor}."""
+    """Busca dados da API e retorna DataFrame bruto {data, valor}, por data."""
     try:
         dados = _chamar_api(url_api)
     except requests.exceptions.HTTPError as e:
@@ -110,9 +110,11 @@ def _buscar_api(url_api: str) -> pl.DataFrame:
     if not dados:
         return pl.DataFrame(schema=ESQUEMA_BRUTO)
 
-    return pl.from_dicts(dados).select(
-        pl.col("data").str.to_date("%d/%m/%Y"),
-        "valor",
+    # Em ``ultimos``, o SGS inverte a ordem de algumas séries, como a Selic Over.
+    return (
+        pl.from_dicts(dados)
+        .select(pl.col("data").str.to_date("%d/%m/%Y"), "valor")
+        .sort("data")
     )
 
 

@@ -444,3 +444,21 @@ def test_sgs_304_consulta_a_url_sem_formato(
     assert resultado.rows() == [(dt.date(2024, 5, 31), Decimal("0.1040"))]
     base = f"{sgs.URL_BASE}{sgs.SerieSGS.SELIC_OVER.value}"
     assert urls == [base + consulta, base + alternativa]
+
+
+@pytest.mark.parametrize(
+    "consultar", [yd.selic.over_serie, yd.di_over_serie, yd.ptax_serie]
+)
+def test_ultimos_vem_em_ordem_crescente_de_data(monkeypatch, consultar):
+    decrescente = [
+        {"data": "31/05/2024", "valor": "10.40"},
+        {"data": "29/05/2024", "valor": "10.40"},
+        {"data": "28/05/2024", "valor": "10.40"},
+    ]
+    monkeypatch.setattr(sgs, "_chamar_api", lambda _: decrescente)
+
+    assert consultar(ultimos=3)["data"].to_list() == [
+        dt.date(2024, 5, 28),
+        dt.date(2024, 5, 29),
+        dt.date(2024, 5, 31),
+    ]
