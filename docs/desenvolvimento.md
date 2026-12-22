@@ -162,6 +162,10 @@ failed jobs** na execução do workflow. Não recrie a tag depois que a versão
 chegou ao PyPI: o PyPI não aceita reenviar a mesma versão. Nesse caso, publique
 uma nova versão de correção.
 
+A exceção é a etapa **docs**: se o site já tiver sido enviado como artefato,
+repetir a etapa falha com `Multiple artifacts named "github-pages"`. Publique a
+documentação em uma execução nova, com `gh workflow run docs.yml`.
+
 Acompanhe a execução na aba **Actions** do repositório ou com:
 
 ```sh
