@@ -462,3 +462,20 @@ def test_ultimos_vem_em_ordem_crescente_de_data(monkeypatch, consultar):
         dt.date(2024, 5, 29),
         dt.date(2024, 5, 31),
     ]
+
+
+def test_indice_igpm_contorna_304_do_sgs(monkeypatch):
+    urls = []
+
+    def buscar(self, url, **kwargs):
+        urls.append(url)
+        resposta = requests.Response()
+        resposta.status_code = 304 if len(urls) == 1 else 200
+        resposta._content = b'[{"data":"01/08/1994","valor":"3.94"}]'
+        return resposta
+
+    monkeypatch.setattr(requests.Session, "get", buscar)
+
+    assert yd.igpm.indice("01-08-1994") == Decimal("100.000")
+    base = f"{sgs.URL_BASE}28655/dados"
+    assert urls == [f"{base}?formato=json", base]

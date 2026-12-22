@@ -8,8 +8,8 @@ import polars as pl
 
 from pyield import relogio
 from pyield._internal.converters import converter_datas
-from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike, any_is_empty
+from pyield.bc.sgs import requisitar_sgs
 
 _URL_VARIACOES = (
     "https://api.bcb.gov.br/dados/serie/bcdata.sgs.28655/dados?formato=json"
@@ -22,9 +22,7 @@ _ESQUEMA = {"competencia": pl.Date, "indice": _TIPO_INDICE}
 
 def _buscar_historico() -> bytes:
     """Busca o JSON bruto das variações mensais compatíveis com o número-índice."""
-    # Mesmo limite das demais consultas ao SGS, medido em 11/2026.
-    resposta = requisitar(_URL_VARIACOES, timeout_leitura=15)
-    return resposta.content
+    return requisitar_sgs(_URL_VARIACOES).content
 
 
 def _parsear_historico(conteudo: bytes) -> list[dict[str, str]]:

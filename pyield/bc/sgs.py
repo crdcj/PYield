@@ -70,21 +70,25 @@ class SerieSGS(Enum):
 # ── Infraestrutura de acesso à API SGS ──────────────────────────────
 
 
-def _chamar_api(url_api: str) -> list[dict[str, str]]:
+def requisitar_sgs(url_api: str) -> requests.Response:
+    """Consulta o SGS e contorna as respostas 304 sem corpo."""
     # Consulta inédita leva 4-5 s até o primeiro byte (medido em 11/2026).
     try:
-        resposta = requisitar(url_api, timeout_leitura=15)
+        return requisitar(url_api, timeout_leitura=15)
     except requests.HTTPError as erro:
         if (
             erro.response is None
             or erro.response.status_code != HTTPStatus.NOT_MODIFIED
         ):
             raise
-        # O SGS responde 304 sem corpo a algumas URLs (medido em 12/2026). JSON é o
-        # formato padrão, então a URL sem ``formato`` traz os mesmos dados.
-        url_alternativa = url_api.replace("formato=json", "").replace("?&", "?")
-        resposta = requisitar(url_alternativa.removesuffix("?"), timeout_leitura=15)
-    return resposta.json()
+    # O SGS responde 304 sem corpo a algumas URLs (medido em 12/2026). JSON é o
+    # formato padrão, então a URL sem ``formato`` traz os mesmos dados.
+    url_alternativa = url_api.replace("formato=json", "").replace("?&", "?")
+    return requisitar(url_alternativa.removesuffix("?"), timeout_leitura=15)
+
+
+def _chamar_api(url_api: str) -> list[dict[str, str]]:
+    return requisitar_sgs(url_api).json()
 
 
 def _montar_url_intervalo(serie: SerieSGS, inicio: dt.date, fim: dt.date) -> str:
