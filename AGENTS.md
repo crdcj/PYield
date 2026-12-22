@@ -23,6 +23,10 @@ Antes de editar:
 - não refatore código adjacente por gosto;
 - não reverta mudanças existentes que você não fez.
 
+Antes de começar e antes de cada commit, rode `git fetch` e compare a `main` com
+`origin/main`. Se a `main` local estiver atrás, traga os commits primeiro: o
+`git status` sozinho não consulta o GitHub.
+
 ## Comandos Essenciais
 
 Use `uv run` para comandos de projeto:
