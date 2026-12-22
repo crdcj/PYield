@@ -50,6 +50,7 @@ nav:
       - Forwards (taxas a termo): forwards.md
   - Títulos Públicos Federais:
       - TPF: tpf.md
+      - Validação dos preços: validacao.md
       - LFT: lft.md
       - LTN: ltn.md
       - NTN-F: ntnf.md

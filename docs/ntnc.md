@@ -26,6 +26,12 @@ VNA, sem consultar a rede. Essas datas permitem selecionar a base e a projeção
 mensal na aplicação, inclusive quando operação e liquidação pertencem a
 vigências diferentes.
 
+O pró-rata do VNA segue a metodologia do Tesouro Nacional, em dias corridos. A
+ANBIMA usa outra metodologia nos PUs indicativos: distribui a variação do IGP-M
+em dias úteis. Por isso, fora do início da vigência (primeiro dia do mês), o PU
+calculado com `yd.ntnc.vna` pode diferir do PU de `yd.tpf.taxas`, mesmo com a
+mesma cotação.
+
 ### Consulta
 
 ```python

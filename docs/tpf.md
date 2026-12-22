@@ -104,6 +104,9 @@ As regras usadas para LTN, NTN-F, NTN-B, NTN-C e LFT estão na
 [metodologia da STN para os títulos ofertados em leilões primários](referencias/metodologia-calculo-tpf-stn.md).
 Para a NTN-B1, consulte a [metodologia específica do Tesouro Direto](referencias/metodologia-calculo-ntnb1.md).
 
+A [validação dos preços](validacao.md) compara os PUs calculados com todo o
+histórico da ANBIMA.
+
 ### Funções canônicas e analíticas
 
 Na precificação dos títulos, `pu` e `cotacao` reproduzem as regras oficiais

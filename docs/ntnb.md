@@ -31,6 +31,12 @@ pu = yd.ntnb.pu(yd.ntnb.vna.valor("14-08-2026"), cotacao)
 
 A seleção do VNA oficial ou projetado permanece explícita no consumidor.
 
+O pró-rata do VNA segue a metodologia do Tesouro Nacional, em dias corridos. A
+ANBIMA usa outra metodologia nos PUs indicativos: distribui a variação do IPCA
+em dias úteis. Por isso, fora do início da vigência (dia 15), o PU
+calculado com `yd.ntnb.vna` pode diferir do PU de `yd.tpf.taxas`, mesmo com a
+mesma cotação.
+
 ### Consulta
 
 ```python
