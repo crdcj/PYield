@@ -6,6 +6,7 @@ orientações de migração. Consulte também as
 
 | Versão | Principais mudanças |
 |---|---|
+| [0.67.7](release-0.67.7.md) | Último dia útil do ano deixa de contar como pregão também quando 31/12 cai no fim de semana, em `yd.b3.eh_pregao`, `yd.b3.pregao_anterior`, `yd.b3.proximo_pregao` e `yd.b3.ultimo_pregao`. |
 | [0.67.6](release-0.67.6.md) | Consultas seguidas à mesma fonte mais rápidas, com a conexão reaproveitada e sem guardar respostas; resposta 304 do SGS contornada; `yd.selic.over_serie` e `yd.di_over_serie` com `ultimos` em ordem crescente de data. |
 | [0.67.5](release-0.67.5.md) | `duration` e `dv01` dos títulos com vários fluxos cerca de duas vezes mais rápidas, e cotação, PU e taxa com 9% a 21% menos tempo, com os dias úteis dos fluxos contados de uma vez; resultados não mudam. |
 | [0.67.4](release-0.67.4.md) | Funções escalares de dias úteis e de títulos dezenas a centenas de vezes mais rápidas, sem mudar preços, cotações e taxas oficiais; `yd.futuro.historico` cerca de três vezes mais rápido; datas com ano de dois dígitos; data e hora com fuso lidas no horário de Brasília; `NaN` com taxas fora do domínio. |
