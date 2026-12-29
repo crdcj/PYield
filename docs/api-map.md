@@ -113,6 +113,7 @@ Visão geral das principais funções públicas do PYield.
     ├── taxa(data)
     ├── taxa_serie(inicio=None, fim=None, *, ultimos=None)
     ├── taxa_projetada()
+    ├── ultima_divulgacao()
     └── calendario(ano)
     ```
 

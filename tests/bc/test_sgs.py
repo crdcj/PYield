@@ -210,6 +210,7 @@ def test_igpm_namespace_publico():
         "indice",
         "indice_serie",
         "taxa_projetada",
+        "ultima_divulgacao",
         "calendario",
     ]
     assert yd.igpm.taxa is sgs.igpm_taxa

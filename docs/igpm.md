@@ -63,6 +63,22 @@ retorna `None`.
 projecao = yd.igpm.taxa_projetada()
 ```
 
+## Última divulgação da FGV
+
+O SGS/BCB pode receber o índice depois da divulgação pela FGV. Nesse
+intervalo, `yd.igpm.taxa()` retorna `Decimal("NaN")` para o mês, e
+`yd.igpm.ultima_divulgacao()` já traz a variação publicada pela FGV IBRE. O objeto
+informa `competencia` (primeiro dia do mês) e `taxa`, um `Decimal` com quatro casas
+na mesma unidade de `yd.igpm.taxa()`.
+
+```python
+divulgacao = yd.igpm.ultima_divulgacao()
+```
+
+A fonte é a planilha complementar do press release mais recente do IGP-M. Quando a
+FGV divulga o índice sem anexar a planilha, a função retorna o mês anterior: confira
+`competencia` antes de usar a taxa.
+
 ## Calendário de divulgação
 
 `yd.igpm.calendario(ano)` consulta as divulgações mensais na

@@ -70,7 +70,7 @@ uv add pyield
 | `yd.cpm` | módulo | Opções digitais do COPOM e análises derivadas | `contratos`, `probabilidades` |
 | `yd.ipca` | módulo | IPCA histórico e projetado | `indice`, `indice_serie`, `taxa`, `taxa_serie`, `taxa_projetada`, `calendario` |
 | `yd.ipca15` | módulo | Calendário de divulgação do IPCA-15 | `calendario` |
-| `yd.igpm` | módulo | IGP-M histórico e projetado | `taxa`, `taxa_serie`, `indice`, `indice_serie`, `taxa_projetada`, `calendario` |
+| `yd.igpm` | módulo | IGP-M histórico e projetado | `taxa`, `taxa_serie`, `indice`, `indice_serie`, `taxa_projetada`, `ultima_divulgacao`, `calendario` |
 | `yd.ptax(data)` | função | PTAX para uma data | |
 | `yd.ptax_serie(inicio, fim)` | função | Série histórica da PTAX | |
 | `yd.di_over(data)` | função | Taxa DI Over | |
