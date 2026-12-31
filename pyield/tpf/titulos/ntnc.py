@@ -26,6 +26,7 @@ from decimal import Decimal
 
 import polars as pl
 
+import pyield._internal.converters as conversores
 from pyield import du, interpolador
 from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
@@ -296,7 +297,7 @@ def cotacao(
         return Decimal("NaN")
 
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    soma = _utils.somar_vps(valores, dias_uteis, taxa, 10)
+    soma = _utils.somar_vps(pl.Series(valores), pl.Series(dias_uteis), taxa, 10)
     return truncar_decimal(soma, 4)
 
 
@@ -304,12 +305,8 @@ def _pagamentos_curva_zero(
     data_liquidacao: DateLike,
     data_vencimento: DateLike,
     curva_zero: pl.DataFrame,
-) -> tuple[list[float], list[int], list[float]]:
-    """Valor, prazo em dias úteis e taxa zero de cada pagamento.
-
-    Usa a curva fornecida, sem escolher seu indexador. Sem pagamentos, as
-    listas saem vazias.
-    """
+) -> pl.DataFrame:
+    """Prepara fluxos e taxas da curva fornecida, sem escolher seu indexador."""
     if not {"dias_uteis", "taxa_zero"}.issubset(curva_zero.columns):
         raise ValueError(
             "Curva zero deve conter as colunas 'dias_uteis' e 'taxa_zero'."
@@ -336,16 +333,16 @@ def _pagamentos_curva_zero(
             "Curva deve ter prazos inteiros positivos e taxas finitas > -1."
         )
 
-    valores, dias_uteis = _utils.valores_e_dias(
-        _fluxos, data_liquidacao, data_vencimento
-    )
+    liquidacao = conversores.converter_datas(data_liquidacao)
+    fluxos = fluxos_caixa(liquidacao, data_vencimento)
+    dias = du.contar(liquidacao, fluxos["data_pagamento"])
     flat_forward = interpolador.Interpolador(
         curva["dias_uteis"].cast(pl.Int64),
         curva["taxa_zero"],
         "flat_forward",
         extrapolar=True,
     )
-    return valores, dias_uteis, flat_forward(dias_uteis).to_list()
+    return fluxos.with_columns(dias_uteis=dias, taxa=flat_forward(dias))
 
 
 def cotacao_curva_zero(
@@ -407,12 +404,11 @@ def cotacao_curva_zero(
     """
     if any_is_empty(data_liquidacao, data_vencimento):
         return float("nan")
-    valores, dias_uteis, taxas = _pagamentos_curva_zero(
-        data_liquidacao, data_vencimento, curva_zero
-    )
-    if not valores:
+    pagamentos = _pagamentos_curva_zero(data_liquidacao, data_vencimento, curva_zero)
+    if pagamentos.is_empty():
         return float("nan")
-    return _utils.somar_vps(valores, dias_uteis, taxas, 10)
+    cotacao = _utils.cotacao_por_taxas(pagamentos)
+    return cotacao if math.isfinite(cotacao) else float("nan")
 
 
 def taxa_curva_zero(
@@ -472,19 +468,20 @@ def taxa_curva_zero(
     """
     if any_is_empty(data_liquidacao, data_vencimento):
         return float("nan")
-    valores, dias_uteis, taxas = _pagamentos_curva_zero(
-        data_liquidacao, data_vencimento, curva_zero
-    )
-    if not any(dias_uteis):
+    pagamentos = _pagamentos_curva_zero(data_liquidacao, data_vencimento, curva_zero)
+    if pagamentos.is_empty() or not (pagamentos["dias_uteis"] > 0).any():
         return float("nan")
-    alvo = _utils.somar_vps(valores, dias_uteis, taxas, 10)
+    alvo = _utils.cotacao_por_taxas(pagamentos)
     if not math.isfinite(alvo):
         return float("nan")
+
+    valores, dias_uteis = pagamentos["valor_pagamento"], pagamentos["dias_uteis"]
 
     def erro(taxa: float) -> float:
         return _utils.somar_vps(valores, dias_uteis, taxa, 10) - alvo
 
-    return _utils.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
+    taxas = pagamentos["taxa"].sort()
+    return _utils.encontrar_raiz(erro, intervalo=(float(taxas[0]), float(taxas[-1])))
 
 
 def pu(

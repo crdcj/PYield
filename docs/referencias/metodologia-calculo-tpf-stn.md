@@ -114,12 +114,12 @@ A regra foi conferida no Excel 16.115 para macOS. Um modelo com a leitura de
 - nenhuma das 300.000 taxas de quatro casas percentuais, obtidas por
   `percentual / 100`, foi truncada para a casa anterior.
 
-Nos títulos com vários fluxos, o prazo de cada fluxo é truncado com aritmética
-inteira, e o valor presente é arredondado diretamente sobre o binário. Esses
-valores são intermediários e não ficam sobre uma fronteira. Em 20.000 cotações de
-NTN-B, comparadas com o mesmo cálculo feito em `Decimal` com 50 dígitos, o
-resultado final foi idêntico. A taxa de entrada e o resultado final desses títulos
-passam pela regra dos 15 dígitos.
+Nos títulos com cupom, o prazo e o valor presente de cada fluxo são calculados
+em séries do Polars, cujo truncamento e arredondamento operam diretamente sobre
+o binário. Esses valores são intermediários e não ficam sobre uma fronteira. Em
+120.000 precificações de NTN-B e NTN-F, comparadas com a regra dos 15 dígitos
+aplicada a todos os passos, a cotação e o PU finais foram idênticos. A taxa de
+entrada e o resultado final desses títulos passam pela regra dos 15 dígitos.
 
 ## VNA-base mensal da NTN-B
 

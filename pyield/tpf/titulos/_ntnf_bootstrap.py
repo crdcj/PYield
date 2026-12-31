@@ -11,7 +11,6 @@ from pyield._internal.types import ArrayLike, DateLike, DatesLike
 from pyield.interpolador import Interpolador
 
 from . import _utils
-from ._ntnf_fluxos import fluxos
 
 TOLERANCIA_PRECO = 1e-12
 
@@ -46,7 +45,11 @@ def _calibrar_zero(  # noqa: PLR0917
     taxas: list[float],
     prazo: int,
 ) -> float:
-    valores, prazos = _utils.valores_e_dias(fluxos, liquidacao, vencimento)
+    from pyield.tpf.titulos.ntnf import fluxos_caixa  # noqa: PLC0415
+
+    fluxos = fluxos_caixa(liquidacao, vencimento)
+    prazos = du.contar(liquidacao, fluxos["data_pagamento"]).to_list()
+    valores = fluxos["valor_pagamento"].to_list()
     alvo = sum(cf / (1 + tir) ** (t / 252) for cf, t in zip(valores, prazos))
     anterior = dias[-1] if dias else 0
     desconto = (1 + taxas[-1]) ** (-anterior / 252) if dias else 1.0
@@ -144,6 +147,8 @@ def taxas_zero_forwards(  # noqa: PLR0917
         arredondamentos e truncamentos. As datas contratuais seguem a convenção
         de ``ntnf.fluxos_caixa``. Vencimentos até a liquidação são ignorados.
     """
+    from pyield.tpf.titulos.ntnf import datas_pagamento  # noqa: PLC0415
+
     liquidacao = conversores.converter_datas(data_liquidacao)
     ltn = _preparar_titulos(liquidacao, vencimentos_ltn, taxas_ltn, "LTN")
     ntnf = _preparar_titulos(liquidacao, vencimentos_ntnf, taxas_ntnf, "NTN-F")
@@ -176,7 +181,7 @@ def taxas_zero_forwards(  # noqa: PLR0917
         dias.append(prazo)
         taxas.append(zero)
         if incluir_cupons and titulo == "NTN-F":
-            cupons.update(_utils.datas_semestrais(liquidacao, vencimento))
+            cupons.update(datas_pagamento(liquidacao, vencimento).to_list())
     curva = pl.DataFrame(
         {"data_vencimento": datas, "dias_uteis": dias, "taxa_zero": taxas},
         schema=esquema,

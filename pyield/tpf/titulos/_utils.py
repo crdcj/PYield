@@ -424,17 +424,15 @@ def encontrar_raiz(
 
 
 def somar_vps(
-    valores: list[float],
-    dias_uteis: list[int],
-    taxas: list[float] | float,
+    valores: pl.Series,
+    dias_uteis: pl.Series,
+    taxas: pl.Series | float,
     casas: int,
 ) -> float:
     """Soma os fluxos descontados pela regra da STN.
 
     O prazo de cada fluxo é DU / 252 truncado em 14 casas, e cada valor
-    presente é arredondado em ``casas`` decimais antes da soma. Retorna NaN se
-    alguma taxa for NaN ou menor ou igual a -1, ou quando o desconto excede o
-    alcance do float.
+    presente é arredondado em ``casas`` decimais antes da soma.
 
     Args:
         valores: Valor de cada fluxo.
@@ -442,17 +440,19 @@ def somar_vps(
         taxas: Taxa única ou uma taxa por fluxo, em decimal.
         casas: Casas decimais do arredondamento de cada valor presente.
     """
-    if not isinstance(taxas, list):
-        taxas = [taxas] * len(valores)
-    if not all(taxa > -1 for taxa in taxas):
-        return float("nan")
-    escala = 10**casas
-    try:
-        # O prazo é truncado em inteiros, sem o resíduo binário da divisão
-        return sum(
-            round(valor / (1 + taxa) ** (dias * 10**14 // 252 / 10**14) * escala)
-            / escala
-            for valor, dias, taxa in zip(valores, dias_uteis, taxas)
-        )
-    except (OverflowError, ZeroDivisionError):
-        return float("nan")
+    anos_uteis = truncar(dias_uteis / 252, 14)
+    return float((valores / (1 + taxas) ** anos_uteis).round(casas).sum())
+
+
+def cotacao_por_taxas(pagamentos: pl.DataFrame) -> float:
+    """
+    Soma os valores presentes dos fluxos, arredondados na 10ª casa decimal.
+
+    Args:
+        pagamentos: DataFrame com uma linha por fluxo e as colunas
+            ``valor_pagamento`` (Float64), ``dias_uteis`` (Int64) e
+            ``taxa`` (Float64) alinhadas por linha.
+    """
+    return somar_vps(
+        pagamentos["valor_pagamento"], pagamentos["dias_uteis"], pagamentos["taxa"], 10
+    )

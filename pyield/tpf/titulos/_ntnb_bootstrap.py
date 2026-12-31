@@ -11,7 +11,6 @@ from pyield import du
 from pyield._internal.types import ArrayLike, DateLike, DatesLike, any_is_empty
 
 from . import _utils
-from ._ntnb_fluxos import fluxos
 
 MAX_EXPANSOES_INTERVALO = 32
 
@@ -94,11 +93,11 @@ def _bootstrap(
     taxas_zero_vencimentos = []
     indice_vertice = 0
 
-    for vencimento, taxa_tir, (datas, valores) in zip(
+    for vencimento, taxa_tir, fluxos in zip(
         titulos["data_vencimento"], titulos["taxa_tir"], fluxos_titulos, strict=True
     ):
         taxa_forward = _calibrar_taxa_forward(
-            [(dias_por_data[data], valor) for data, valor in zip(datas, valores)],
+            [(dias_por_data[data], valor) for data, valor in zip(*fluxos)],
             taxa_tir,
             descontos,
             dias_anterior,
@@ -165,11 +164,6 @@ def taxas_zero(
         Para cada NTN-B, a taxa forward calibrada é mantida constante desde o
         vencimento anterior até o seu vencimento. A primeira taxa forward começa
         na TIR do título mais curto.
-
-        Como a curva reproduz cada título exatamente, uma diferença pequena
-        entre as TIRs de vencimentos próximos aparece ampliada na taxa forward do
-        trecho entre eles e, em sentido contrário, na do trecho seguinte. A taxa
-        zero, que acumula os trechos, é bem menos sensível.
 
         A taxa zero é obtida acumulando os fatores dos trechos calibrados:
 
@@ -360,6 +354,8 @@ def taxas_zero(
         >>> 0 < flat_forward(du_intermediario) < 1
         True
     """
+    from pyield.tpf.titulos.ntnb import _fluxos  # noqa: PLC0415
+
     schema_vazio = {
         "data_vencimento": pl.Date,
         "dias_uteis": pl.Int64,
@@ -384,6 +380,6 @@ def taxas_zero(
         "data_vencimento"
     )
     fluxos_titulos = [
-        fluxos(liquidacao, vencimento) for vencimento in titulos["data_vencimento"]
+        _fluxos(liquidacao, vencimento) for vencimento in titulos["data_vencimento"]
     ]
     return _bootstrap(liquidacao, titulos, fluxos_titulos)

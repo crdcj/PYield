@@ -34,7 +34,9 @@ from pyield.tpf.titulos._ntnf_bootstrap import (
 )
 
 from . import _utils
-from ._ntnf_fluxos import VALOR_CUPOM, VALOR_FINAL, fluxos
+
+VALOR_CUPOM = 48.80885
+VALOR_FINAL = 1048.80885
 
 _SCHEMA_TAXAS_ZERO = {
     "data_vencimento": pl.Date,
@@ -234,6 +236,13 @@ def datas_pagamento(
     return _utils.gerar_datas_pagamento(data_liquidacao, data_vencimento)
 
 
+def _fluxos(
+    liquidacao: dt.date, vencimento: dt.date
+) -> tuple[list[dt.date], list[float]]:
+    """Datas e valores dos pagamentos da NTN-F após a liquidação."""
+    return _utils.fluxos_semestrais(liquidacao, vencimento, VALOR_CUPOM, VALOR_FINAL)
+
+
 def fluxos_caixa(
     data_liquidacao: DateLike,
     data_vencimento: DateLike,
@@ -276,7 +285,7 @@ def fluxos_caixa(
         │ 2027-01-01     ┆ 1048.80885      │
         └────────────────┴─────────────────┘
     """
-    return _utils.montar_fluxos_caixa(fluxos, data_liquidacao, data_vencimento)
+    return _utils.montar_fluxos_caixa(_fluxos, data_liquidacao, data_vencimento)
 
 
 def pu(
@@ -351,12 +360,12 @@ def pu(
     taxa = _utils.normalizar_taxa_precificacao(taxa)
 
     valores, dias_uteis = _utils.valores_e_dias(
-        fluxos, data_liquidacao, data_vencimento
+        _fluxos, data_liquidacao, data_vencimento
     )
     if not valores:
         return Decimal("NaN")
 
-    soma = _utils.somar_vps(valores, dias_uteis, taxa, 9)
+    soma = _utils.somar_vps(pl.Series(valores), pl.Series(dias_uteis), taxa, 9)
     return truncar_decimal(soma, 6)
 
 
@@ -575,7 +584,7 @@ def _fluxos_com_taxa_di(
     do último vértice da curva. Sem pagamentos, as listas saem vazias.
     """
     liquidacao = conversores.converter_datas(data_liquidacao)
-    valores, dias = _utils.valores_e_dias(fluxos, liquidacao, data_vencimento)
+    valores, dias = _utils.valores_e_dias(_fluxos, liquidacao, data_vencimento)
     if not valores:
         return [], [], []
 
@@ -988,7 +997,7 @@ def duration(
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return float("nan")
 
-    valores, prazos = _utils.valores_e_prazos(fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
     return _utils.duration(valores, prazos, float(taxa))
 
 
@@ -1090,7 +1099,7 @@ def dv01(
     taxa = float(taxa)
 
     # Fluxos e prazos não dependem da taxa: servem aos dois preços.
-    valores, prazos = _utils.valores_e_prazos(fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
     pu1 = _utils.valor_presente(valores, prazos, taxa)
     pu2 = _utils.valor_presente(valores, prazos, taxa + 0.0001)
     return pu1 - pu2
@@ -1195,7 +1204,7 @@ def taxa(
         return float("nan")
 
     # Fluxos e prazos não dependem da taxa: ficam fora da busca de raiz.
-    valores, prazos = _utils.valores_e_prazos(fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
     if not valores:
         return float("nan")
 
