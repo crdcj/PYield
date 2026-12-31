@@ -6,8 +6,7 @@ from enum import Enum
 
 import polars as pl
 
-import pyield._internal.converters as conversores
-from pyield import du, interpolador
+from pyield import interpolador
 from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
@@ -228,14 +227,13 @@ def cotacao(
     if any_is_empty(data_liquidacao, data_vencimento, taxa, nome_comercial):
         return Decimal("NaN")
 
-    taxa_float = float(taxa)
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    df_fluxos = fluxos_caixa(liquidacao, data_vencimento, nome_comercial)
-    if df_fluxos.is_empty():
+    valores, dias_uteis = _utils.valores_e_dias(
+        _fluxos, data_liquidacao, data_vencimento, nome_comercial
+    )
+    if not valores:
         return Decimal("NaN")
-    dias_uteis = du.contar(liquidacao, df_fluxos["data_pagamento"])
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    soma = _utils.somar_vps(df_fluxos["valor_pagamento"], dias_uteis, taxa_float, 10)
+    soma = _utils.somar_vps(valores, dias_uteis, float(taxa), 10)
     return truncar_decimal(soma, 4)
 
 
@@ -244,18 +242,19 @@ def _pagamentos_curva_zero(
     data_vencimento: DateLike,
     curva_zero: pl.DataFrame,
     nome_comercial: NomeComercial,
-) -> pl.DataFrame:
-    """Fluxos com prazo em dias úteis e taxa zero interpolada de cada pagamento."""
+) -> tuple[list[float], list[int], list[float]]:
+    """Valor, prazo em dias úteis e taxa zero de cada pagamento.
+
+    Sem pagamentos, as listas saem vazias.
+    """
     curva = _utils.validar_curva_zero(curva_zero)
-    liquidacao = conversores.converter_datas(data_liquidacao)
-    fluxos = fluxos_caixa(liquidacao, data_vencimento, nome_comercial)
-    if fluxos.is_empty():
-        return fluxos
-    dias_uteis = du.contar(liquidacao, fluxos["data_pagamento"])
+    valores, dias_uteis = _utils.valores_e_dias(
+        _fluxos, data_liquidacao, data_vencimento, nome_comercial
+    )
     flat_forward = interpolador.Interpolador(
         curva["dias_uteis"], curva["taxa_zero"], "flat_forward", extrapolar=True
     )
-    return fluxos.with_columns(dias_uteis=dias_uteis, taxa=flat_forward(dias_uteis))
+    return valores, dias_uteis, flat_forward(dias_uteis).to_list()
 
 
 def cotacao_curva_zero(
@@ -302,31 +301,29 @@ def cotacao_curva_zero(
     if any_is_empty(data_liquidacao, data_vencimento, nome_comercial):
         return float("nan")
 
-    pagamentos = _pagamentos_curva_zero(
+    valores, dias_uteis, taxas = _pagamentos_curva_zero(
         data_liquidacao, data_vencimento, curva_zero, nome_comercial
     )
-    if pagamentos.is_empty():
+    if not valores:
         return float("nan")
-    return _utils.cotacao_por_taxas(pagamentos)
+    return _utils.somar_vps(valores, dias_uteis, taxas, 10)
 
 
 def _resolver_taxa_equivalente(
     cotacao_alvo: float,
-    pagamentos_base: pl.DataFrame,
+    valores: list[float],
+    dias_uteis: list[int],
     taxa_inicial: float,
 ) -> float:
     """Resolve por bisseção a taxa única que reproduz a cotação-alvo.
 
     Args:
         cotacao_alvo: Cotação em base 100 a ser reproduzida.
-        pagamentos_base: DataFrame com as colunas ``valor_pagamento`` e
-            ``dias_uteis`` de cada fluxo.
+        valores: Valor de cada fluxo.
+        dias_uteis: Dias úteis entre a liquidação e cada fluxo.
         taxa_inicial: Estimativa inicial usada para dimensionar o limite
             superior da busca.
     """
-
-    valores = pagamentos_base["valor_pagamento"]
-    dias_uteis = pagamentos_base["dias_uteis"]
 
     def erro(taxa: float) -> float:
         return _utils.somar_vps(valores, dias_uteis, taxa, 10) - cotacao_alvo
@@ -391,15 +388,16 @@ def taxa_curva_zero(
     if any_is_empty(data_liquidacao, data_vencimento, nome_comercial):
         return float("nan")
 
-    pagamentos = _pagamentos_curva_zero(
+    valores, dias_uteis, taxas = _pagamentos_curva_zero(
         data_liquidacao, data_vencimento, curva_zero, nome_comercial
     )
-    if pagamentos.is_empty():
+    if not valores:
         return float("nan")
     return _resolver_taxa_equivalente(
-        cotacao_alvo=_utils.cotacao_por_taxas(pagamentos),
-        pagamentos_base=pagamentos,
-        taxa_inicial=float(pagamentos["taxa"][-1]),
+        cotacao_alvo=_utils.somar_vps(valores, dias_uteis, taxas, 10),
+        valores=valores,
+        dias_uteis=dias_uteis,
+        taxa_inicial=taxas[-1],
     )
 
 
