@@ -1,4 +1,5 @@
 import datetime as dt
+import functools
 import logging
 import math
 from collections.abc import Callable
@@ -446,6 +447,8 @@ def encontrar_raiz(
     return _metodo_ridders(func_diferenca_preco, a, b)
 
 
+# O truncamento passa por texto e Decimal, e os prazos se repetem entre as chamadas
+@functools.cache
 def anos_uteis(dias_uteis: int) -> float:
     """Prazo em anos pela regra da STN: DU / 252 truncado em 14 casas."""
     return truncar(dias_uteis / 252, 14)
