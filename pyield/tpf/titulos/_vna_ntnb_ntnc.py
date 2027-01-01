@@ -9,8 +9,9 @@ A LFT não usa este módulo.
 """
 
 import datetime as dt
+import math
 from collections.abc import Callable
-from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from decimal import Decimal, localcontext
 from typing import Literal
 
 import polars as pl
@@ -18,7 +19,14 @@ import polars as pl
 from pyield import igpm, ipca
 from pyield._internal.converters import converter_datas
 from pyield._internal.excel import ler_sem_cabecalho
-from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
+from pyield._internal.numbers import (
+    arredondar,
+    converter_taxa,
+    para_decimal,
+    potencia,
+    truncar,
+    truncar_decimal,
+)
 from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike
 
@@ -126,9 +134,8 @@ def calcular_vna_realizado(
         raise ValueError("O índice anterior deve ser positivo e finito.")
     if not atual.is_finite() or atual <= 0:
         raise ValueError("O índice atual deve ser positivo e finito.")
-    with localcontext(prec=PRECISAO_CALCULO):
-        base = truncar_decimal(vna_base, 6)
-        fator = truncar_decimal(atual / anterior, 16)
+    base = truncar_decimal(vna_base, 6)
+    fator = truncar(float(atual) / float(anterior), 16)
     return aplicar_pro_rata(base, fator, dias, dias_periodo)
 
 
@@ -179,19 +186,18 @@ def obter_vna_realizado(
 
 def aplicar_pro_rata(
     vna_base: Decimal,
-    fator: Decimal,
+    fator: float,
     dias: int,
     dias_periodo: int,
 ) -> Decimal:
-    """Calcula ``T6(vna_base * fator ** T14(dias / dias_periodo))``."""
+    """Calcula ``T6(vna_base * fator ** T14(dias / dias_periodo))``, como o Excel."""
     if not vna_base.is_finite() or vna_base <= 0:
         raise ValueError("O VNA-base deve ser positivo.")
-    if not fator.is_finite() or fator <= 0:
+    if not math.isfinite(fator) or fator <= 0:
         raise ValueError("A variação deve ser maior que -100%.")
 
-    with localcontext(prec=PRECISAO_CALCULO):
-        expoente = truncar_decimal(Decimal(dias) / dias_periodo, 14)
-        return truncar_decimal(vna_base * fator**expoente, 6)
+    expoente = truncar(dias / dias_periodo, 14)
+    return truncar_decimal(float(vna_base) * potencia(fator, expoente), 6)
 
 
 def calcular_vna_projetado(
@@ -202,13 +208,12 @@ def calcular_vna_projetado(
 ) -> Decimal:
     """Aplica ao VNA projetado as precisões intermediárias definidas pela STN.
 
-    VNA-base T-6, projeção decimal A-4 (A-2 percentual, meio para o par), expoente
+    VNA-base T-6, projeção decimal A-4 (A-2 percentual, como o Excel), expoente
     T-14 e resultado T-6.
     """
-    with localcontext(prec=PRECISAO_CALCULO):
-        base = truncar_decimal(vna_base, 6)
-        projecao = inflacao.quantize(Decimal("0.0001"), rounding=ROUND_HALF_EVEN)
-        return aplicar_pro_rata(base, 1 + projecao, dias, dias_periodo)
+    base = truncar_decimal(vna_base, 6)
+    projecao = arredondar(float(inflacao), 4)
+    return aplicar_pro_rata(base, 1 + projecao, dias, dias_periodo)
 
 
 def montar_contexto(

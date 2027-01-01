@@ -1,6 +1,9 @@
+import math
 import re
-from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Context, Decimal
 
+# O resultado não depende da precisão que o usuário configurar no Decimal
+_CONTEXTO = Context(prec=28)
 # A partir daqui, os 15 dígitos significativos não deixam casa decimal a arredondar
 _LIMITE_CASAS_DECIMAIS = 1e15
 # Até aqui, ler com 15 dígitos desloca o valor em menos de 0,01 unidade
@@ -41,7 +44,7 @@ def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
     if not decimal.is_finite():
         return decimal
     quantizer = Decimal(f"1e-{decimals}")
-    return decimal.quantize(quantizer, rounding=ROUND_DOWN)
+    return decimal.quantize(quantizer, rounding=ROUND_DOWN, context=_CONTEXTO)
 
 
 def arredondar(valor: float, casas: int) -> float:
@@ -60,7 +63,8 @@ def arredondar(valor: float, casas: int) -> float:
     if longe_do_empate and abs(escalado) < _LIMITE_ATALHO:
         return round(escalado) / escala
     decimal = Decimal(format(valor, ".15g"))
-    return float(decimal.quantize(Decimal(f"1e-{casas}"), rounding=ROUND_HALF_UP))
+    quantizer = Decimal(f"1e-{casas}")
+    return float(decimal.quantize(quantizer, ROUND_HALF_UP, context=_CONTEXTO))
 
 
 def truncar(value: float | int | Decimal, decimals: int) -> float:
@@ -75,3 +79,24 @@ def truncar(value: float | int | Decimal, decimals: int) -> float:
         nan
     """
     return float(truncar_decimal(value, decimals))
+
+
+def potencia(base: float, expoente: float) -> float:
+    """Eleva uma base positiva a um expoente não negativo, como o ``^`` do Excel.
+
+    Com expoente inteiro, o Excel multiplica quadrados sucessivos da base; nos
+    demais, usa exponencial e logaritmo. Lança ``OverflowError`` se o resultado
+    exceder o alcance do float.
+    """
+    if not expoente.is_integer():
+        return math.exp(expoente * math.log(base))
+    resultado = 1.0
+    restante = int(expoente)
+    while restante:
+        if restante & 1:
+            resultado *= base
+        base *= base
+        restante >>= 1
+    if math.isinf(resultado):
+        raise OverflowError("O resultado da potência excede o alcance do float.")
+    return resultado

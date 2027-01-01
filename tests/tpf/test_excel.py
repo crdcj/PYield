@@ -3,22 +3,26 @@
 ``precificacao_excel.xlsx`` foi calculada e salva pelo Excel 16.0 para Windows e
 guarda fórmulas e resultados. Boa parte dos casos foi escolhida na fronteira do
 truncamento ou do arredondamento, onde o cálculo em binário dá outro valor.
+``vna_excel.xlsx`` faz o mesmo para o VNA, no Excel 16.118.1 para macOS.
 """
 
+from decimal import Decimal
 from pathlib import Path
 
 import fastexcel
 import pytest
 
-from pyield import ltn, ntnb, ntnc, ntnf
+from pyield import lft, ltn, ntnb, ntnc, ntnf
 from pyield._internal.numbers import arredondar, truncar  # noqa: PLC2701
-from pyield.tpf.titulos import _utils  # noqa: PLC2701
+from pyield.tpf.titulos import _utils, _vna_ntnb_ntnc  # noqa: PLC2701
 
-PLANILHA = Path(__file__).parent / "data" / "precificacao_excel.xlsx"
+DADOS = Path(__file__).parent / "data"
+PLANILHA = DADOS / "precificacao_excel.xlsx"
+PLANILHA_VNA = DADOS / "vna_excel.xlsx"
 
 
-def _linhas(aba: str) -> list[tuple]:
-    planilha = fastexcel.read_excel(PLANILHA)
+def _linhas(aba: str, arquivo: Path = PLANILHA) -> list[tuple]:
+    planilha = fastexcel.read_excel(arquivo)
     return planilha.load_sheet(aba, header_row=None).to_polars().rows()
 
 
@@ -88,3 +92,33 @@ def test_preco_com_cupom_reproduz_excel(titulo, funcao):
             vencimento,
             taxa,
         )
+
+
+def test_vna_projetado_da_lft_reproduz_excel():
+    """TRUNC(VNA*ROUND((1+selic)^(1/252);8)^dias;6)."""
+    for vna, selic, dias, _, esperado in _linhas("vna_lft", PLANILHA_VNA):
+        resultado = float(lft.vna.projetado(vna, selic, int(dias)))
+        assert resultado == pytest.approx(esperado, abs=1e-9, rel=0), (vna, selic, dias)
+
+
+def test_vna_projetado_reproduz_excel():
+    """TRUNC(TRUNC(VNA;6)*(1+ROUND(inflação;4))^TRUNC(d/n;14);6)."""
+    for vna, inflacao, *dias, esperado in _linhas("vna_projetado", PLANILHA_VNA):
+        argumentos = Decimal(str(vna)), Decimal(str(inflacao)), *map(int, dias)
+        resultado = float(_vna_ntnb_ntnc.calcular_vna_projetado(*argumentos))
+        assert resultado == pytest.approx(esperado, abs=1e-9, rel=0), argumentos
+
+
+def test_vna_realizado_reproduz_excel():
+    """TRUNC(TRUNC(VNA;6)*TRUNC(índice/anterior;16)^TRUNC(d/n;14);6)."""
+    for *valores, dias, periodo, esperado in _linhas("vna_realizado", PLANILHA_VNA):
+        argumentos = *valores, int(dias), int(periodo)
+        resultado = float(_vna_ntnb_ntnc.calcular_vna_realizado(*argumentos))
+        assert resultado == pytest.approx(esperado, abs=1e-9, rel=0), argumentos
+
+
+def test_vna_base_reproduz_excel():
+    """TRUNC(1000*TRUNC(índice/índice-base;16);6)."""
+    for *valores, esperado in _linhas("vna_base", PLANILHA_VNA):
+        resultado = float(_vna_ntnb_ntnc.calcular_base(*valores))
+        assert resultado == pytest.approx(esperado, abs=1e-9, rel=0), valores

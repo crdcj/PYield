@@ -159,6 +159,16 @@ bit, nos 14 casos de prazo inteiro da aba `potencia`, com expoentes de 2 a 37.
 Em 1.000.000 de simulações com prazo inteiro, a exponencial com logaritmo mudaria
 6 cupons arredondados e nenhum PU de LTN.
 
+O VNA projetado da LFT e os VNAs projetado e realizado da NTN-B e da NTN-C seguem as
+mesmas regras: as contas são feitas em ponto flutuante, com a potência e a leitura
+em 15 dígitos do Excel. A planilha `tests/tpf/data/vna_excel.xlsx`, calculada no Excel
+16.118.1 para macOS, guarda 1.277 casos, todos iguais aos da biblioteca. O VNA-base
+mensal é calculado em `Decimal` e reproduz tanto o Excel quanto os valores oficiais.
+Até a versão 0.67.8, toda a conta era feita em `Decimal`, e o VNA projetado da LFT
+diferia do Excel em `0,000001` em cerca de 1 a cada 20 mil casos sorteados. A
+inflação projetada também era arredondada com empate para o par: `0,445%` virava
+`0,44%`, e no Excel vira `0,45%`.
+
 Até a versão 0.67.8, o prazo e o valor presente dos títulos com cupom eram
 calculados em séries do Polars, sem a leitura em 15 dígitos, e o PU por VNA era
 calculado em `Decimal`. Em casos raros, na fronteira, o PU podia diferir do Excel

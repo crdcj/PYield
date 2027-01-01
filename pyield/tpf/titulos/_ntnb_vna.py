@@ -379,8 +379,8 @@ def realizado(
         Calcula ``T6(vna_base * T16(indice_atual / indice_anterior) ** T14(d / n))``,
         com ``d`` dias corridos desde o início da vigência e ``n`` dias corridos
         da vigência. O VNA-base é truncado em seis casas, o fator dos índices
-        em dezesseis e o expoente em catorze, com precisão de 28 dígitos.
-        Entradas float são convertidas pela representação textual.
+        em dezesseis e o expoente em catorze. O cálculo é feito em ponto
+        flutuante e reproduz o do Excel, que lê 15 dígitos significativos.
 
         Recebe números-índice, não a taxa mensal: a taxa percentual arredondada
         perde precisão em relação à razão entre os índices. Para um cenário com
@@ -440,9 +440,9 @@ def projetado(
     Notes:
         Conforme a metodologia da STN, o VNA-base é truncado em seis casas,
         a projeção percentual é arredondada em duas casas (quatro na unidade
-        decimal) e o pró-rata é truncado em catorze. Entradas numéricas são
-        convertidas para Decimal pela representação textual, sem arredondamento
-        antes da aplicação dessas regras.
+        decimal), com empate para longe do zero, e o pró-rata é truncado em catorze. O cálculo é feito em ponto
+        flutuante e reproduz o do Excel, sem arredondamento antes da aplicação
+        dessas regras.
 
     References:
         - https://crdcj.github.io/PYield/referencias/metodologia-calculo-tpf-stn/

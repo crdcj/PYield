@@ -175,9 +175,9 @@ def test_projecao_rejeita_percentual_invalido(titulo, inflacao):
 @pytest.mark.parametrize("titulo", ["NTN-B", "NTN-C"])
 @pytest.mark.parametrize(
     ("inflacao", "taxa_arredondada"),
-    [("0.465%", "0.46%"), ("-0.465%", "-0.46%")],
+    [("0.465%", "0.47%"), ("-0.465%", "-0.47%")],
 )
-def test_projecao_preserva_arredondamento_meio_para_par(
+def test_projecao_arredonda_em_duas_casas_como_o_excel(
     titulo, inflacao, taxa_arredondada
 ):
     data = "30-06-2026" if titulo == "NTN-B" else "16-06-2026"

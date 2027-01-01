@@ -29,7 +29,13 @@ import requests
 
 from pyield import du, relogio
 from pyield._internal.converters import converter_datas
-from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
+from pyield._internal.numbers import (
+    arredondar,
+    converter_taxa,
+    para_decimal,
+    potencia,
+    truncar_decimal,
+)
 from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike, any_is_empty
 
@@ -69,10 +75,9 @@ def projetado(
         Com mais de um dia útil, a taxa é mantida constante. Com zero dias
         úteis, retorna o VNA-base truncado em seis casas.
 
-        O cálculo usa Decimal com 28 dígitos de precisão. Entradas float são
-        convertidas pela representação decimal textual. Percentuais explícitos
-        são convertidos para decimal sem truncamento. O único arredondamento
-        intermediário é o do fator diário.
+        O cálculo é feito em ponto flutuante e reproduz o do Excel. Percentuais
+        explícitos são convertidos para decimal sem truncamento. O único
+        arredondamento intermediário é o do fator diário.
 
         Não consulta fontes externas nem escolhe automaticamente uma taxa. A
         SGS 11 não acrescenta informação à taxa anual. O Banco Central acumula
@@ -117,11 +122,8 @@ def projetado(
         raise ValueError("O VNA-base deve ser positivo e finito.")
     if not taxa.is_finite() or taxa <= -1:
         raise ValueError("A taxa anual deve ser finita e maior que -100%.")
-    with localcontext(prec=_PRECISAO_CALCULO):
-        fator_diario = ((1 + taxa) ** (Decimal(1) / 252)).quantize(
-            Decimal("1e-8"), rounding=ROUND_HALF_UP
-        )
-        return truncar_decimal(base * fator_diario**dias_uteis, 6)
+    fator_diario = arredondar(potencia(1 + float(taxa), 1 / 252), 8)
+    return truncar_decimal(float(base) * potencia(fator_diario, dias_uteis), 6)
 
 
 def calcular_base(fator_acumulado: float | Decimal) -> Decimal:

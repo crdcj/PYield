@@ -8,7 +8,12 @@ from decimal import Decimal, InvalidOperation
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import arredondar, truncar, truncar_decimal
+from pyield._internal.numbers import (
+    arredondar,
+    potencia,
+    truncar,
+    truncar_decimal,
+)
 from pyield._internal.types import ArrayLike, DateLike, any_is_empty
 from pyield.du.core import contar_a_partir_de
 from pyield.futuro import di1
@@ -465,17 +470,6 @@ def anos_uteis(dias_uteis: int) -> float:
     return truncar(dias_uteis / 252, 14)
 
 
-def _potencia_inteira(base: float, expoente: int) -> float:
-    """Potência de expoente inteiro como no Excel: por quadrados sucessivos."""
-    resultado = 1.0
-    while expoente:
-        if expoente & 1:
-            resultado *= base
-        base *= base
-        expoente >>= 1
-    return resultado
-
-
 def fator_desconto(taxa: float, anos: float) -> float:
     """Fator ``(1 + taxa) ** anos``, com a potência calculada como no Excel.
 
@@ -483,10 +477,7 @@ def fator_desconto(taxa: float, anos: float) -> float:
     """
     if not taxa > -1:
         return float("nan")
-    if anos.is_integer():
-        return _potencia_inteira(1 + taxa, int(anos))
-    # Com expoente não inteiro, o Excel usa exponencial e logaritmo
-    return math.exp(anos * math.log(1 + taxa))
+    return potencia(1 + taxa, anos)
 
 
 def valor_presente_stn(valor: float, anos: float, taxa: float, casas: int) -> float:
