@@ -154,10 +154,37 @@ intermediários, sem arredondamento, diferem nos últimos dígitos binários.
 Quando o prazo em anos é inteiro, o Excel calcula a potência por multiplicações,
 e não por exponencial e logaritmo: eleva a base ao quadrado sucessivas vezes e
 multiplica os quadrados que correspondem aos bits do expoente, do menos para o
-mais significativo. A biblioteca faz a mesma conta e obtém o mesmo fator, bit a
-bit, nos 14 casos de prazo inteiro da aba `potencia`, com expoentes de 2 a 37.
-Em 1.000.000 de simulações com prazo inteiro, a exponencial com logaritmo mudaria
-6 cupons arredondados e nenhum PU de LTN.
+mais significativo. A biblioteca faz a mesma conta. Em 60 fluxos escolhidos
+porque a exponencial com logaritmo arredonda para o outro lado, ela devolve o
+valor do Excel em todos.
+
+O fator, antes do arredondamento, é igual ao do Excel bit a bit em 1.511 de
+1.514 casos de prazo inteiro, com expoentes de 1 a 60. Nos outros 3, difere em
+até 8 unidades do último dígito binário, porque o Excel para Windows faz cada
+multiplicação com 80 bits e só depois arredonda para o `float` de 64. Essa
+diferença não é reproduzida: em 2.000.000 de simulações com prazo inteiro, ela
+não mudou nenhum cupom arredondado nem PU de LTN, e reproduzi-la exigiria
+refazer a multiplicação do `float` com inteiros.
+
+### Planilha complementar
+
+A planilha `tests/tpf/data/precificacao_excel_complemento.xlsx`, também calculada
+pelo Excel 16.0 para Windows, estende a comparação ao prazo inteiro, aos títulos
+que faltavam e aos cálculos de VNA. Cada aba traz as entradas, a fórmula do Excel
+e o valor que a biblioteca devolvia quando a planilha foi gerada, e a aba `LEIA-ME`
+descreve as fórmulas.
+
+| Verificação | Casos iguais ao Excel |
+| --- | ---: |
+| `ROUND` do valor presente com prazo inteiro | 300 de 300 |
+| Cotação da LFT e da NTN-B Principal | 400 de 400 |
+| Valor presente dos fluxos da NTN-B1 | 9.000 de 9.000 |
+| Cotação da NTN-B1 (Renda+ e Educa+) | 60 de 60 |
+| VNA-base mensal da NTN-B e da NTN-C, todos os meses publicados | 712 de 712 |
+| VNA realizado dentro da vigência | 2.094 de 2.094 |
+| VNA da LFT projetado pela Selic | 402 de 402 |
+| VNA da LFT pelo fator acumulado | 201 de 201 |
+| VNA projetado pela inflação | 336 de 336 |
 
 O VNA projetado da LFT e os VNAs projetado e realizado da NTN-B e da NTN-C seguem as
 mesmas regras: as contas são feitas em ponto flutuante, com a potência e a leitura
