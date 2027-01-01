@@ -6,6 +6,7 @@ orientações de migração. Consulte também as
 
 | Versão | Principais mudanças |
 |---|---|
+| [0.67.9](release-0.67.9.md) | Cálculos de títulos e VNA projetado iguais aos do Excel nas fronteiras de arredondamento; inflação projetada em empate arredondada para longe do zero; `NaN` com taxa de -100% ou menos em todos os títulos; cotação e PU dos títulos com cupom até 5 vezes mais rápidos, e taxa equivalente à curva zero, de 6 a 10 vezes. |
 | [0.67.8](release-0.67.8.md) | Última variação mensal do IGP-M divulgada pela FGV em `yd.igpm.ultima_divulgacao`, disponível antes da carga do índice no SGS/BCB. |
 | [0.67.7](release-0.67.7.md) | Último dia útil do ano deixa de contar como pregão também quando 31/12 cai no fim de semana, em `yd.b3.eh_pregao`, `yd.b3.pregao_anterior`, `yd.b3.proximo_pregao` e `yd.b3.ultimo_pregao`. |
 | [0.67.6](release-0.67.6.md) | Consultas seguidas à mesma fonte mais rápidas, com a conexão reaproveitada e sem guardar respostas; resposta 304 do SGS contornada; `yd.selic.over_serie` e `yd.di_over_serie` com `ultimos` em ordem crescente de data. |
