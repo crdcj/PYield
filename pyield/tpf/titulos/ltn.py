@@ -148,8 +148,8 @@ def pu(
 
     Returns:
         Decimal: PU da LTN truncado em seis casas decimais. Retorna
-            ``Decimal("NaN")`` para entradas nulas ou quando o prazo até o
-            vencimento não é positivo.
+            ``Decimal("NaN")`` para entradas nulas, quando o prazo até o
+            vencimento não é positivo ou quando a taxa é menor ou igual a -1.
 
     Notes:
         O PU teórico é:

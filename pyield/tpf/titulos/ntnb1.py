@@ -205,8 +205,9 @@ def cotacao(
 
     Returns:
         Decimal: Cotação da NTN-B1 em base 100, truncada em 4 casas decimais.
-            Retorna ``Decimal("NaN")`` para entradas ausentes ou quando não
-            há pagamentos após a liquidação.
+            Retorna ``Decimal("NaN")`` para entradas ausentes, quando não
+            há pagamentos após a liquidação ou quando a taxa é menor ou igual
+            a -1.
 
     References:
         - Tesouro Direto, *Cálculo da Rentabilidade dos Títulos Públicos

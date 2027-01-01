@@ -279,8 +279,8 @@ def cotacao(
 
     Returns:
         Decimal: Cotação em base 100, truncada em 4 casas. Retorna
-            ``Decimal("NaN")`` para entradas ausentes ou quando não há
-            pagamentos após a liquidação.
+            ``Decimal("NaN")`` para entradas ausentes, quando não há
+            pagamentos após a liquidação ou quando a taxa é menor ou igual a -1.
 
     Notes:
         A cotação teórica em base 100 é:

@@ -10,20 +10,18 @@ import pyield as yd
 LIQUIDACAO = "31-05-2024"
 VENCIMENTO = "15-05-2035"
 RENDA = yd.ntnb1.NomeComercial.RENDA_MAIS
+PRECIFICACOES = [
+    (yd.ltn.pu, ()),
+    (yd.ntnf.pu, ()),
+    (yd.lft.cotacao, ()),
+    (yd.ntnb.cotacao, ()),
+    (yd.ntnc.cotacao, ()),
+    (yd.ntnbp.cotacao, ()),
+    (yd.ntnb1.cotacao, (RENDA,)),
+]
 
 
-@pytest.mark.parametrize(
-    ("funcao", "extras"),
-    [
-        (yd.ltn.pu, ()),
-        (yd.ntnf.pu, ()),
-        (yd.lft.cotacao, ()),
-        (yd.ntnb.cotacao, ()),
-        (yd.ntnc.cotacao, ()),
-        (yd.ntnbp.cotacao, ()),
-        (yd.ntnb1.cotacao, (RENDA,)),
-    ],
-)
+@pytest.mark.parametrize(("funcao", "extras"), PRECIFICACOES)
 @pytest.mark.parametrize(
     ("texto", "decimal"),
     [
@@ -39,6 +37,12 @@ RENDA = yd.ntnb1.NomeComercial.RENDA_MAIS
 def test_precificacao_percentual_equivale_a_decimal(funcao, extras, texto, decimal):
     esperado = funcao(LIQUIDACAO, VENCIMENTO, Decimal(decimal), *extras)
     assert funcao(LIQUIDACAO, VENCIMENTO, texto, *extras) == esperado
+
+
+@pytest.mark.parametrize(("funcao", "extras"), PRECIFICACOES)
+@pytest.mark.parametrize("taxa", [-1.0, -1.5, "-100%", Decimal(-2)])
+def test_taxa_menor_ou_igual_a_menos_um_retorna_nan(funcao, extras, taxa):
+    assert funcao(LIQUIDACAO, VENCIMENTO, taxa, *extras).is_nan()
 
 
 @pytest.mark.parametrize("funcao", [yd.ltn.pu, yd.ntnf.pu])

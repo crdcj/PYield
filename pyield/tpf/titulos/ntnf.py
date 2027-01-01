@@ -312,8 +312,8 @@ def pu(
 
     Returns:
         Decimal: Preço da NTN-F truncado em seis casas decimais. Retorna
-            ``Decimal("NaN")`` para entradas nulas ou quando não há pagamentos
-            após a liquidação.
+            ``Decimal("NaN")`` para entradas nulas, quando não há pagamentos
+            após a liquidação ou quando a taxa é menor ou igual a -1.
 
     Notes:
         O PU teórico é:

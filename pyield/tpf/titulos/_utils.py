@@ -466,7 +466,12 @@ def anos_uteis(dias_uteis: int) -> float:
 
 
 def fator_desconto(taxa: float, anos: float) -> float:
-    """Fator ``(1 + taxa) ** anos``, com a potência calculada como no Excel."""
+    """Fator ``(1 + taxa) ** anos``, com a potência calculada como no Excel.
+
+    Retorna NaN com taxa NaN ou menor ou igual a -1.
+    """
+    if not taxa > -1:
+        return float("nan")
     # O Excel calcula a potência por exponencial e logaritmo
     return math.exp(anos * math.log(1 + taxa))
 
@@ -479,8 +484,6 @@ def valor_presente_stn(valor: float, anos: float, taxa: float, casas: int) -> fl
     Retorna NaN com taxa NaN, menor ou igual a -1 ou quando o desconto excede o
     alcance do float.
     """
-    if not taxa > -1:
-        return float("nan")
     try:
         return arredondar(valor / fator_desconto(taxa, anos), casas)
     except (OverflowError, ZeroDivisionError):

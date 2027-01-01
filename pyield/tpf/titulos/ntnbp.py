@@ -48,7 +48,8 @@ def cotacao(
 
     Returns:
         Decimal: Cotação em base 100, truncada em 4 casas decimais. Retorna
-            ``Decimal("NaN")`` se a liquidação for igual ou posterior ao vencimento.
+            ``Decimal("NaN")`` se a liquidação for igual ou posterior ao vencimento
+            ou se a taxa for menor ou igual a -1.
 
     Examples:
         >>> from pyield import ntnbp
