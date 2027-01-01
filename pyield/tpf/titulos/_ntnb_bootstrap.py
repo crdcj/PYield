@@ -165,6 +165,11 @@ def taxas_zero(
         vencimento anterior até o seu vencimento. A primeira taxa forward começa
         na TIR do título mais curto.
 
+        Como a curva reproduz cada título exatamente, uma diferença pequena
+        entre as TIRs de vencimentos próximos aparece ampliada na taxa forward do
+        trecho entre eles e, em sentido contrário, na do trecho seguinte. A taxa
+        zero, que acumula os trechos, é bem menos sensível.
+
         A taxa zero é obtida acumulando os fatores dos trechos calibrados:
 
         \[

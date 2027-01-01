@@ -23,7 +23,7 @@ from decimal import Decimal
 import polars as pl
 
 from pyield import du, interpolador
-from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
+from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
 from . import _ntnb_vna as vna
@@ -72,8 +72,7 @@ def cotacao(
     dias_uteis = du.contar(data_liquidacao, data_vencimento)
     if dias_uteis <= 0:
         return Decimal("NaN")
-    anos_uteis = truncar(dias_uteis / 252, 14)
-    cotacao_percentual = 100 / (1 + float(taxa_tir)) ** anos_uteis
+    cotacao_percentual = 100 / _utils.fator_desconto(float(taxa_tir), dias_uteis)
     return truncar_decimal(cotacao_percentual, 4)
 
 

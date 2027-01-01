@@ -104,22 +104,53 @@ terem poucas casas decimais: taxa, VNA, cotação e PU. Uma consequência é que
 prazo a partir de dez anos só comporta 13 casas decimais em um `float`; o
 truncamento em 14 casas devolve essas 13, como no Excel.
 
-A regra foi conferida no Excel 16.115 para macOS. Um modelo com a leitura de
-15 dígitos reproduziu a planilha em todos os casos testados:
+### Equivalência com o Excel
 
-- `TRUNC` do prazo `DU/252` em 14 casas, para todos os prazos de 1 a 12.600
-  dias úteis;
-- PU da LTN em 30 casos escolhidos na fronteira da sexta casa;
-- `ROUND` em 40 valores presentes nos quais o arredondamento binário diverge;
-- nenhuma das 300.000 taxas de quatro casas percentuais, obtidas por
-  `percentual / 100`, foi truncada para a casa anterior.
+O Excel é a referência de cálculo da biblioteca: quando o resultado depende do
+ponto flutuante, vale o que a planilha devolve. Estes comportamentos do Excel são
+reproduzidos, com as mesmas funções em todos os títulos:
 
-Nos títulos com cupom, o prazo e o valor presente de cada fluxo são calculados
-em séries do Polars, cujo truncamento e arredondamento operam diretamente sobre
-o binário. Esses valores são intermediários e não ficam sobre uma fronteira. Em
-120.000 precificações de NTN-B e NTN-F, comparadas com a regra dos 15 dígitos
-aplicada a todos os passos, a cotação e o PU finais foram idênticos. A taxa de
-entrada e o resultado final desses títulos passam pela regra dos 15 dígitos.
+- `TRUNC` lê o número com 15 dígitos significativos e depois corta;
+- `ROUND` também lê 15 dígitos significativos, e o empate se afasta do zero. Por
+  isso, o valor presente de cada fluxo não usa o `round` do Python nem o do
+  Polars, que arredondam o valor binário;
+- a potência do desconto equivale a `exp(prazo * ln(1 + taxa))`. Calculada como
+  `(1 + taxa) ** prazo`, ela difere em casos raros no último dígito, o que pode
+  mudar um arredondamento na fronteira;
+- o produto `VNA * cotacao / 100` é feito em ponto flutuante. O produto exato, em
+  `Decimal`, diverge do Excel quando fica logo abaixo da 6ª casa: com VNA de
+  `2995,249258` e cotação de `51,8531`, o Excel devolve `1553,129593`, e o
+  produto exato truncado é `1553,129592`.
+
+A planilha `tests/tpf/data/precificacao_excel.xlsx` guarda as fórmulas e os
+resultados calculados pelo Excel 16.0 para Windows, e `tests/tpf/test_excel.py`
+compara a biblioteca com eles. Parte dos casos foi escolhida na fronteira do
+truncamento ou do arredondamento, onde os métodos divergem:
+
+| Verificação | Casos iguais ao Excel |
+| --- | ---: |
+| `TRUNC` do prazo `DU/252` em 14 casas, de 1 a 12.600 dias úteis | 12.600 de 12.600 |
+| `ROUND` do valor presente de um fluxo | 1.420 de 1.420 |
+| `ROUND` e `TRUNC` em torno do ponto de virada | 3.248 de 3.248 |
+| PU da LTN | 318 de 318 |
+| PU por `VNA * cotacao / 100` | 403 de 403 |
+| PU da NTN-F | 68 de 68 |
+| Cotação da NTN-B | 45 de 45 |
+| Cotação da NTN-C | 20 de 20 |
+
+A mesma planilha foi calculada no Excel 16.118.1 para macOS. Os resultados
+arredondados e truncados são iguais nas duas plataformas. Só 5 valores
+intermediários, sem arredondamento, diferem nos últimos dígitos binários.
+
+Uma particularidade do Excel não é reproduzida: quando o prazo em anos é inteiro,
+ele calcula a potência por multiplicações, e não por exponencial e logaritmo. Em
+300.000 simulações com prazo inteiro, a diferença mudou 2 fluxos arredondados e
+nenhum PU de LTN.
+
+Até a versão 0.67.8, o prazo e o valor presente dos títulos com cupom eram
+calculados em séries do Polars, sem a leitura em 15 dígitos, e o PU por VNA era
+calculado em `Decimal`. Em casos raros, na fronteira, o PU podia diferir do Excel
+em `0,000001`.
 
 ## VNA-base mensal da NTN-B
 
@@ -277,6 +308,8 @@ função de projeção.
 - A normalização da taxa de entrada está centralizada em
   `pyield/tpf/titulos/_utils.py`.
 - As fórmulas de preço e cotação ficam em `pyield/tpf/titulos/`.
+- O prazo, o desconto e o arredondamento de cada fluxo, comuns aos títulos, ficam
+  em `pyield/tpf/titulos/_utils.py` e `pyield/_internal/numbers.py`.
 - O VNA projetado de NTN-B e NTN-C fica em `pyield/vna/`.
 - Os exemplos numéricos das páginas 3 a 12 são executados como doctests nas
   funções públicas correspondentes.

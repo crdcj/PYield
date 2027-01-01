@@ -98,6 +98,13 @@ def test_pu_na_fronteira_do_arredondamento_reproduz_excel() -> None:
     assert ntnf.pu("05-07-2024", "01-01-2035", "5.209040%") == Decimal("1374.617923")
 
 
+def test_pu_na_fronteira_do_truncamento_reproduz_anbima() -> None:
+    # PU publicado pela ANBIMA. A soma dos VPs arredondados em 9 casas dá
+    # 802.770077000; sem arredondar cada VP, daria 802.7700769996 e o PU perderia
+    # uma unidade na 6ª casa.
+    assert ntnf.pu("12-11-2026", "01-01-2035", "15.4235%") == Decimal("802.770077")
+
+
 def test_premio_limpo_e_nan_alem_do_ultimo_vertice_di() -> None:
     """Sem extrapolação da curva DI, pagamento além do último vértice gera NaN."""
     premio = ntnf.premio_limpo(

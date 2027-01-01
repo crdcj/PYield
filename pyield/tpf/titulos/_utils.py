@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import truncar, truncar_decimal
+from pyield._internal.numbers import arredondar, truncar, truncar_decimal
 from pyield._internal.types import ArrayLike, DateLike, any_is_empty
 from pyield.du.core import contar_a_partir_de
 from pyield.futuro import di1
@@ -299,12 +299,14 @@ def duration(valores: list[float], prazos: list[float], taxa: float) -> float:
 
 
 def pu_por_vna(vna: float | Decimal, cotacao: float | Decimal) -> Decimal:
-    """Calcula o PU pelo VNA truncado em 6 casas e a cotação em 4 casas."""
+    """Calcula o PU pelo VNA truncado em 6 casas e a cotação em 4 casas.
+
+    O produto é feito em float, como no Excel: em ``Decimal``, o resultado exato
+    diverge da planilha quando fica logo abaixo da 6ª casa.
+    """
     if any_is_empty(vna, cotacao):
         return Decimal("NaN")
-    vna_decimal = truncar_decimal(vna, 6)
-    cotacao_decimal = truncar_decimal(cotacao, 4)
-    return truncar_decimal(vna_decimal * cotacao_decimal / 100, 6)
+    return truncar_decimal(truncar(vna, 6) * truncar(cotacao, 4) / 100, 6)
 
 
 def normalizar_taxa_precificacao(taxa: float | Decimal) -> float:
@@ -423,36 +425,36 @@ def encontrar_raiz(
     return _metodo_bissecao(func_diferenca_preco, a, b)
 
 
-def somar_vps(
-    valores: pl.Series,
-    dias_uteis: pl.Series,
-    taxas: pl.Series | float,
-    casas: int,
+def anos_uteis(dias_uteis: int) -> float:
+    """Prazo em anos pela regra da STN: DU / 252 truncado em 14 casas."""
+    return truncar(dias_uteis / 252, 14)
+
+
+def fator_desconto(taxa: float, dias_uteis: int) -> float:
+    """Fator ``(1 + taxa) ** anos_uteis``, com a potência calculada como no Excel."""
+    # O Excel calcula a potência por exponencial e logaritmo
+    return math.exp(anos_uteis(dias_uteis) * math.log(1 + taxa))
+
+
+def valor_presente_stn(valor: float, dias_uteis: int, taxa: float, casas: int) -> float:
+    """Valor presente de um fluxo pela regra da STN, arredondado em ``casas``.
+
+    Retorna NaN com taxa NaN, menor ou igual a -1 ou quando o desconto excede o
+    alcance do float.
+    """
+    if not taxa > -1:
+        return float("nan")
+    try:
+        return arredondar(valor / fator_desconto(taxa, dias_uteis), casas)
+    except (OverflowError, ZeroDivisionError):
+        return float("nan")
+
+
+def cotacao_por_taxas(
+    valores: list[float], dias_uteis: list[int], taxas: list[float]
 ) -> float:
-    """Soma os fluxos descontados pela regra da STN.
-
-    O prazo de cada fluxo é DU / 252 truncado em 14 casas, e cada valor
-    presente é arredondado em ``casas`` decimais antes da soma.
-
-    Args:
-        valores: Valor de cada fluxo.
-        dias_uteis: Dias úteis entre a liquidação e cada fluxo.
-        taxas: Taxa única ou uma taxa por fluxo, em decimal.
-        casas: Casas decimais do arredondamento de cada valor presente.
-    """
-    anos_uteis = truncar(dias_uteis / 252, 14)
-    return float((valores / (1 + taxas) ** anos_uteis).round(casas).sum())
-
-
-def cotacao_por_taxas(pagamentos: pl.DataFrame) -> float:
-    """
-    Soma os valores presentes dos fluxos, arredondados na 10ª casa decimal.
-
-    Args:
-        pagamentos: DataFrame com uma linha por fluxo e as colunas
-            ``valor_pagamento`` (Float64), ``dias_uteis`` (Int64) e
-            ``taxa`` (Float64) alinhadas por linha.
-    """
-    return somar_vps(
-        pagamentos["valor_pagamento"], pagamentos["dias_uteis"], pagamentos["taxa"], 10
+    """Soma os valores presentes dos fluxos, cada um descontado pela sua taxa."""
+    return sum(
+        valor_presente_stn(valor, dias, taxa, 10)
+        for valor, dias, taxa in zip(valores, dias_uteis, taxas)
     )

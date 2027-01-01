@@ -11,7 +11,7 @@ from decimal import Decimal
 import polars as pl
 
 from pyield import du, fwd
-from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
+from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
 from . import _utils
@@ -195,13 +195,8 @@ def pu(
     if dias_uteis <= 0:
         return Decimal("NaN")
 
-    # Calcula anos úteis truncados conforme a STN
-    anos_truncados = truncar(dias_uteis / 252, 14)
-
-    fator_desconto = (1 + taxa) ** anos_truncados
-
     # Trunca o preço em 6 casas conforme a STN
-    return truncar_decimal(VALOR_FACE / fator_desconto, 6)
+    return truncar_decimal(VALOR_FACE / _utils.fator_desconto(taxa, dias_uteis), 6)
 
 
 def taxa(

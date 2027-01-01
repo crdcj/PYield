@@ -345,7 +345,10 @@ def cotacao(
         return Decimal("NaN")
 
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    soma = _utils.somar_vps(pl.Series(valores), pl.Series(dias_uteis), taxa, 10)
+    soma = sum(
+        _utils.valor_presente_stn(valor, dias, taxa, 10)
+        for valor, dias in zip(valores, dias_uteis)
+    )
     return truncar_decimal(soma, 4)
 
 

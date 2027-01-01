@@ -12,7 +12,7 @@ from decimal import Decimal
 import polars as pl
 
 from pyield import du
-from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
+from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
 from . import _lft_vna as vna
@@ -187,10 +187,7 @@ def cotacao(
     if dias_uteis <= 0:
         return Decimal("NaN")
 
-    # Número de períodos truncado conforme regras da STN
-    anos_truncados = truncar(dias_uteis / 252, 14)
-
-    cotacao_percentual = BASE_COTACAO / (1 + taxa) ** anos_truncados
+    cotacao_percentual = BASE_COTACAO / _utils.fator_desconto(taxa, dias_uteis)
 
     return truncar_decimal(cotacao_percentual, 4)
 

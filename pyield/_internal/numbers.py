@@ -1,10 +1,8 @@
 import re
-from decimal import ROUND_DOWN, Decimal
-from typing import overload
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
-import polars as pl
-
-_ERRO_CASAS_NEGATIVAS = "O número de casas decimais não pode ser negativo."
+# A partir daqui, os 15 dígitos significativos não deixam casa decimal a arredondar
+_LIMITE_CASAS_DECIMAIS = 1e15
 
 
 def para_decimal(value: float | int | Decimal) -> Decimal:
@@ -31,7 +29,7 @@ def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
     (0.10039999999999999) não tira uma unidade da última casa mantida.
     """
     if decimals < 0:
-        raise ValueError(_ERRO_CASAS_NEGATIVAS)
+        raise ValueError("O número de casas decimais não pode ser negativo.")
 
     if isinstance(value, float):
         decimal = Decimal(format(value, ".15g"))
@@ -43,45 +41,28 @@ def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
     return decimal.quantize(quantizer, rounding=ROUND_DOWN)
 
 
-@overload
-def truncar(values: float | int | Decimal, decimals: int) -> float: ...
-@overload
-def truncar(values: pl.Series, decimals: int) -> pl.Series: ...
+def arredondar(valor: float, casas: int) -> float:
+    """Arredonda como o ``ROUND`` do Excel.
+
+    O float é lido com 15 dígitos significativos, como em ``truncar_decimal``, e o
+    empate se afasta do zero. O ``round`` do Python e o do Polars arredondam o
+    valor binário e divergem do Excel perto de um empate.
+    """
+    if not abs(valor) < _LIMITE_CASAS_DECIMAIS:
+        return valor
+    decimal = Decimal(format(valor, ".15g"))
+    return float(decimal.quantize(Decimal(f"1e-{casas}"), rounding=ROUND_HALF_UP))
 
 
-def truncar(
-    values: float | int | Decimal | pl.Series, decimals: int
-) -> float | pl.Series:
-    """Trunca floats escalares ou séries em direção a zero.
+def truncar(value: float | int | Decimal, decimals: int) -> float:
+    """Trunca um número em direção a zero, como o ``TRUNC`` do Excel.
 
-    O escalar segue a regra de ``truncar_decimal``. A série usa o truncamento
-    nativo do Polars, sem a leitura em 15 dígitos: serve para o prazo em 14
-    casas, onde a diferença não chega ao preço, mas com poucas casas corta
-    ``0.29`` para ``0.28``.
-
-    Args:
-        values: Número escalar ou série Polars.
-        decimals: Quantidade de casas decimais, maior ou igual a zero.
-
-    Returns:
-        Float para entrada escalar ou ``pl.Series`` para entrada em série.
+    Segue a regra de ``truncar_decimal`` e devolve float.
 
     Examples:
         >>> truncar(3.14159, 3)
         3.141
         >>> truncar(float("nan"), 3)
         nan
-        >>> truncar(pl.Series([3.14159, 2.71828]), 3)
-        shape: (2,)
-        Series: '' [f64]
-        [
-           3.141
-           2.718
-        ]
     """
-    if decimals < 0:
-        raise ValueError(_ERRO_CASAS_NEGATIVAS)
-
-    if isinstance(values, pl.Series):
-        return values.truncate(decimals)
-    return float(truncar_decimal(values, decimals))
+    return float(truncar_decimal(value, decimals))
