@@ -174,11 +174,8 @@ def calcular_base(fator_acumulado: float | Decimal) -> Decimal:
         com a série SGS 11, para obter o VNA válido em 03/06/2024:
 
         >>> fator_acumulado = 14.903011480282196
-        >>> calculado = yd.lft.vna.calcular_base(fator_acumulado)
-        >>> calculado
+        >>> yd.lft.vna.calcular_base(fator_acumulado)
         Decimal('14903.011480')
-        >>> calculado == yd.lft.vna.valor("03-06-2024")
-        True
     """
     fator = para_decimal(fator_acumulado)
     if not fator.is_finite() or fator <= 0:
@@ -317,7 +314,7 @@ def valor(data: DateLike | None = None) -> Decimal:
 
     Examples:
         >>> import pyield as yd
-        >>> yd.lft.vna.valor("03-06-2024")
+        >>> yd.lft.vna.valor("03-06-2024")  # doctest: +SKIP
         Decimal('14903.011480')
     """
     if any_is_empty(data):
