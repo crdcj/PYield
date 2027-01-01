@@ -114,9 +114,10 @@ reproduzidos, com as mesmas funções em todos os títulos:
 - `ROUND` também lê 15 dígitos significativos, e o empate se afasta do zero. Por
   isso, o valor presente de cada fluxo não usa o `round` do Python nem o do
   Polars, que arredondam o valor binário;
-- a potência do desconto equivale a `exp(prazo * ln(1 + taxa))`. Calculada como
-  `(1 + taxa) ** prazo`, ela difere em casos raros no último dígito, o que pode
-  mudar um arredondamento na fronteira;
+- a potência do desconto, com prazo não inteiro, equivale a
+  `exp(prazo * ln(1 + taxa))`. Calculada como `(1 + taxa) ** prazo`, ela difere
+  em casos raros no último dígito, o que pode mudar um arredondamento na
+  fronteira;
 - o produto `VNA * cotacao / 100` é feito em ponto flutuante. O produto exato, em
   `Decimal`, diverge do Excel quando fica logo abaixo da 6ª casa: com VNA de
   `2995,249258` e cotação de `51,8531`, o Excel devolve `1553,129593`, e o
@@ -140,6 +141,7 @@ truncamento ou do arredondamento, onde os métodos divergem:
 | `ROUND` do valor presente de um fluxo | 1.420 de 1.420 |
 | `ROUND` e `TRUNC` em torno do ponto de virada | 3.248 de 3.248 |
 | PU da LTN | 318 de 318 |
+| Potência com prazo em anos inteiro | 14 de 14 |
 | PU por `VNA * cotacao / 100` | 403 de 403 |
 | PU da NTN-F | 68 de 68 |
 | Cotação da NTN-B | 45 de 45 |
@@ -149,10 +151,13 @@ A mesma planilha foi calculada no Excel 16.118.1 para macOS. Os resultados
 arredondados e truncados são iguais nas duas plataformas. Só 5 valores
 intermediários, sem arredondamento, diferem nos últimos dígitos binários.
 
-Uma particularidade do Excel não é reproduzida: quando o prazo em anos é inteiro,
-ele calcula a potência por multiplicações, e não por exponencial e logaritmo. Em
-300.000 simulações com prazo inteiro, a diferença mudou 2 fluxos arredondados e
-nenhum PU de LTN.
+Quando o prazo em anos é inteiro, o Excel calcula a potência por multiplicações,
+e não por exponencial e logaritmo: eleva a base ao quadrado sucessivas vezes e
+multiplica os quadrados que correspondem aos bits do expoente, do menos para o
+mais significativo. A biblioteca faz a mesma conta e obtém o mesmo fator, bit a
+bit, nos 14 casos de prazo inteiro da aba `potencia`, com expoentes de 2 a 37.
+Em 1.000.000 de simulações com prazo inteiro, a exponencial com logaritmo mudaria
+6 cupons arredondados e nenhum PU de LTN.
 
 Até a versão 0.67.8, o prazo e o valor presente dos títulos com cupom eram
 calculados em séries do Polars, sem a leitura em 15 dígitos, e o PU por VNA era

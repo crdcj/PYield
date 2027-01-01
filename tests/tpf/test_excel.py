@@ -52,6 +52,18 @@ def test_pu_ltn_reproduz_excel():
         assert truncar(pu, 6) == esperado, (dias, taxa)
 
 
+def test_potencia_reproduz_excel_com_prazo_inteiro():
+    """(1+taxa)^TRUNC(DU/252;14), quando o prazo em anos é inteiro."""
+    casos = [
+        (taxa, _utils.anos_uteis(int(dias)), esperado)
+        for taxa, dias, esperado, *_ in _linhas("potencia")
+    ]
+    casos = [caso for caso in casos if caso[1].is_integer()]
+    assert casos
+    for taxa, anos, esperado in casos:
+        assert _utils.fator_desconto(taxa, anos) == esperado, (taxa, anos)
+
+
 def test_pu_por_vna_reproduz_excel():
     """TRUNC(VNA*cotação/100;6)."""
     for vna, cotacao, esperado, _ in _linhas("pu_vna"):

@@ -465,6 +465,17 @@ def anos_uteis(dias_uteis: int) -> float:
     return truncar(dias_uteis / 252, 14)
 
 
+def _potencia_inteira(base: float, expoente: int) -> float:
+    """Potência de expoente inteiro como no Excel: por quadrados sucessivos."""
+    resultado = 1.0
+    while expoente:
+        if expoente & 1:
+            resultado *= base
+        base *= base
+        expoente >>= 1
+    return resultado
+
+
 def fator_desconto(taxa: float, anos: float) -> float:
     """Fator ``(1 + taxa) ** anos``, com a potência calculada como no Excel.
 
@@ -472,7 +483,9 @@ def fator_desconto(taxa: float, anos: float) -> float:
     """
     if not taxa > -1:
         return float("nan")
-    # O Excel calcula a potência por exponencial e logaritmo
+    if anos.is_integer():
+        return _potencia_inteira(1 + taxa, int(anos))
+    # Com expoente não inteiro, o Excel usa exponencial e logaritmo
     return math.exp(anos * math.log(1 + taxa))
 
 
