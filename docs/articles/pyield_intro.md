@@ -15,7 +15,7 @@ description: "Biblioteca Python para análise de renda fixa brasileira com dados
 
 Qualquer pessoa que trabalhe com análise de renda fixa no Brasil sabe que a obtenção de dados de fontes como ANBIMA, B3 e Banco Central pode ser uma tarefa trabalhosa. É preciso lidar com diferentes APIs, formatos de dados variados e, frequentemente, processar informações diretamente de sites. Para quem não tem acesso a terminais pagos como Bloomberg, esse desafio se torna ainda maior.
 
-Além disso, há a complexidade do calendário de dias úteis brasileiro. Feriados nacionais, estaduais e municipais precisam ser considerados em praticamente todos os cálculos financeiros - desde a apuração de taxas até a precificação de títulos. Essa é uma funcionalidade básica, mas essencial para qualquer análise de renda fixa.
+Além disso, há a complexidade do calendário de dias úteis brasileiro. Os feriados nacionais, na lista publicada pela ANBIMA, entram em praticamente todos os cálculos financeiros - desde a apuração de taxas até a precificação de títulos. Essa é uma funcionalidade básica, mas essencial para qualquer análise de renda fixa.
 
 PYield foi criado para resolver esses problemas. É uma biblioteca Python que centraliza a obtenção e processamento de dados de instrumentos de renda fixa brasileiros, oferecendo uma API unificada e consistente.
 
@@ -28,14 +28,14 @@ PYield é uma biblioteca Python especializada em análise de renda fixa brasilei
 - **B3**: Futuros de DI, DDI, cupom cambial e outros contratos
 - **IBGE**: Dados de inflação (IPCA)
 
-Todos os dados retornados pela biblioteca são **Polars DataFrames** ou **Series**, proporcionando alto desempenho e segurança de tipos para pipelines de dados modernos.
+O tipo do retorno depende do caso. Um resultado escalar volta como tipo nativo do Python, como `int`, `float`, `Decimal` ou `datetime.date`. Tabelas e coleções voltam como **Polars DataFrame** ou **Series**, com alto desempenho e segurança de tipos para pipelines de dados modernos.
 
 ## Características Principais
 
 - **Coleta unificada de dados**: Uma única biblioteca para acessar ANBIMA, BCB, B3 e IBGE
 - **API consistente**: Todos os módulos seguem as mesmas convenções de nomenclatura e assinaturas de função
 - **Retorno em Polars**: DataFrames e Series do Polars para pipelines rápidos e type-safe
-- **Calendário de dias úteis**: Funções completas para contagem e geração de dias úteis com feriados brasileiros integrados
+- **Calendário de dias úteis**: Funções completas para contagem e geração de dias úteis com a lista de feriados nacionais da ANBIMA
 - **Precificação de títulos**: Cálculo de cotações, preços e spreads de títulos públicos
 - **Interpolação de taxas**: Suporte para interpolação linear e flat forward (padrão de mercado) usando convenção 252 dias úteis/ano
 - **Conversão flexível de datas**: Aceita diversos formatos de entrada (strings DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD, objetos datetime, etc.)
@@ -54,7 +54,7 @@ pip install pyield
 
 ### 1. Dias úteis
 
-O módulo `du` é a base de todos os cálculos na biblioteca. Feriados brasileiros são automaticamente considerados.
+O módulo `du` é a base de todos os cálculos na biblioteca. Ele já traz a [lista de feriados nacionais da ANBIMA](https://www.anbima.com.br/feriados/feriados.asp), a atual e a anterior a 26/12/2023. Feriados estaduais e municipais não entram nos cálculos.
 
 ```python
 import pyield as yd

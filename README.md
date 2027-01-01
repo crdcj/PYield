@@ -45,7 +45,7 @@ uv add pyield
 
 | Componente | Tipo | Finalidade | Funções públicas |
 |---|---|---|---|
-| `yd.du` | módulo | Dias úteis e calendário brasileiro | `contar`, `deslocar`, `eh_dia_util`, `gerar`, `ultimo_dia_util`, `contar_expr`, `deslocar_expr`, `eh_dia_util_expr` |
+| `yd.du` | módulo | Dias úteis com os feriados nacionais publicados pela ANBIMA | `contar`, `deslocar`, `eh_dia_util`, `gerar`, `ultimo_dia_util`, `contar_expr`, `deslocar_expr`, `eh_dia_util_expr` |
 | `yd.Interpolador` | classe | Interpolação de uma curva pelos métodos `linear` e `flat_forward`: chamada direta para um prazo ou uma sequência e expressão para pipeline Polars | `interpolar`, `interpolar_expr` |
 | `yd.interpolar(...)` | função | Interpolação em lote, com uma curva por data de referência e métodos `linear` e `flat_forward` | |
 | `yd.forward(...)` | função | Taxa a termo entre dois vértices | |

@@ -1,4 +1,4 @@
-"""Feriados brasileiros usados internamente pelos cálculos de dias úteis."""
+"""Feriados nacionais publicados pela ANBIMA, usados nos cálculos de dias úteis."""
 
 import datetime as dt
 from pathlib import Path

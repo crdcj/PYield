@@ -253,7 +253,7 @@ def contar_expr(
     Args:
         inicio: Nome da coluna, expressão Polars ou data literal.
         fim: Nome da coluna, expressão Polars ou data literal.
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista por linha com base em
             ``inicio``. Padrão: ``"auto"``.
@@ -342,7 +342,8 @@ def contar(
 ) -> None | int | pl.Series:
     """Conta dias úteis entre ``inicio`` (inclusivo) e ``fim`` (exclusivo).
 
-    Considera feriados brasileiros com seleção de regime de feriados por elemento.
+    Considera os feriados nacionais publicados pela ANBIMA, com seleção de regime
+    de feriados por elemento.
 
     PRESERVAÇÃO DE ORDEM (crítico): A ordem de saída SEMPRE corresponde à ordem
     elemento a elemento das entradas originais. Nenhuma ordenação, deduplicação,
@@ -367,7 +368,7 @@ def contar(
     Args:
         inicio: Data única ou coleção (limite inclusivo).
         fim: Data única ou coleção (limite exclusivo).
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista por elemento com base em
             ``inicio``. Padrão: ``"auto"``.
@@ -483,7 +484,7 @@ def deslocar_expr(
         ajuste: Como tratar uma data inicial não-útil: ``"seguinte"`` avança
             para o próximo dia útil e ``"anterior"`` recua para o dia útil
             anterior. Padrão: ``"seguinte"``.
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista por linha com base em
             ``data``. Padrão: ``"auto"``.
@@ -622,7 +623,7 @@ def deslocar(
         ajuste: Como tratar uma data inicial não-útil: ``"seguinte"`` avança para
             o próximo dia útil e ``"anterior"`` recua para o dia útil anterior.
             Padrão: ``"seguinte"``.
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista por elemento com base em
             ``datas``. Padrão: ``"auto"``.
@@ -787,7 +788,7 @@ def gerar(
 ) -> pl.Series:
     """Gera uma Series de dias úteis entre ``inicio`` e ``fim``.
 
-    Considera a lista de feriados brasileiros.
+    Considera os feriados nacionais publicados pela ANBIMA.
 
     Args:
         inicio: Data inicial. Se None, usa a data atual.
@@ -795,7 +796,7 @@ def gerar(
         limites_inclusivos: Define quais limites pertencem ao intervalo. Opções
             válidas: ``"ambos"``, ``"inicio"``, ``"fim"`` e ``"nenhum"``.
             Padrão: ``"ambos"``.
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista com base em ``inicio``.
             Padrão: ``"auto"``.
@@ -858,7 +859,7 @@ def eh_dia_util_expr(
 
     Args:
         data: Coluna de datas ou expressão Polars.
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista por linha com base em
             ``data``. Padrão: ``"auto"``.
@@ -936,7 +937,7 @@ def eh_dia_util(
     Args:
         datas: Data única ou coleção (list/tuple/Polars Series).
             Pode incluir nulos que propagam. Entrada escalar nula retorna ``None``.
-        calendario: Lista de feriados a considerar. ``"anterior"`` usa a lista
+        calendario: Lista de feriados da ANBIMA a usar. ``"anterior"`` usa a lista
             vigente antes de 26-12-2023, ``"atual"`` usa a lista vigente a partir
             dessa data e ``"auto"`` seleciona a lista por elemento com base em
             ``datas``. Padrão: ``"auto"``.
@@ -996,7 +997,7 @@ def ultimo_dia_util() -> dt.date:
         O último dia útil no Brasil.
 
     Notes:
-        - A determinação do último dia útil considera a lista de feriados brasileiros
+        - A determinação do último dia útil considera a lista de feriados da ANBIMA
           correta (antes ou depois da transição 2023-12-26) aplicável à data atual.
     """
     return deslocar(relogio.hoje(), 0, ajuste="anterior")

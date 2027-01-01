@@ -43,8 +43,9 @@ para os erros elegíveis e o tratamento de `Retry-After`.
 
 ## Dias úteis
 
-O módulo `du` é a base dos cálculos de datas. Ele considera o calendário de
-feriados brasileiros e também aceita operações vetorizadas:
+O módulo `du` é a base dos cálculos de datas. Ele usa a lista de feriados
+nacionais publicada pela [ANBIMA](https://www.anbima.com.br/feriados/feriados.asp)
+e também aceita operações vetorizadas:
 
 ```python
 yd.du.contar("29-12-2023", "02-01-2024")
@@ -57,9 +58,10 @@ yd.du.gerar("22-12-2023", "02-01-2024")
 # Series com os dias úteis do intervalo
 ```
 
-Por padrão, `calendario="auto"` seleciona a lista de feriados com base na data
-de referência. Use `calendario="anterior"` ou `calendario="atual"` para
-selecionar explicitamente um regime.
+A ANBIMA incluiu o feriado de 20 de novembro em 26/12/2023. Por padrão,
+`calendario="auto"` escolhe, pela data da operação, a lista atual ou a anterior a
+essa mudança. Use `calendario="anterior"` ou `calendario="atual"` para fixar uma
+delas. Feriados estaduais e municipais não entram nos cálculos.
 
 ```python
 yd.du.contar(

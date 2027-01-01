@@ -45,7 +45,7 @@ uv add pyield
 
 | Component | Type | Purpose |
 |---|---|---|
-| `yd.du` | module | Business days and Brazilian calendar |
+| `yd.du` | module | Business days based on the national holidays published by ANBIMA |
 | `yd.Interpolador` | class | Single-curve rate interpolation for scalars, sequences and Polars pipelines |
 | `yd.interpolar`, `yd.forward`, `yd.forwards`, `yd.forwards_expr` | functions | Curve interpolation and forward rates |
 | `yd.futuro` | module | B3 futures contracts and historical/intraday data |

@@ -1,4 +1,6 @@
 # Feriados nacionais do Brasil: antes de 26-12-2023
+# Fonte dos dados: lista publicada pela ANBIMA até essa data, sem o feriado
+# "Dia Nacional de Zumbi".
 # Observação: datas anteriores a 26-12-2023 devem usar esta lista.
 01/01/1990
 26/02/1990
