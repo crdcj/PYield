@@ -10,6 +10,7 @@ prazo em anos inteiro, a LFT, a NTN-B Principal, a NTN-B1 e os cálculos de VNA.
 Tem cabeçalho em cada aba e a aba LEIA-ME descreve as fórmulas.
 """
 
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
@@ -86,12 +87,17 @@ def test_potencia_reproduz_excel_com_prazo_inteiro():
         assert _utils.fator_desconto(taxa, anos) == esperado, (taxa, anos)
 
 
-def test_pu_por_vna_reproduz_excel():
-    """TRUNC(VNA*cotação/100;6)."""
-    for vna, cotacao, esperado, _ in _linhas("pu_vna"):
+def test_pu_por_vna_reproduz_excel_salvo_produto_logo_abaixo_da_sexta_casa():
+    """TRUNC(VNA*cotação/100;6), com o produto exato da regra da STN.
+
+    O Excel lê o produto com 15 dígitos e sobe uma unidade na 6ª casa quando ele
+    fica logo abaixo dela. Nesses casos, vale o produto exato truncado.
+    """
+    diferencas = Counter()
+    for vna, cotacao, excel, _ in _linhas("pu_vna"):
         # A planilha guarda float, que pode trazer resíduo após a última casa
-        resultado = float(ntnb.pu(vna, cotacao))
-        assert resultado == pytest.approx(esperado, abs=1e-9, rel=0), (vna, cotacao)
+        diferencas[round(Decimal(excel), 6) - ntnb.pu(vna, cotacao)] += 1
+    assert diferencas == {Decimal(0): 380, Decimal("0.000001"): 23}
 
 
 @pytest.mark.parametrize(

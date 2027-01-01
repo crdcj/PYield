@@ -66,3 +66,11 @@ def test_calculos_rejeitam_prazo_nao_positivo(data_liquidacao: str) -> None:
 
 def test_pu_trunca_vna_e_cotacao_excedentes() -> None:
     assert lft.pu(3451.2153459, 100.11589) == Decimal("3455.211852")
+
+
+def test_pu_usa_produto_exato_e_reproduz_anbima() -> None:
+    # PU publicado pela ANBIMA em 28/09/2020, com o VNA do dia. O produto exato é
+    # 10670.735444999994; lido com 15 dígitos, como no Excel, daria ...445.
+    cotacao = lft.cotacao("28-09-2020", "01-09-2023", "0.1187%")
+    assert cotacao == Decimal("99.6541")
+    assert lft.pu(Decimal("10707.773634"), cotacao) == Decimal("10670.735444")

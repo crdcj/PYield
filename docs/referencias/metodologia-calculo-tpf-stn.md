@@ -106,9 +106,10 @@ truncamento em 14 casas devolve essas 13, como no Excel.
 
 ### Equivalência com o Excel
 
-O Excel é a referência de cálculo da biblioteca: quando o resultado depende do
-ponto flutuante, vale o que a planilha devolve. Estes comportamentos do Excel são
-reproduzidos, com as mesmas funções em todos os títulos:
+A metodologia da STN define as regras de cálculo. Onde ela não basta para
+determinar o resultado, porque ele depende do ponto flutuante, a referência é o
+Excel. Estes comportamentos dele são reproduzidos, com as mesmas funções em todos
+os títulos:
 
 - `TRUNC` lê o número com 15 dígitos significativos e depois corta;
 - `ROUND` também lê 15 dígitos significativos, e o empate se afasta do zero. Por
@@ -117,12 +118,15 @@ reproduzidos, com as mesmas funções em todos os títulos:
 - a potência do desconto, com prazo não inteiro, equivale a
   `exp(prazo * ln(1 + taxa))`. Calculada como `(1 + taxa) ** prazo`, ela difere
   em casos raros no último dígito, o que pode mudar um arredondamento na
-  fronteira;
-- o produto `VNA * cotacao / 100` é feito em ponto flutuante. O produto exato, em
-  `Decimal`, diverge do Excel quando fica logo abaixo da 6ª casa: com VNA de
-  `2995,249258` e cotação de `51,8531`, o Excel devolve `1553,129593`, e o
-  produto exato truncado é `1553,129592`. VNA e cotação informados em `Decimal`
-  passam pelo mesmo produto em ponto flutuante.
+  fronteira.
+
+O PU por VNA é a exceção: `VNA * cotacao / 100` é calculado em `Decimal`, sem
+ponto flutuante. VNA e cotação têm poucas casas decimais, e a regra da STN de
+truncar o produto na 6ª casa determina o resultado sozinha. O Excel lê o produto
+com 15 dígitos e fica `0,000001` acima quando ele está logo abaixo da 6ª casa. O
+valor publicado segue o produto exato: em 28/09/2020, com VNA de `10707,773634` e
+cotação de `99,6541`, o produto da LFT de 01/09/2023 é `10670,735444999994`. A
+ANBIMA publicou `10670,735444`, e a conta do Excel leva a `10670,735445`.
 
 A equivalência vale para os resultados truncados e arredondados. O fator de
 desconto, antes do arredondamento, depende das funções `exp` e `log` do sistema
@@ -142,7 +146,7 @@ truncamento ou do arredondamento, onde os métodos divergem:
 | `ROUND` e `TRUNC` em torno do ponto de virada | 3.248 de 3.248 |
 | PU da LTN | 318 de 318 |
 | Potência com prazo em anos inteiro | 14 de 14 |
-| PU por `VNA * cotacao / 100` | 403 de 403 |
+| PU por `VNA * cotacao / 100`, com a exceção acima | 380 de 403 |
 | PU da NTN-F | 68 de 68 |
 | Cotação da NTN-B | 45 de 45 |
 | Cotação da NTN-C | 20 de 20 |
@@ -172,7 +176,8 @@ A planilha `tests/tpf/data/precificacao_excel_complemento.xlsx`, também calcula
 pelo Excel 16.0 para Windows, estende a comparação ao prazo inteiro, aos títulos
 que faltavam e aos cálculos de VNA. Cada aba traz as entradas, a fórmula do Excel
 e o valor que a biblioteca devolvia quando a planilha foi gerada, e a aba `LEIA-ME`
-descreve as fórmulas.
+descreve as fórmulas. As 72 diferenças que ela conta no VNA projetado são dessa
+versão anterior, que arredondava o empate da inflação para o par.
 
 | Verificação | Casos iguais ao Excel |
 | --- | ---: |
@@ -197,13 +202,12 @@ inflação projetada também era arredondada com empate para o par: `0,445%` vir
 `0,44%`, e no Excel vira `0,45%`.
 
 Até a versão 0.67.8, o prazo e o valor presente dos títulos com cupom eram
-calculados em séries do Polars, sem a leitura em 15 dígitos, e o PU por VNA era
-calculado em `Decimal`. Em casos raros, na fronteira, o PU podia diferir do Excel
-em `0,000001`.
+calculados em séries do Polars, sem a leitura em 15 dígitos. Em casos raros, na
+fronteira, o PU da NTN-F podia diferir do Excel em `0,000001`.
 
-Os preços publicados não distinguem os dois cálculos: a partir da taxa indicativa,
-tanto a versão 0.67.8 quanto a atual reproduzem todos os PUs de LTN e de NTN-F
-divulgados pela ANBIMA desde 2020, cerca de 30 mil.
+Os PUs publicados de LTN e de NTN-F não distinguem as duas versões: a partir da
+taxa indicativa, tanto a 0.67.8 quanto a atual reproduzem todos os divulgados pela
+ANBIMA desde 2020, cerca de 30 mil.
 `tests/tpf/test_historico_anbima.py` repete essa comparação.
 
 ## VNA-base mensal da NTN-B
@@ -364,7 +368,8 @@ função de projeção.
 - As fórmulas de preço e cotação ficam em `pyield/tpf/titulos/`.
 - O prazo, o desconto e o arredondamento de cada fluxo, comuns aos títulos, ficam
   em `pyield/tpf/titulos/_utils.py` e `pyield/_internal/numbers.py`.
-- O VNA projetado de NTN-B e NTN-C fica em `pyield/vna/`.
+- O VNA de NTN-B e NTN-C fica em `pyield/tpf/titulos/_vna_ntnb_ntnc.py`, e o da LFT,
+  em `pyield/tpf/titulos/_lft_vna.py`.
 - Os exemplos numéricos das páginas 3 a 12 são executados como doctests nas
   funções públicas correspondentes.
 

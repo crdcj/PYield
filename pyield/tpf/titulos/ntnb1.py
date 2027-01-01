@@ -235,10 +235,8 @@ def cotacao(
     if not valores:
         return Decimal("NaN")
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    soma = sum(
-        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 10)
-        for valor, dias in zip(valores, dias_uteis)
-    )
+    anos = map(_utils.anos_uteis, dias_uteis)
+    soma = _utils.somar_vps_stn(valores, anos, taxa, 10)
     return truncar_decimal(soma, 4)
 
 
@@ -332,11 +330,7 @@ def _resolver_taxa_equivalente(
     """
 
     def erro(taxa: float) -> float:
-        cotacao = sum(
-            _utils.valor_presente_stn(valor, prazo, taxa, 10)
-            for valor, prazo in zip(valores, anos)
-        )
-        return cotacao - cotacao_alvo
+        return _utils.somar_vps_stn(valores, anos, taxa, 10) - cotacao_alvo
 
     limite_inferior = -0.99
     limite_superior = max(1.0, 2 * taxa_inicial + 0.01)
@@ -365,8 +359,8 @@ def taxa_curva_zero(
 
     Primeiro, cada amortização mensal do Renda+ ou Educa+ é descontada pela
     taxa zero correspondente à sua data. Em seguida, a função encontra pelo
-    método de Ridders a taxa única que produz a mesma cotação quando aplicada a todos os
-    fluxos. Essa é a taxa equivalente do título.
+    método de Ridders a taxa única que produz a mesma cotação quando aplicada a
+    todos os fluxos. Essa é a taxa equivalente do título.
 
     Args:
         data_liquidacao: Data de liquidação.

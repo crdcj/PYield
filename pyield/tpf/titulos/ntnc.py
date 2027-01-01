@@ -296,10 +296,8 @@ def cotacao(
         return Decimal("NaN")
 
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    soma = sum(
-        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 10)
-        for valor, dias in zip(valores, dias_uteis)
-    )
+    anos = map(_utils.anos_uteis, dias_uteis)
+    soma = _utils.somar_vps_stn(valores, anos, taxa, 10)
     return truncar_decimal(soma, 4)
 
 
@@ -467,8 +465,9 @@ def taxa_curva_zero(
         de precisão descritas a seguir aos dois lados da equação.
 
         Usa datas, interpolação e precisão de ``cotacao_curva_zero``. Resolve
-        pelo método de Ridders a taxa única que reproduz sua cotação, sem truncar a taxa
-        durante a busca. Não inverte um PU nem a cotação truncada de ``cotacao``.
+        pelo método de Ridders a taxa única que reproduz sua cotação, sem truncar
+        a taxa durante a busca. Não inverte um PU nem a cotação truncada de
+        ``cotacao``.
         O intervalo é delimitado pela menor e pela maior taxa interpolada
         dos fluxos. A busca para por erro de cotação zero ou quando a meia largura
         do intervalo ou a diferença entre duas estimativas seguidas é inferior a
@@ -487,11 +486,7 @@ def taxa_curva_zero(
         return float("nan")
 
     def erro(taxa: float) -> float:
-        cotacao = sum(
-            _utils.valor_presente_stn(valor, prazo, taxa, 10)
-            for valor, prazo in zip(valores, anos)
-        )
-        return cotacao - alvo
+        return _utils.somar_vps_stn(valores, anos, taxa, 10) - alvo
 
     return _utils.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
 

@@ -365,10 +365,8 @@ def pu(
     if not valores:
         return Decimal("NaN")
 
-    soma = sum(
-        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 9)
-        for valor, dias in zip(valores, dias_uteis)
-    )
+    anos = map(_utils.anos_uteis, dias_uteis)
+    soma = _utils.somar_vps_stn(valores, anos, taxa, 9)
     return truncar_decimal(soma, 6)
 
 

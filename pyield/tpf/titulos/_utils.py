@@ -2,7 +2,7 @@ import datetime as dt
 import functools
 import logging
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from decimal import Decimal, InvalidOperation
 
 import polars as pl
@@ -307,12 +307,14 @@ def duration(valores: list[float], prazos: list[float], taxa: float) -> float:
 def pu_por_vna(vna: float | Decimal, cotacao: float | Decimal) -> Decimal:
     """Calcula o PU pelo VNA truncado em 6 casas e a cotação em 4 casas.
 
-    O produto é feito em float, como no Excel: em ``Decimal``, o resultado exato
-    diverge da planilha quando fica logo abaixo da 6ª casa.
+    O produto é exato, conforme a regra da STN e os PUs publicados. O Excel lê o
+    produto com 15 dígitos e pode ficar uma unidade acima na 6ª casa.
     """
     if any_is_empty(vna, cotacao):
         return Decimal("NaN")
-    return truncar_decimal(truncar(vna, 6) * truncar(cotacao, 4) / 100, 6)
+    vna_decimal = truncar_decimal(vna, 6)
+    cotacao_decimal = truncar_decimal(cotacao, 4)
+    return truncar_decimal(vna_decimal * cotacao_decimal / 100, 6)
 
 
 def normalizar_taxa_precificacao(taxa: float | Decimal) -> float:
@@ -492,6 +494,16 @@ def valor_presente_stn(valor: float, anos: float, taxa: float, casas: int) -> fl
         return arredondar(valor / fator_desconto(taxa, anos), casas)
     except (OverflowError, ZeroDivisionError):
         return float("nan")
+
+
+def somar_vps_stn(
+    valores: list[float], anos: Iterable[float], taxa: float, casas: int
+) -> float:
+    """Soma os valores presentes dos fluxos, todos descontados pela mesma taxa."""
+    return sum(
+        valor_presente_stn(valor, prazo, taxa, casas)
+        for valor, prazo in zip(valores, anos)
+    )
 
 
 def cotacao_por_taxas(
