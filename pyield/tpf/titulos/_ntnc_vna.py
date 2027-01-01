@@ -505,9 +505,9 @@ def projetado(
     Notes:
         Conforme a metodologia da STN, o VNA-base é truncado em seis casas,
         a projeção percentual é arredondada em duas casas (quatro na unidade
-        decimal), com empate para longe do zero, e o pró-rata é truncado em catorze. O cálculo é feito em ponto
-        flutuante e reproduz o do Excel, sem arredondamento antes da aplicação
-        dessas regras.
+        decimal), com empate para longe do zero, e o pró-rata é truncado em
+        catorze. O cálculo é feito em ponto flutuante e reproduz o do Excel, sem
+        arredondamento antes da aplicação dessas regras.
 
     References:
         - https://crdcj.github.io/PYield/referencias/metodologia-calculo-tpf-stn/
