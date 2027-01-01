@@ -27,6 +27,26 @@ def test_precisao_independente_da_escala(escala, intervalo):
     ) == pytest.approx(0.3, abs=1e-12, rel=0)
 
 
+RAIZ = 0.3
+
+
+@pytest.mark.parametrize(
+    "func",
+    [
+        lambda x: 1e-10 if x < RAIZ else -1e3,
+        lambda x: 1e3 if x < RAIZ else -1e-10,
+        lambda x: (x - RAIZ) ** 21,
+    ],
+    ids=["degrau_desigual", "degrau_desigual_invertido", "raiz_plana"],
+)
+def test_estimativas_proximas_longe_da_raiz(func):
+    """Nestas funções, duas estimativas seguidas ficam próximas longe da raiz."""
+    # A troca de sinal fica a até 1e-12 do resultado, mais o arredondamento
+    assert utils.encontrar_raiz(func, intervalo=(-1.0, 2.0)) == pytest.approx(
+        RAIZ, abs=2e-12, rel=0
+    )
+
+
 def test_busca_automatica_respeita_dominio_da_taxa():
     limite_superior = 10.0
 

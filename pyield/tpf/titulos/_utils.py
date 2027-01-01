@@ -357,7 +357,7 @@ def _encontrar_intervalo_raiz(  # noqa: PLR0911
     return None
 
 
-def _metodo_ridders(  # noqa: PLR0911
+def _metodo_ridders(  # noqa: PLR0911, PLR0912
     func: Callable[[float], float], a: float, b: float
 ) -> float:
     """Método de Ridders para encontrar raiz.
@@ -394,9 +394,8 @@ def _metodo_ridders(  # noqa: PLR0911
         festimativa = func(estimativa)
         if not math.isfinite(festimativa):
             return float("nan")
-        if festimativa == 0 or abs(estimativa - anterior) < TOLERANCIA:
+        if festimativa == 0:
             return estimativa
-        anterior = estimativa
 
         if (festimativa < 0) != (fmeio < 0):
             a, fa, b, fb = meio, fmeio, estimativa, festimativa
@@ -404,6 +403,17 @@ def _metodo_ridders(  # noqa: PLR0911
             b, fb = estimativa, festimativa
         else:
             a, fa = estimativa, festimativa
+
+        if abs(estimativa - anterior) < TOLERANCIA:
+            # Duas estimativas próximas só encerram a busca se a função trocar de
+            # sinal a menos de TOLERANCIA da última, em direção ao outro limite
+            direcao = (a - estimativa) + (b - estimativa)
+            fvizinho = func(estimativa + math.copysign(TOLERANCIA, direcao))
+            if not math.isfinite(fvizinho):
+                return float("nan")
+            if (fvizinho < 0) != (festimativa < 0):
+                return estimativa
+        anterior = estimativa
 
     return float("nan")
 
@@ -424,9 +434,10 @@ def encontrar_raiz(
             e 10, inclusive.
 
     Returns:
-        Raiz aproximada, com parada por zero exato da função ou tolerância
-        absoluta de 1e-12 na metade da largura do intervalo ou na diferença
-        entre duas estimativas seguidas. Retorna NaN se não
+        Raiz aproximada, com parada por zero exato da função ou por troca de
+        sinal a menos de 1e-12 do valor devolvido: na metade da largura do
+        intervalo ou, entre duas estimativas seguidas a menos de 1e-12 uma da
+        outra, conferida por uma avaliação a essa distância. Retorna NaN se não
         encontrar mudança de sinal, houver avaliação não finita ou não convergir
         em 100 iterações.
         A busca automática também retorna NaN se a expansão exceder a capacidade
