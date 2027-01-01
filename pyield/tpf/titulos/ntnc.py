@@ -469,9 +469,8 @@ def taxa_curva_zero(
         a taxa durante a busca. Não inverte um PU nem a cotação truncada de
         ``cotacao``.
         O intervalo é delimitado pela menor e pela maior taxa interpolada
-        dos fluxos. A busca para por erro de cotação zero ou quando a meia largura
-        do intervalo ou a diferença entre duas estimativas seguidas é inferior a
-        1e-12, com limite de 100 iterações.
+        dos fluxos. A busca para por erro de cotação zero ou quando o erro troca
+        de sinal a menos de 1e-12 da taxa devolvida, com limite de 100 iterações.
         A escolha da curva e eventuais spreads ou pisos ficam com o consumidor.
     """
     if any_is_empty(data_liquidacao, data_vencimento):

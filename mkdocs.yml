@@ -115,7 +115,7 @@ markdown_extensions:
 
 repo_url: 'https://github.com/crdcj/PYield'
 repo_name: 'PYield'
-copyright: '@ 2024-2026 <strong>Carlos Carvalho</strong>. Todos os direitos reservados.'
+copyright: '@ 2024-2027 <strong>Carlos Carvalho</strong>. Todos os direitos reservados.'
 extra:
   social:
     - icon: fontawesome/brands/github

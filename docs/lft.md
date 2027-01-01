@@ -28,10 +28,10 @@ A LFT não tem histórico mensal, último VNA-base, VNA realizado nem contexto d
 vigência: o VNA vem de um arquivo diário do Banco Central e a projeção recebe a
 Selic diretamente.
 
-Todos os cálculos de VNA usam `Decimal` com 28 dígitos de precisão e retornam
-`Decimal`, para aplicar exatamente os truncamentos e arredondamentos da
-metodologia. Entradas `float` são convertidas pela sua representação textual,
-de modo que `19905.773236` vira `Decimal('19905.773236')`.
+Os cálculos de VNA retornam `Decimal` e aplicam os truncamentos e
+arredondamentos da metodologia. `calcular_base` faz a conta em `Decimal`, com 28
+dígitos de precisão. `projetado` usa ponto flutuante e reproduz o Excel, como
+descreve a [metodologia](referencias/metodologia-calculo-tpf-stn.md#equivalencia-com-o-excel).
 
 ### Consulta
 

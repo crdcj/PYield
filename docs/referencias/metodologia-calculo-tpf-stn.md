@@ -323,16 +323,18 @@ vencimento e a preparação da origem pertencem à implementação. A reconstru�
 independente no teste verifica o resultado contra o Parquet e a fórmula
 anteriormente validada. Os valores de referência permanecem inalterados.
 
-## VNA realizado da NTN-B entre datas-base
+## VNA realizado da NTN-B dentro da vigência
 
-Em uma data entre dois VNAs mensais já publicados, `yd.ntnb.vna.valor(data)` combina duas
+Em uma data posterior ao início da vigência, `yd.ntnb.vna.valor(data)` combina duas
 fontes oficiais:
 
-- o VNA no início da vigência vem da planilha do Tesouro Nacional;
+- o VNA no início da vigência vem da planilha do Tesouro Nacional ou, depois do
+  último VNA-base publicado, é calculado pela regra de `calcular_base`;
 - os números-índice do IPCA vêm do agregado 1737 do
   [SIDRA/IBGE](https://sidra.ibge.gov.br/tabela/1737).
 
-Para uma data `d` entre as datas-base `t0` e `t1`, a sequência de precisão é:
+Para uma data `d` na vigência que começa em `t0` e termina em `t1`, a sequência de
+precisão é:
 
 ```text
 fator_ipca = T16(indice_t1 / indice_t0)
@@ -340,9 +342,9 @@ pro_rata = T14((d - t0) / (t1 - t0))
 vna_d = T6(vna_t0 * fator_ipca ** pro_rata)
 ```
 
-Os números-índice correspondem aos meses que atualizam cada VNA-base. Assim,
-na vigência de 15/07/2026 a 15/08/2026, são usados os índices de junho e
-julho de 2026.
+`indice_t0` é o número-índice do mês anterior ao início da vigência, e `indice_t1`,
+o do mês em que ela começa. Assim, na vigência de 15/07/2026 a 15/08/2026, são
+usados os índices de junho e julho de 2026.
 
 Não se deve obter `fator_ipca` dividindo os dois VNAs mensais. Esses VNAs já
 foram truncados em seis casas, e sua razão perde parte da precisão do fator de
@@ -357,9 +359,9 @@ pro_rata = 0,93548387096774
 vna_13_08_2026 = 4742,530180
 ```
 
-Essa reconstrução é usada apenas quando os dois VNAs mensais e os dois
-números-índice já estão disponíveis. Ela não transforma `yd.ntnb.vna.valor(data)` em uma
-função de projeção.
+O cálculo exige os dois números-índice, mas não o VNA do fim da vigência. Sem um
+dos índices, `yd.ntnb.vna.valor(data)` retorna `Decimal('NaN')`: a função não faz
+projeção.
 
 ## Rastreabilidade no código
 

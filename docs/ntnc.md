@@ -46,12 +46,12 @@ Em `projetado`, `inflacao` representa a variação mensal e aceita `float` ou
 `Decimal` em unidade decimal (`0.0045`) ou string percentual (`"0.45%"` ou
 `"0,45%"`).
 
-Todos os cálculos de VNA usam `Decimal` com 28 dígitos de precisão e retornam
-`Decimal`, para aplicar exatamente os truncamentos e arredondamentos da
-metodologia (fator do IGP-M T-16, pró-rata T-14, projeção A-2 percentual,
-equivalente a A-4 decimal, e VNA T-6). Entradas `float` são convertidas pela
-sua representação textual, de modo que `6769.735230` vira
-`Decimal('6769.735230')`.
+Os cálculos de VNA retornam `Decimal` e aplicam os truncamentos e
+arredondamentos da metodologia: fator do IGP-M T-16, pró-rata T-14, projeção A-2
+percentual, equivalente a A-4 decimal, e VNA T-6. `calcular_base` faz a conta em
+`Decimal`, com 28 dígitos de precisão. `realizado` e `projetado` usam ponto
+flutuante e reproduzem o Excel, como descreve a
+[metodologia](referencias/metodologia-calculo-tpf-stn.md#equivalencia-com-o-excel).
 
 `ultimo` retorna o último VNA-base de cada série; sem filtro de vencimento,
 pode retornar mais de uma linha. Datas e valores permanecem juntos.

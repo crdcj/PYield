@@ -129,7 +129,7 @@ de projeção e não reproduz necessariamente o pró-rata realizado da NTN-B.
 `yd.vna.valor` usa os índices do IPCA entre duas referências publicadas para
 NTN-B; para NTN-C, usa a razão entre os VNAs publicados. O contexto não calcula
 VNA nem elimina a exigência dessas referências. Veja a
-[documentação de VNA](https://crdcj.github.io/PYield/vna/#contexto-da-vigencia).
+[documentação de VNA](ntnb.md#contexto-da-vigencia).
 
 ## Cobertura e organização do IGP-M
 

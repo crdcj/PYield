@@ -60,3 +60,8 @@ for titulo, calcular_pu in precos.items():
 # LTN 19874 de 19874
 # NTN-F 9653 de 9653
 ```
+
+No repositório, `tests/tpf/test_historico_anbima.py` repete a comparação dos cinco
+títulos com a versão atual do código e todo o histórico disponível. Como o histórico
+não traz o VNA, o teste da LFT, da NTN-B e da NTN-C deduz dos PUs publicados um único
+VNA por dia e exige que ele reproduza todos os PUs desse dia.

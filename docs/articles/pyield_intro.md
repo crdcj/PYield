@@ -6,7 +6,7 @@ description: "Biblioteca Python para análise de renda fixa brasileira com dados
 <meta property="og:title" content="Introdução ao PYield - Análise de Renda Fixa em Python">
 <meta property="og:description" content="Biblioteca Python para análise de renda fixa brasileira com dados de ANBIMA, BCB e B3. Retorna Polars DataFrames para pipelines rápidos e type-safe.">
 <meta property="og:image" content="https://crdcj.github.io/PYield/images/thumbnail.jpg">
-<meta property="og:url" content="https://crdcj.github.io/PYield/articles/pyield_intro.html">
+<meta property="og:url" content="https://crdcj.github.io/PYield/articles/pyield_intro/">
 <meta property="og:type" content="article">
 
 # PYield: Análise de Renda Fixa Brasileira em Python
@@ -121,7 +121,7 @@ df = yd.futuro.historico("31-05-2024", "DI1")
 # data_referencia, codigo_negociacao, data_vencimento, dias_uteis, taxa_ajuste, ...
 
 # Outros contratos disponíveis: DDI, FRC, FRO, DAP, DOL, WDO, IND, WIN
-df_dap = yd.futuro.historico("31-05-2024", "DAP")  # Cupom Cambial
+df_dap = yd.futuro.historico("31-05-2024", "DAP")  # Cupom de IPCA
 ```
 
 ### 3. Títulos Públicos (Tesouro Nacional)
@@ -233,8 +233,8 @@ df_ipca = yd.ipca.taxa_serie("01-01-2024", "01-03-2024")
 df_indices = yd.ipca.indice_serie("01-01-2024", "01-03-2024")
 # Colunas: competencia, indice
 
-# Projeções futuras (quando disponíveis)
-df_proj = yd.ipca.taxa_projetada()
+# Projeção vigente da ANBIMA; None quando não há projeção vigente
+projecao = yd.ipca.taxa_projetada()
 ```
 
 ## Conversão para Pandas
@@ -273,7 +273,7 @@ para preservar o pipeline Polars:
 
 ```python
 # Exemplo com null
-yd.ntnb.cotacao(None, "15-05-2035", 0.06149)  # -> nan
+yd.ntnb.cotacao(None, "15-05-2035", 0.06149)  # -> Decimal('NaN')
 yd.du.contar(["01-01-2024", None], "01-02-2024")  # -> Series: [22, null]
 ```
 
