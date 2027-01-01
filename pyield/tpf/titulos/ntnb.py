@@ -27,7 +27,7 @@ from pyield._internal.types import ArrayLike, DateLike, DatesLike, any_is_empty
 from pyield.futuro import di1
 
 from . import _ntnb_vna as vna
-from . import _utils
+from . import _solver, _utils
 from ._ntnb_bootstrap import taxas_zero
 
 VALOR_CUPOM = 2.956301
@@ -840,7 +840,7 @@ def taxa(
         cot = _utils.valor_presente(valores, prazos, taxa_candidata)
         return vna_float * cot / 100 - pu_float
 
-    return _utils.encontrar_raiz(diferenca_preco)
+    return _solver.encontrar_raiz(diferenca_preco)
 
 
 __all__ = [

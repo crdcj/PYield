@@ -10,7 +10,7 @@ import pyield._internal.converters as conversores
 from pyield import du
 from pyield._internal.types import ArrayLike, DateLike, DatesLike, any_is_empty
 
-from . import _utils
+from . import _solver, _utils
 
 MAX_EXPANSOES_INTERVALO = 32
 
@@ -44,7 +44,7 @@ def _resolver_taxa_forward(
                 "Não foi possível encontrar um intervalo para a taxa forward."
             )
 
-    return _utils.encontrar_raiz(erro, intervalo=(limite_inferior, limite_superior))
+    return _solver.encontrar_raiz(erro, intervalo=(limite_inferior, limite_superior))
 
 
 def _calibrar_taxa_forward(

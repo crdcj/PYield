@@ -16,7 +16,7 @@ from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
 from . import _lft_vna as vna
-from . import _utils
+from . import _solver, _utils
 
 BASE_COTACAO = 100
 
@@ -267,7 +267,7 @@ def taxa(
     def diferenca_preco(taxa: float) -> float:
         return vna_float / (1 + taxa) ** (dias_uteis / 252) - pu_float
 
-    return _utils.encontrar_raiz(diferenca_preco)
+    return _solver.encontrar_raiz(diferenca_preco)
 
 
 def rentabilidade(

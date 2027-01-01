@@ -146,7 +146,7 @@ def test_taxa_curva_zero_propaga_falha_de_convergencia(monkeypatch):
     def sem_convergencia(*args, **kwargs):
         return float("nan")
 
-    monkeypatch.setattr("pyield.tpf.titulos._utils.encontrar_raiz", sem_convergencia)
+    monkeypatch.setattr("pyield.tpf.titulos._solver.encontrar_raiz", sem_convergencia)
     curva = pl.DataFrame({"dias_uteis": [252, 1260], "taxa_zero": [0.04, 0.08]})
 
     assert math.isnan(ntnc.taxa_curva_zero("21-03-2025", "01-01-2031", curva))

@@ -11,7 +11,7 @@ from pyield._internal.numbers import converter_taxa, truncar, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
 from . import _ntnb_vna as vna
-from . import _utils
+from . import _solver, _utils
 
 
 class NomeComercial(Enum):
@@ -368,7 +368,7 @@ def taxa_curva_zero(
         return _utils.somar_vps_stn(valores, anos, taxa, 10) - alvo
 
     # A taxa única fica entre a menor e a maior taxa zero dos fluxos
-    return _utils.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
+    return _solver.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
 
 
 def pu(

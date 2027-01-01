@@ -33,7 +33,7 @@ from pyield.tpf.titulos._ntnf_bootstrap import (
     taxas_zero_forwards as taxas_zero_forwards,  # noqa: PLC0414
 )
 
-from . import _utils
+from . import _solver, _utils
 
 VALOR_CUPOM = 48.80885
 VALOR_FINAL = 1048.80885
@@ -739,7 +739,7 @@ def rentabilidade(
     def diferenca_preco(taxa: float) -> float:
         return _utils.valor_presente(valores, prazos, taxa) - preco_referencia
 
-    tir_di = _utils.encontrar_raiz(diferenca_preco)
+    tir_di = _solver.encontrar_raiz(diferenca_preco)
     if taxa_ntnf <= -1:
         return float("nan")
 
@@ -900,7 +900,7 @@ def premio_limpo(
         )
         return preco - preco_titulo
 
-    return _utils.encontrar_raiz(diferenca_preco)
+    return _solver.encontrar_raiz(diferenca_preco)
 
 
 def premio_limpo_expr(
@@ -1212,7 +1212,7 @@ def taxa(
     def diferenca_preco(taxa_candidata: float) -> float:
         return _utils.valor_presente(valores, prazos, taxa_candidata) - pu_float
 
-    return _utils.encontrar_raiz(diferenca_preco)
+    return _solver.encontrar_raiz(diferenca_preco)
 
 
 __all__ = [

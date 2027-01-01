@@ -31,7 +31,7 @@ from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 
 from . import _ntnc_vna as vna
-from . import _utils
+from . import _solver, _utils
 
 # Valores usados nos cálculos, em base 100, com 6 casas decimais
 ANO_VENCIMENTO_CUPOM_12 = 2031
@@ -488,7 +488,7 @@ def taxa_curva_zero(
     def erro(taxa: float) -> float:
         return _utils.somar_vps_stn(valores, anos, taxa, 10) - alvo
 
-    return _utils.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
+    return _solver.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
 
 
 def pu(
@@ -615,7 +615,7 @@ def taxa(
         cot = _utils.valor_presente(valores, prazos, taxa)
         return vna_float * cot / 100 - pu_float
 
-    return _utils.encontrar_raiz(diferenca_preco)
+    return _solver.encontrar_raiz(diferenca_preco)
 
 
 def duration(
