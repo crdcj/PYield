@@ -182,14 +182,14 @@ def cotacao(
     taxa = converter_taxa(taxa)
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return Decimal("NaN")
-    taxa = _utils.normalizar_taxa_precificacao(taxa)
+    taxa = _utils.truncar_taxa_stn(taxa)
     # Número de dias úteis entre liquidação (inclusivo) e vencimento (exclusivo)
     dias_uteis = du.contar(data_liquidacao, data_vencimento)
     if dias_uteis <= 0:
         return Decimal("NaN")
 
     cotacao_percentual = BASE_COTACAO / _utils.fator_desconto(
-        taxa, _utils.anos_uteis(dias_uteis)
+        taxa, _utils.anos_stn(dias_uteis)
     )
 
     return truncar_decimal(cotacao_percentual, 4)

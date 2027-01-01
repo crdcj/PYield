@@ -48,7 +48,7 @@ def _casos(aba: str) -> list[dict]:
 def test_prazo_reproduz_trunc_do_excel():
     """TRUNC(DU/252;14), de 1 a 12.600 dias úteis."""
     linhas = _linhas("prazo")
-    assert [_utils.anos_uteis(int(dias)) for dias, _ in linhas] == [
+    assert [_utils.anos_stn(int(dias)) for dias, _ in linhas] == [
         prazo for _, prazo in linhas
     ]
 
@@ -56,7 +56,7 @@ def test_prazo_reproduz_trunc_do_excel():
 def test_valor_presente_reproduz_round_do_excel():
     """ROUND(fluxo/(1+taxa)^TRUNC(DU/252;14);casas)."""
     for valor, taxa, dias, casas, _, esperado in _linhas("arred"):
-        anos = _utils.anos_uteis(int(dias))
+        anos = _utils.anos_stn(int(dias))
         resultado = _utils.valor_presente_stn(valor, anos, taxa, int(casas))
         assert resultado == esperado, (valor, taxa, dias)
 
@@ -71,14 +71,14 @@ def test_truncar_e_arredondar_reproduzem_excel():
 def test_pu_ltn_reproduz_excel():
     """TRUNC(1000/(1+taxa)^TRUNC(DU/252;14);6)."""
     for dias, taxa, esperado in _linhas("ltn"):
-        pu = ltn.VALOR_FACE / _utils.fator_desconto(taxa, _utils.anos_uteis(int(dias)))
+        pu = ltn.VALOR_FACE / _utils.fator_desconto(taxa, _utils.anos_stn(int(dias)))
         assert truncar(pu, 6) == esperado, (dias, taxa)
 
 
 def test_potencia_reproduz_excel_com_prazo_inteiro():
     """(1+taxa)^TRUNC(DU/252;14), quando o prazo em anos é inteiro."""
     casos = [
-        (taxa, _utils.anos_uteis(int(dias)), esperado)
+        (taxa, _utils.anos_stn(int(dias)), esperado)
         for taxa, dias, esperado, *_ in _linhas("potencia")
     ]
     casos = [caso for caso in casos if caso[1].is_integer()]
@@ -152,7 +152,7 @@ def test_potencia_reproduz_excel_com_prazo_de_1_a_60_anos():
     """(1+taxa)^TRUNC(DU/252;14) com prazo inteiro: igual, salvo três fatores."""
     diferentes = set()
     for caso in _casos("potencia_inteira"):
-        anos = _utils.anos_uteis(int(caso["dias_uteis"]))
+        anos = _utils.anos_stn(int(caso["dias_uteis"]))
         fator = _utils.fator_desconto(caso["taxa"], anos)
         assert fator == pytest.approx(caso["excel"], rel=1e-14), caso
         if fator != caso["excel"]:
@@ -163,7 +163,7 @@ def test_potencia_reproduz_excel_com_prazo_de_1_a_60_anos():
 def test_valor_presente_reproduz_excel_com_prazo_inteiro():
     """ROUND do fluxo descontado; em 60 casos, exp e ln arredondam para outro lado."""
     for caso in _casos("arred_inteiro"):
-        anos = _utils.anos_uteis(int(caso["dias_uteis"]))
+        anos = _utils.anos_stn(int(caso["dias_uteis"]))
         resultado = _utils.valor_presente_stn(
             caso["valor"], anos, caso["taxa"], int(caso["casas"])
         )

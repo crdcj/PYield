@@ -235,7 +235,7 @@ def cotacao(
     if not valores:
         return Decimal("NaN")
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    anos = map(_utils.anos_uteis, dias_uteis)
+    anos = map(_utils.anos_stn, dias_uteis)
     soma = _utils.somar_vps_stn(valores, anos, taxa, 10)
     return truncar_decimal(soma, 4)
 
@@ -257,7 +257,7 @@ def _pagamentos_curva_zero(
     flat_forward = interpolador.Interpolador(
         curva["dias_uteis"], curva["taxa_zero"], "flat_forward", extrapolar=True
     )
-    anos = [_utils.anos_uteis(dias) for dias in dias_uteis]
+    anos = [_utils.anos_stn(dias) for dias in dias_uteis]
     return valores, anos, flat_forward(dias_uteis).to_list()
 
 
@@ -310,7 +310,7 @@ def cotacao_curva_zero(
     )
     if not valores:
         return float("nan")
-    return _utils.cotacao_por_taxas(valores, anos, taxas)
+    return _utils.somar_vps_por_taxas_stn(valores, anos, taxas)
 
 
 def taxa_curva_zero(
@@ -362,7 +362,7 @@ def taxa_curva_zero(
     )
     if not valores:
         return float("nan")
-    alvo = _utils.cotacao_por_taxas(valores, anos, taxas)
+    alvo = _utils.somar_vps_por_taxas_stn(valores, anos, taxas)
 
     def erro(taxa: float) -> float:
         return _utils.somar_vps_stn(valores, anos, taxa, 10) - alvo
@@ -438,7 +438,7 @@ def duration(
     if any_is_empty(data_liquidacao, data_vencimento, taxa, nome_comercial):
         return float("nan")
 
-    valores, prazos = _utils.valores_e_prazos(
+    valores, prazos = _utils.valores_e_anos(
         _fluxos, data_liquidacao, data_vencimento, nome_comercial
     )
     return _utils.duration(valores, prazos, float(taxa))
@@ -483,11 +483,11 @@ def dv01(
     taxa = float(taxa)
 
     # Fluxos e prazos não dependem da taxa: servem às duas cotações.
-    valores, prazos = _utils.valores_e_prazos(
+    valores, prazos = _utils.valores_e_anos(
         _fluxos, data_liquidacao, data_vencimento, nome_comercial
     )
-    cot1 = _utils.valor_presente(valores, prazos, taxa)
-    cot2 = _utils.valor_presente(valores, prazos, taxa + 0.0001)
+    cot1 = _utils.somar_vps(valores, prazos, taxa)
+    cot2 = _utils.somar_vps(valores, prazos, taxa + 0.0001)
     return float(pu) * (1 - cot2 / cot1)
 
 

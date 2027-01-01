@@ -238,7 +238,7 @@ def valores_e_dias(
     return valores, contar_a_partir_de(liquidacao, datas)
 
 
-def valores_e_prazos(
+def valores_e_anos(
     fluxos: Callable[..., tuple[list[dt.date], list[float]]],
     data_liquidacao: DateLike,
     data_vencimento: DateLike,
@@ -253,7 +253,7 @@ def valores_e_prazos(
     return valores, [d / 252 for d in dias]
 
 
-def valor_presente(valores: list[float], prazos: list[float], taxa: float) -> float:
+def somar_vps(valores: list[float], prazos: list[float], taxa: float) -> float:
     """Soma dos fluxos descontados pela taxa, sem arredondamentos.
 
     Retorna NaN sem fluxos, com taxa menor ou igual a -1 ou quando o desconto
@@ -268,7 +268,7 @@ def valor_presente(valores: list[float], prazos: list[float], taxa: float) -> fl
         return float("nan")
 
 
-def valor_presente_por_taxas(
+def somar_vps_por_taxas(
     valores: list[float], prazos: list[float], taxas: list[float]
 ) -> float:
     """Soma dos fluxos descontados, cada um pela sua taxa, sem arredondamentos.
@@ -316,14 +316,14 @@ def pu_por_vna(vna: float | Decimal, cotacao: float | Decimal) -> Decimal:
     return truncar_decimal(vna_decimal * cotacao_decimal / 100, 6)
 
 
-def normalizar_taxa_precificacao(taxa: float | Decimal) -> float:
+def truncar_taxa_stn(taxa: float | Decimal) -> float:
     """Trunca a taxa decimal em seis casas percentuais, conforme a STN."""
     return truncar(taxa, 8)
 
 
 # O truncamento passa por texto e Decimal, e os prazos se repetem entre as chamadas
 @functools.cache
-def anos_uteis(dias_uteis: int) -> float:
+def anos_stn(dias_uteis: int) -> float:
     """Prazo em anos pela regra da STN: DU / 252 truncado em 14 casas."""
     return truncar(dias_uteis / 252, 14)
 
@@ -341,7 +341,7 @@ def fator_desconto(taxa: float, anos: float) -> float:
 def valor_presente_stn(valor: float, anos: float, taxa: float, casas: int) -> float:
     """Valor presente de um fluxo pela regra da STN, arredondado em ``casas``.
 
-    ``anos`` é o prazo devolvido por ``anos_uteis``.
+    ``anos`` é o prazo devolvido por ``anos_stn``.
 
     Retorna NaN com taxa NaN, menor ou igual a -1 ou quando o desconto excede o
     alcance do float.
@@ -362,7 +362,7 @@ def somar_vps_stn(
     )
 
 
-def cotacao_por_taxas(
+def somar_vps_por_taxas_stn(
     valores: list[float], anos: list[float], taxas: list[float]
 ) -> float:
     """Soma os valores presentes dos fluxos, cada um descontado pela sua taxa."""

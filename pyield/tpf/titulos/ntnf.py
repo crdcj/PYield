@@ -357,7 +357,7 @@ def pu(
     taxa = converter_taxa(taxa)
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return Decimal("NaN")
-    taxa = _utils.normalizar_taxa_precificacao(taxa)
+    taxa = _utils.truncar_taxa_stn(taxa)
 
     valores, dias_uteis = _utils.valores_e_dias(
         _fluxos, data_liquidacao, data_vencimento
@@ -365,7 +365,7 @@ def pu(
     if not valores:
         return Decimal("NaN")
 
-    anos = map(_utils.anos_uteis, dias_uteis)
+    anos = map(_utils.anos_stn, dias_uteis)
     soma = _utils.somar_vps_stn(valores, anos, taxa, 9)
     return truncar_decimal(soma, 6)
 
@@ -550,10 +550,10 @@ def taxas_zero(  # noqa: PLR0914, PLR0917
         # Cupons anteriores ao pagamento final, com taxas zero já resolvidas.
         # Sem cupons anteriores, o valor presente é zero e a taxa zero é a TIR.
         cupons = [VALOR_CUPOM] * n_cupons
-        valor_presente_cupons = _utils.valor_presente_por_taxas(
+        valor_presente_cupons = _utils.somar_vps_por_taxas(
             cupons, prazos, taxas_resolvidas
         )
-        preco_titulo = _utils.valor_presente(
+        preco_titulo = _utils.somar_vps(
             [*cupons, VALOR_FINAL], prazos[: n_cupons + 1], tir
         )
         fator_preco = VALOR_FINAL / (preco_titulo - valor_presente_cupons)
@@ -732,12 +732,12 @@ def rentabilidade(
         return float("nan")
 
     # Taxa DI NaN (pagamento além do último vértice) resulta em preço NaN
-    preco_referencia = _utils.valor_presente_por_taxas(valores, prazos, taxas)
+    preco_referencia = _utils.somar_vps_por_taxas(valores, prazos, taxas)
     if math.isnan(preco_referencia):
         return float("nan")
 
     def diferenca_preco(taxa: float) -> float:
-        return _utils.valor_presente(valores, prazos, taxa) - preco_referencia
+        return _utils.somar_vps(valores, prazos, taxa) - preco_referencia
 
     tir_di = _solver.encontrar_raiz(diferenca_preco)
     if taxa_ntnf <= -1:
@@ -887,7 +887,7 @@ def premio_limpo(
         return float("nan")
 
     # Os fluxos e os prazos do preço pela TIR são os mesmos já montados
-    preco_titulo = _utils.valor_presente(valores, prazos, taxa_ntnf)
+    preco_titulo = _utils.somar_vps(valores, prazos, taxa_ntnf)
 
     def diferenca_preco(spread: float) -> float:
         fatores = [1 + taxa_di + spread for taxa_di in taxas]
@@ -998,7 +998,7 @@ def duration(
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return float("nan")
 
-    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_anos(_fluxos, data_liquidacao, data_vencimento)
     return _utils.duration(valores, prazos, float(taxa))
 
 
@@ -1100,9 +1100,9 @@ def dv01(
     taxa = float(taxa)
 
     # Fluxos e prazos não dependem da taxa: servem aos dois preços.
-    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
-    pu1 = _utils.valor_presente(valores, prazos, taxa)
-    pu2 = _utils.valor_presente(valores, prazos, taxa + 0.0001)
+    valores, prazos = _utils.valores_e_anos(_fluxos, data_liquidacao, data_vencimento)
+    pu1 = _utils.somar_vps(valores, prazos, taxa)
+    pu2 = _utils.somar_vps(valores, prazos, taxa + 0.0001)
     return pu1 - pu2
 
 
@@ -1205,12 +1205,12 @@ def taxa(
         return float("nan")
 
     # Fluxos e prazos não dependem da taxa: ficam fora da busca de raiz.
-    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_anos(_fluxos, data_liquidacao, data_vencimento)
     if not valores:
         return float("nan")
 
     def diferenca_preco(taxa_candidata: float) -> float:
-        return _utils.valor_presente(valores, prazos, taxa_candidata) - pu_float
+        return _utils.somar_vps(valores, prazos, taxa_candidata) - pu_float
 
     return _solver.encontrar_raiz(diferenca_preco)
 

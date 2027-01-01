@@ -336,7 +336,7 @@ def cotacao(
     taxa = converter_taxa(taxa)
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return Decimal("NaN")
-    taxa = _utils.normalizar_taxa_precificacao(taxa)
+    taxa = _utils.truncar_taxa_stn(taxa)
 
     valores, dias_uteis = _utils.valores_e_dias(
         _fluxos, data_liquidacao, data_vencimento
@@ -345,7 +345,7 @@ def cotacao(
         return Decimal("NaN")
 
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
-    anos = map(_utils.anos_uteis, dias_uteis)
+    anos = map(_utils.anos_stn, dias_uteis)
     soma = _utils.somar_vps_stn(valores, anos, taxa, 10)
     return truncar_decimal(soma, 4)
 
@@ -605,7 +605,7 @@ def duration(
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return float("nan")
 
-    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_anos(_fluxos, data_liquidacao, data_vencimento)
     return _utils.duration(valores, prazos, float(taxa))
 
 
@@ -714,9 +714,9 @@ def dv01(
     taxa = float(taxa)
 
     # Fluxos e prazos não dependem da taxa: servem às duas cotações.
-    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
-    cot1 = _utils.valor_presente(valores, prazos, taxa)
-    cot2 = _utils.valor_presente(valores, prazos, taxa + 0.0001)
+    valores, prazos = _utils.valores_e_anos(_fluxos, data_liquidacao, data_vencimento)
+    cot1 = _utils.somar_vps(valores, prazos, taxa)
+    cot2 = _utils.somar_vps(valores, prazos, taxa + 0.0001)
     return float(pu) * (1 - cot2 / cot1)
 
 
@@ -832,12 +832,12 @@ def taxa(
     vna_float = float(vna)
 
     # Fluxos e prazos não dependem da taxa: ficam fora da busca de raiz.
-    valores, prazos = _utils.valores_e_prazos(_fluxos, data_liquidacao, data_vencimento)
+    valores, prazos = _utils.valores_e_anos(_fluxos, data_liquidacao, data_vencimento)
     if not valores:
         return float("nan")
 
     def diferenca_preco(taxa_candidata: float) -> float:
-        cot = _utils.valor_presente(valores, prazos, taxa_candidata)
+        cot = _utils.somar_vps(valores, prazos, taxa_candidata)
         return vna_float * cot / 100 - pu_float
 
     return _solver.encontrar_raiz(diferenca_preco)

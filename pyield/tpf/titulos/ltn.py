@@ -189,7 +189,7 @@ def pu(
     taxa = converter_taxa(taxa)
     if any_is_empty(data_liquidacao, data_vencimento, taxa):
         return Decimal("NaN")
-    taxa = _utils.normalizar_taxa_precificacao(taxa)
+    taxa = _utils.truncar_taxa_stn(taxa)
     # Calcula dias úteis entre liquidação e vencimento
     dias_uteis = du.contar(data_liquidacao, data_vencimento)
     if dias_uteis <= 0:
@@ -197,7 +197,7 @@ def pu(
 
     # Trunca o preço em 6 casas conforme a STN
     return truncar_decimal(
-        VALOR_FACE / _utils.fator_desconto(taxa, _utils.anos_uteis(dias_uteis)), 6
+        VALOR_FACE / _utils.fator_desconto(taxa, _utils.anos_stn(dias_uteis)), 6
     )
 
 
