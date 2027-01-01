@@ -7,7 +7,7 @@ import polars as pl
 _CASAS_DECIMAIS_TAXA = 10
 
 
-def pct_para_decimal(expr: pl.Expr) -> pl.Expr:
+def pct_para_taxa(expr: pl.Expr) -> pl.Expr:
     """Converte expressão percentual (ex: 12.15) para decimal (0.1215).
 
     Aceita qualquer ``pl.Expr``, incluindo seletores como
@@ -36,7 +36,7 @@ def taxa_br(coluna: str) -> pl.Expr:
     Args:
         coluna: Nome da coluna com taxa em formato BR (ex.: "12,3456").
     """
-    return pct_para_decimal(float_br(coluna))
+    return pct_para_taxa(float_br(coluna))
 
 
 def inteiro_br(coluna: str) -> pl.Expr:
@@ -48,6 +48,6 @@ def inteiro_br(coluna: str) -> pl.Expr:
     return float_br(coluna).round(0).cast(pl.Int64)
 
 
-def inteiro_m(coluna: str) -> pl.Expr:
+def inteiro_mil_br(coluna: str) -> pl.Expr:
     """Converte coluna numérica BR em milhares para inteiro (unidades)."""
     return (float_br(coluna) * 1000).round(0).cast(pl.Int64)

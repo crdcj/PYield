@@ -18,8 +18,8 @@ import fastexcel
 import pytest
 
 from pyield import lft, ltn, ntnb, ntnb1, ntnbp, ntnc, ntnf
-from pyield._internal.numbers import arredondar, truncar  # noqa: PLC2701
 from pyield.tpf.titulos import _utils, _vna_ntnb_ntnc  # noqa: PLC2701
+from pyield.tpf.titulos._aritmetica import arredondar, truncar  # noqa: PLC2701
 
 DADOS = Path(__file__).parent / "data"
 PLANILHA = DADOS / "precificacao_excel.xlsx"

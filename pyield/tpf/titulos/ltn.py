@@ -11,8 +11,8 @@ from decimal import Decimal
 import polars as pl
 
 from pyield import du, fwd
-from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
+from pyield.tpf.titulos._aritmetica import converter_taxa, truncar_decimal
 
 from . import _utils
 

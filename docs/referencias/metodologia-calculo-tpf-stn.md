@@ -367,7 +367,7 @@ função de projeção.
   `pyield/tpf/titulos/_utils.py`.
 - As fórmulas de preço e cotação ficam em `pyield/tpf/titulos/`.
 - O prazo, o desconto e o arredondamento de cada fluxo, comuns aos títulos, ficam
-  em `pyield/tpf/titulos/_utils.py` e `pyield/_internal/numbers.py`.
+  em `pyield/tpf/titulos/_utils.py` e `pyield/tpf/titulos/_aritmetica.py`.
 - O VNA de NTN-B e NTN-C fica em `pyield/tpf/titulos/_vna_ntnb_ntnc.py`, e o da LFT,
   em `pyield/tpf/titulos/_lft_vna.py`.
 - Os exemplos numéricos das páginas 3 a 12 são executados como doctests nas

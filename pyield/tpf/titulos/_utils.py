@@ -7,16 +7,16 @@ from decimal import Decimal
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import (
+from pyield._internal.types import ArrayLike, DateLike, any_is_empty
+from pyield.du.core import contar_a_partir_de
+from pyield.futuro import di1
+from pyield.tpf import _taxas
+from pyield.tpf.titulos._aritmetica import (
     arredondar,
     potencia,
     truncar,
     truncar_decimal,
 )
-from pyield._internal.types import ArrayLike, DateLike, any_is_empty
-from pyield.du.core import contar_a_partir_de
-from pyield.futuro import di1
-from pyield.tpf import _taxas
 
 logger = logging.getLogger(__name__)
 

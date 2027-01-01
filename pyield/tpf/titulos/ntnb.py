@@ -22,9 +22,9 @@ import polars as pl
 
 import pyield._internal.converters as conversores
 from pyield import du, fwd, interpolador
-from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import ArrayLike, DateLike, DatesLike, any_is_empty
 from pyield.futuro import di1
+from pyield.tpf.titulos._aritmetica import converter_taxa, truncar_decimal
 
 from . import _ntnb_vna as vna
 from . import _solver, _utils

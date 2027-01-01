@@ -26,9 +26,9 @@ import polars as pl
 
 import pyield._internal.converters as conversores
 from pyield import du, interpolador
-from pyield._internal.numbers import converter_taxa, truncar_decimal
 from pyield._internal.types import ArrayLike, DateLike, DatesLike, any_is_empty
 from pyield.futuro import di1
+from pyield.tpf.titulos._aritmetica import converter_taxa, truncar_decimal
 from pyield.tpf.titulos._ntnf_bootstrap import (
     taxas_zero_forwards as taxas_zero_forwards,  # noqa: PLC0414
 )

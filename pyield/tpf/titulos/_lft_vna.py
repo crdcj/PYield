@@ -29,15 +29,15 @@ import requests
 
 from pyield import du, relogio
 from pyield._internal.converters import converter_datas
-from pyield._internal.numbers import (
+from pyield._internal.retry import requisitar
+from pyield._internal.types import DateLike, any_is_empty
+from pyield.tpf.titulos._aritmetica import (
     arredondar,
     converter_taxa,
     para_decimal,
     potencia,
     truncar_decimal,
 )
-from pyield._internal.retry import requisitar
-from pyield._internal.types import DateLike, any_is_empty
 
 CODIGO_LFT = "210100"
 _PRECISAO_CALCULO = 28

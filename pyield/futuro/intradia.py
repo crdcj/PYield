@@ -2,7 +2,7 @@ import polars as pl
 import polars.selectors as cs
 
 from pyield import du
-from pyield._internal.br_numbers import pct_para_decimal
+from pyield._internal.br_numbers import pct_para_taxa
 from pyield.b3._contratos import normalizar_contrato
 from pyield.b3._validar_pregao import intradia_disponivel
 from pyield.b3.derivativos_intradia import derivativo_intradia
@@ -154,7 +154,7 @@ def _processar_intradia(df: pl.DataFrame, contrato: str) -> pl.DataFrame:
     df = df.filter(pl.col("codigo_mercado") == "FUT")
     if contrato in CONTRATOS_TAXA:
         df = df.rename(_PRECO_PARA_TAXA_INTRADIA, strict=False).with_columns(
-            pct_para_decimal(cs.starts_with("taxa_"))
+            pct_para_taxa(cs.starts_with("taxa_"))
         )
     df = df.drop_nulls("data_vencimento").sort("data_vencimento")
 

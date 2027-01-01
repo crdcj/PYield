@@ -5,7 +5,7 @@ import polars.selectors as cs
 
 import pyield._internal.converters as cv
 from pyield import du
-from pyield._internal.br_numbers import pct_para_decimal
+from pyield._internal.br_numbers import pct_para_taxa
 from pyield._internal.data_cache import obter_dataset_cacheado
 from pyield._internal.types import DateLike, DatesLike, any_is_empty
 from pyield.b3._contratos import normalizar_contrato
@@ -122,7 +122,7 @@ def _enriquecer_dados(df: pl.DataFrame, contrato: str) -> pl.DataFrame:
 
     if contrato in ct.CONTRATOS_TAXA:
         df = df.rename(_PRECO_PARA_TAXA, strict=False)
-        df = df.with_columns(pct_para_decimal(cs.starts_with("taxa_")))
+        df = df.with_columns(pct_para_taxa(cs.starts_with("taxa_")))
 
     if contrato == "DI1":
         df = df.with_columns(

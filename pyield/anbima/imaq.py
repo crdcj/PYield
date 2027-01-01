@@ -13,7 +13,7 @@ from lxml.html import HtmlElement, HTMLParser
 from lxml.html import fromstring as html_fromstring
 
 import pyield._internal.converters as cv
-from pyield._internal.br_numbers import float_br, inteiro_m
+from pyield._internal.br_numbers import float_br, inteiro_mil_br
 from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike
 
@@ -110,9 +110,11 @@ def _processar_df(df: pl.DataFrame, data_referencia: dt.date) -> pl.DataFrame:
             codigo_selic=pl.col("Codigo Selic").cast(pl.Int64),
             isin=pl.col("Código ISIN"),
             pu=float_br("PU (R$)"),
-            quantidade_mercado=inteiro_m("Quantidade em Mercado (1.000 Títulos)"),
-            valor_mercado=inteiro_m("Valor de Mercado (R$ Mil)"),
-            variacao_quantidade=inteiro_m("Variação da Quantidade (1.000 Títulos)"),
+            quantidade_mercado=inteiro_mil_br("Quantidade em Mercado (1.000 Títulos)"),
+            valor_mercado=inteiro_mil_br("Valor de Mercado (R$ Mil)"),
+            variacao_quantidade=inteiro_mil_br(
+                "Variação da Quantidade (1.000 Títulos)"
+            ),
             status_titulo=pl.col("Status do Titulo"),
         )
         .sort("titulo", "data_vencimento")

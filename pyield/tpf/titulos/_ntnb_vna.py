@@ -11,9 +11,9 @@ from decimal import Decimal
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import converter_taxa, para_decimal
 from pyield._internal.types import DateLike, any_is_empty
 from pyield.ipca import historico as _ipca
+from pyield.tpf.titulos._aritmetica import converter_taxa, para_decimal
 
 from . import _vna_ntnb_ntnc
 

@@ -12,9 +12,9 @@ from functools import partial
 import polars as pl
 
 import pyield._internal.converters as conversores
-from pyield._internal.numbers import converter_taxa, para_decimal, truncar_decimal
 from pyield._internal.types import DateLike, any_is_empty
 from pyield.igpm import _indices as _igpm
+from pyield.tpf.titulos._aritmetica import converter_taxa, para_decimal, truncar_decimal
 
 from . import _vna_ntnb_ntnc
 

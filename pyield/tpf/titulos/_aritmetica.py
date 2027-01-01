@@ -11,9 +11,9 @@ _LIMITE_ATALHO = 1e13
 _MARGEM_EMPATE = 0.1
 
 
-def para_decimal(value: float | int | Decimal) -> Decimal:
+def para_decimal(valor: float | int | Decimal) -> Decimal:
     """Converte um escalar para Decimal pela representação textual curta."""
-    return value if isinstance(value, Decimal) else Decimal(str(value))
+    return valor if isinstance(valor, Decimal) else Decimal(str(valor))
 
 
 def converter_taxa(taxa: float | Decimal | str) -> float | Decimal:
@@ -26,7 +26,7 @@ def converter_taxa(taxa: float | Decimal | str) -> float | Decimal:
     return Decimal(texto[:-1].strip().replace(",", ".") + "e-2")
 
 
-def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
+def truncar_decimal(valor: float | int | Decimal, casas: int) -> Decimal:
     """Trunca um escalar e preserva o resultado como Decimal.
 
     O float é lido com 15 dígitos significativos antes do corte para reduzir o
@@ -34,16 +34,16 @@ def truncar_decimal(value: float | int | Decimal, decimals: int) -> Decimal:
     verificados no Excel. Assim, o ruído de uma conta como ``10.04 / 100``
     (0.10039999999999999) não tira uma unidade da última casa mantida.
     """
-    if decimals < 0:
+    if casas < 0:
         raise ValueError("O número de casas decimais não pode ser negativo.")
 
-    if isinstance(value, float):
-        decimal = Decimal(format(value, ".15g"))
+    if isinstance(valor, float):
+        decimal = Decimal(format(valor, ".15g"))
     else:
-        decimal = para_decimal(value)
+        decimal = para_decimal(valor)
     if not decimal.is_finite():
         return decimal
-    quantizer = Decimal(f"1e-{decimals}")
+    quantizer = Decimal(f"1e-{casas}")
     return decimal.quantize(quantizer, rounding=ROUND_DOWN, context=_CONTEXTO)
 
 
@@ -67,7 +67,7 @@ def arredondar(valor: float, casas: int) -> float:
     return float(decimal.quantize(quantizer, ROUND_HALF_UP, context=_CONTEXTO))
 
 
-def truncar(value: float | int | Decimal, decimals: int) -> float:
+def truncar(valor: float | int | Decimal, casas: int) -> float:
     """Trunca um número em direção a zero, como o ``TRUNC`` do Excel.
 
     Segue a regra de ``truncar_decimal`` e devolve float.
@@ -78,7 +78,7 @@ def truncar(value: float | int | Decimal, decimals: int) -> float:
         >>> truncar(float("nan"), 3)
         nan
     """
-    return float(truncar_decimal(value, decimals))
+    return float(truncar_decimal(valor, casas))
 
 
 def potencia(base: float, expoente: float) -> float:

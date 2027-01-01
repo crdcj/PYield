@@ -13,7 +13,7 @@ from polars import selectors as cs
 
 from pyield import du
 from pyield._internal import converters as cv
-from pyield._internal.br_numbers import pct_para_decimal
+from pyield._internal.br_numbers import pct_para_taxa
 from pyield._internal.retry import requisitar
 from pyield._internal.types import DateLike, DatesLike, any_is_empty
 from pyield.bc.sgs import ptax_serie
@@ -240,7 +240,7 @@ def _processar_registros(dados_brutos: list[dict]) -> pl.DataFrame:
         )
         .with_columns(
             cs.starts_with("financeiro_ofertado").round(2),
-            pct_para_decimal(cs.starts_with("taxa")),
+            pct_para_taxa(cs.starts_with("taxa")),
         )
         .with_columns(
             pl.when(pl.col("quantidade_aceita_1v") == 0)

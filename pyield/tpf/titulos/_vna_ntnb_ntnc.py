@@ -19,7 +19,9 @@ import polars as pl
 from pyield import igpm, ipca
 from pyield._internal.converters import converter_datas
 from pyield._internal.excel import ler_sem_cabecalho
-from pyield._internal.numbers import (
+from pyield._internal.retry import requisitar
+from pyield._internal.types import DateLike
+from pyield.tpf.titulos._aritmetica import (
     arredondar,
     converter_taxa,
     para_decimal,
@@ -27,8 +29,6 @@ from pyield._internal.numbers import (
     truncar,
     truncar_decimal,
 )
-from pyield._internal.retry import requisitar
-from pyield._internal.types import DateLike
 
 TIPO_VNA = pl.Decimal(precision=18, scale=6)
 PRECISAO_CALCULO = 28

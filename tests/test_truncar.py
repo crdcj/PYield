@@ -2,8 +2,8 @@ import importlib
 
 import pytest
 
-numbers = importlib.import_module("pyield._internal.numbers")
-truncar = numbers.truncar
+aritmetica = importlib.import_module("pyield.tpf.titulos._aritmetica")
+truncar = aritmetica.truncar
 
 # Valores conferidos com TRUNCAR no Excel: o número é lido com 15 dígitos
 # significativos antes do corte.
