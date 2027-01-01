@@ -120,7 +120,14 @@ reproduzidos, com as mesmas funções em todos os títulos:
 - o produto `VNA * cotacao / 100` é feito em ponto flutuante. O produto exato, em
   `Decimal`, diverge do Excel quando fica logo abaixo da 6ª casa: com VNA de
   `2995,249258` e cotação de `51,8531`, o Excel devolve `1553,129593`, e o
-  produto exato truncado é `1553,129592`.
+  produto exato truncado é `1553,129592`. VNA e cotação informados em `Decimal`
+  passam pelo mesmo produto em ponto flutuante.
+
+A equivalência vale para os resultados truncados e arredondados. O fator de
+desconto, antes do arredondamento, depende das funções `exp` e `log` do sistema
+operacional e pode diferir do Excel no último dígito binário: no macOS, isso
+ocorre em 4 dos 1.486 casos de prazo não inteiro da aba `potencia` da planilha
+abaixo, sem mudar nenhum resultado arredondado.
 
 A planilha `tests/tpf/data/precificacao_excel.xlsx` guarda as fórmulas e os
 resultados calculados pelo Excel 16.0 para Windows, e `tests/tpf/test_excel.py`
@@ -151,6 +158,11 @@ Até a versão 0.67.8, o prazo e o valor presente dos títulos com cupom eram
 calculados em séries do Polars, sem a leitura em 15 dígitos, e o PU por VNA era
 calculado em `Decimal`. Em casos raros, na fronteira, o PU podia diferir do Excel
 em `0,000001`.
+
+Os preços publicados não distinguem os dois cálculos: a partir da taxa indicativa,
+tanto a versão 0.67.8 quanto a atual reproduzem todos os PUs de LTN e de NTN-F
+divulgados pela ANBIMA desde 2020, cerca de 30 mil.
+`tests/tpf/test_historico_anbima.py` repete essa comparação.
 
 ## VNA-base mensal da NTN-B
 
