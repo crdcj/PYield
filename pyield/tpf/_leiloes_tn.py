@@ -299,11 +299,17 @@ def _adicionar_dv01(df: pl.DataFrame) -> pl.DataFrame:
         .otherwise(0.0)
     )
 
-    return df.with_columns(
-        dv01_1v=dv01_unitario * pl.col("quantidade_aceita_1v"),
-        dv01_2v=dv01_unitario * pl.col("quantidade_aceita_2v"),
-        dv01_total=dv01_unitario * pl.col("quantidade_aceita_total"),
-    ).with_columns(cs.starts_with("dv01").round(2))
+    # O DV01 roda em Python linha a linha: a coluna evita repeti-lo por volta.
+    unitario = pl.col("_dv01_unitario")
+    return (
+        df.with_columns(_dv01_unitario=dv01_unitario)
+        .with_columns(
+            dv01_1v=(unitario * pl.col("quantidade_aceita_1v")).round(2),
+            dv01_2v=(unitario * pl.col("quantidade_aceita_2v")).round(2),
+            dv01_total=(unitario * pl.col("quantidade_aceita_total")).round(2),
+        )
+        .drop("_dv01_unitario")
+    )
 
 
 def _buscar_ptax(df: pl.DataFrame) -> pl.DataFrame:
