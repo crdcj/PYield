@@ -235,7 +235,7 @@ def cotacao(
         return Decimal("NaN")
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
     soma = sum(
-        _utils.valor_presente_stn(valor, dias, taxa, 10)
+        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 10)
         for valor, dias in zip(valores, dias_uteis)
     )
     return truncar_decimal(soma, 4)
@@ -246,8 +246,8 @@ def _pagamentos_curva_zero(
     data_vencimento: DateLike,
     curva_zero: pl.DataFrame,
     nome_comercial: NomeComercial,
-) -> tuple[list[float], list[int], list[float]]:
-    """Valor, prazo em dias úteis e taxa zero de cada pagamento.
+) -> tuple[list[float], list[float], list[float]]:
+    """Valor, prazo em anos e taxa zero de cada pagamento.
 
     Sem pagamentos, as listas saem vazias.
     """
@@ -258,7 +258,8 @@ def _pagamentos_curva_zero(
     flat_forward = interpolador.Interpolador(
         curva["dias_uteis"], curva["taxa_zero"], "flat_forward", extrapolar=True
     )
-    return valores, dias_uteis, flat_forward(dias_uteis).to_list()
+    anos = [_utils.anos_uteis(dias) for dias in dias_uteis]
+    return valores, anos, flat_forward(dias_uteis).to_list()
 
 
 def cotacao_curva_zero(
@@ -305,34 +306,34 @@ def cotacao_curva_zero(
     if any_is_empty(data_liquidacao, data_vencimento, nome_comercial):
         return float("nan")
 
-    valores, dias_uteis, taxas = _pagamentos_curva_zero(
+    valores, anos, taxas = _pagamentos_curva_zero(
         data_liquidacao, data_vencimento, curva_zero, nome_comercial
     )
     if not valores:
         return float("nan")
-    return _utils.cotacao_por_taxas(valores, dias_uteis, taxas)
+    return _utils.cotacao_por_taxas(valores, anos, taxas)
 
 
 def _resolver_taxa_equivalente(
     cotacao_alvo: float,
     valores: list[float],
-    dias_uteis: list[int],
+    anos: list[float],
     taxa_inicial: float,
 ) -> float:
-    """Resolve por bisseção a taxa única que reproduz a cotação-alvo.
+    """Resolve pelo método de Ridders a taxa única que reproduz a cotação-alvo.
 
     Args:
         cotacao_alvo: Cotação em base 100 a ser reproduzida.
         valores: Valor de cada fluxo.
-        dias_uteis: Dias úteis entre a liquidação e cada fluxo.
+        anos: Prazo de cada fluxo em anos, devolvido por ``anos_uteis``.
         taxa_inicial: Estimativa inicial usada para dimensionar o limite
             superior da busca.
     """
 
     def erro(taxa: float) -> float:
         cotacao = sum(
-            _utils.valor_presente_stn(valor, dias, taxa, 10)
-            for valor, dias in zip(valores, dias_uteis)
+            _utils.valor_presente_stn(valor, prazo, taxa, 10)
+            for valor, prazo in zip(valores, anos)
         )
         return cotacao - cotacao_alvo
 
@@ -362,8 +363,8 @@ def taxa_curva_zero(
     Calcula a TIR equivalente de uma NTN-B1 pela curva zero.
 
     Primeiro, cada amortização mensal do Renda+ ou Educa+ é descontada pela
-    taxa zero correspondente à sua data. Em seguida, a função encontra por
-    bisseção a taxa única que produz a mesma cotação quando aplicada a todos os
+    taxa zero correspondente à sua data. Em seguida, a função encontra pelo
+    método de Ridders a taxa única que produz a mesma cotação quando aplicada a todos os
     fluxos. Essa é a taxa equivalente do título.
 
     Args:
@@ -396,15 +397,15 @@ def taxa_curva_zero(
     if any_is_empty(data_liquidacao, data_vencimento, nome_comercial):
         return float("nan")
 
-    valores, dias_uteis, taxas = _pagamentos_curva_zero(
+    valores, anos, taxas = _pagamentos_curva_zero(
         data_liquidacao, data_vencimento, curva_zero, nome_comercial
     )
     if not valores:
         return float("nan")
     return _resolver_taxa_equivalente(
-        cotacao_alvo=_utils.cotacao_por_taxas(valores, dias_uteis, taxas),
+        cotacao_alvo=_utils.cotacao_por_taxas(valores, anos, taxas),
         valores=valores,
-        dias_uteis=dias_uteis,
+        anos=anos,
         taxa_inicial=taxas[-1],
     )
 

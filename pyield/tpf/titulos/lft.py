@@ -187,7 +187,9 @@ def cotacao(
     if dias_uteis <= 0:
         return Decimal("NaN")
 
-    cotacao_percentual = BASE_COTACAO / _utils.fator_desconto(taxa, dias_uteis)
+    cotacao_percentual = BASE_COTACAO / _utils.fator_desconto(
+        taxa, _utils.anos_uteis(dias_uteis)
+    )
 
     return truncar_decimal(cotacao_percentual, 4)
 
@@ -243,11 +245,11 @@ def taxa(
 
         >>> from pyield import lft
         >>> lft.taxa("24-07-2024", "01-09-2030", 15785.324502, 15621.867466)
-        0.0017170148895820606
+        0.0017170148894749759
         >>> lft.taxa("24-07-2024", "01-03-2025", 15785.324502, 15774.132706) * 100
-        0.11612671421607959
+        0.116126714255347
         >>> lft.taxa("21-05-2008", "07-03-2014", 3451.215345, 3426.649594) * 100
-        0.12345862697111447
+        0.12345862697842541
     """
     if any_is_empty(data_liquidacao, data_vencimento, vna, pu):
         return float("nan")

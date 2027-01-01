@@ -366,7 +366,7 @@ def pu(
         return Decimal("NaN")
 
     soma = sum(
-        _utils.valor_presente_stn(valor, dias, taxa, 9)
+        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 9)
         for valor, dias in zip(valores, dias_uteis)
     )
     return truncar_decimal(soma, 6)
@@ -714,7 +714,7 @@ def rentabilidade(
         ...     vencimentos_di=vencimentos_di,
         ...     taxas_di=taxas_di,
         ... )
-        1.0099602280683393
+        1.0099602280616125
     """
     taxa_ntnf = converter_taxa(taxa_ntnf)
     if any_is_empty(
@@ -1195,9 +1195,9 @@ def taxa(
 
         >>> from pyield import ntnf
         >>> ntnf.taxa("13-03-2026", "01-01-2035", 820.995125)
-        0.1427430001649857
+        0.14274300016458066
         >>> ntnf.taxa("21-05-2008", "01-01-2014", 903.039091) * 100
-        13.661101023197176
+        13.661101023118785
     """
     if any_is_empty(data_liquidacao, data_vencimento, pu):
         return float("nan")

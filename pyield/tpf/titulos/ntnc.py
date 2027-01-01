@@ -297,7 +297,7 @@ def cotacao(
 
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
     soma = sum(
-        _utils.valor_presente_stn(valor, dias, taxa, 10)
+        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 10)
         for valor, dias in zip(valores, dias_uteis)
     )
     return truncar_decimal(soma, 4)
@@ -307,8 +307,8 @@ def _pagamentos_curva_zero(
     data_liquidacao: DateLike,
     data_vencimento: DateLike,
     curva_zero: pl.DataFrame,
-) -> tuple[list[float], list[int], list[float]]:
-    """Valor, prazo em dias úteis e taxa zero de cada pagamento.
+) -> tuple[list[float], list[float], list[float]]:
+    """Valor, prazo em anos e taxa zero de cada pagamento.
 
     Usa a curva fornecida, sem escolher seu indexador. Sem pagamentos, as
     listas saem vazias.
@@ -348,7 +348,8 @@ def _pagamentos_curva_zero(
         "flat_forward",
         extrapolar=True,
     )
-    return valores, dias_uteis, flat_forward(dias_uteis).to_list()
+    anos = [_utils.anos_uteis(dias) for dias in dias_uteis]
+    return valores, anos, flat_forward(dias_uteis).to_list()
 
 
 def cotacao_curva_zero(
@@ -410,12 +411,12 @@ def cotacao_curva_zero(
     """
     if any_is_empty(data_liquidacao, data_vencimento):
         return float("nan")
-    valores, dias_uteis, taxas = _pagamentos_curva_zero(
+    valores, anos, taxas = _pagamentos_curva_zero(
         data_liquidacao, data_vencimento, curva_zero
     )
     if not valores:
         return float("nan")
-    return _utils.cotacao_por_taxas(valores, dias_uteis, taxas)
+    return _utils.cotacao_por_taxas(valores, anos, taxas)
 
 
 def taxa_curva_zero(
@@ -466,28 +467,29 @@ def taxa_curva_zero(
         de precisão descritas a seguir aos dois lados da equação.
 
         Usa datas, interpolação e precisão de ``cotacao_curva_zero``. Resolve
-        por bisseção a taxa única que reproduz sua cotação, sem truncar a taxa
+        pelo método de Ridders a taxa única que reproduz sua cotação, sem truncar a taxa
         durante a busca. Não inverte um PU nem a cotação truncada de ``cotacao``.
         O intervalo é delimitado pela menor e pela maior taxa interpolada
-        dos fluxos. A busca para por erro de cotação zero ou meia largura do
-        intervalo inferior a 1e-12, com limite de 100 iterações.
+        dos fluxos. A busca para por erro de cotação zero ou quando a meia largura
+        do intervalo ou a diferença entre duas estimativas seguidas é inferior a
+        1e-12, com limite de 100 iterações.
         A escolha da curva e eventuais spreads ou pisos ficam com o consumidor.
     """
     if any_is_empty(data_liquidacao, data_vencimento):
         return float("nan")
-    valores, dias_uteis, taxas = _pagamentos_curva_zero(
+    valores, anos, taxas = _pagamentos_curva_zero(
         data_liquidacao, data_vencimento, curva_zero
     )
-    if not any(dias_uteis):
+    if not any(anos):
         return float("nan")
-    alvo = _utils.cotacao_por_taxas(valores, dias_uteis, taxas)
+    alvo = _utils.cotacao_por_taxas(valores, anos, taxas)
     if not math.isfinite(alvo):
         return float("nan")
 
     def erro(taxa: float) -> float:
         cotacao = sum(
-            _utils.valor_presente_stn(valor, dias, taxa, 10)
-            for valor, dias in zip(valores, dias_uteis)
+            _utils.valor_presente_stn(valor, prazo, taxa, 10)
+            for valor, prazo in zip(valores, anos)
         )
         return cotacao - alvo
 
@@ -597,9 +599,9 @@ def taxa(
 
         >>> from pyield import ntnc
         >>> ntnc.taxa("21-03-2025", "01-01-2031", 6598.913723, 8347.348705)
-        0.06762607819736002
+        0.0676260781977932
         >>> ntnc.taxa("21-05-2008", "01-03-2011", 2126.473734, 2207.556177) * 100
-        4.987715615704656
+        4.9877156157638165
     """
     if any_is_empty(data_liquidacao, data_vencimento, vna, pu):
         return float("nan")

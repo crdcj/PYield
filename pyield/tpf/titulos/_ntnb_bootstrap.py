@@ -18,7 +18,7 @@ MAX_EXPANSOES_INTERVALO = 32
 def _resolver_taxa_forward(
     erro: Callable[[float], float], taxa_inicial: float
 ) -> float:
-    """Resolve uma taxa forward por bisseção."""
+    """Resolve uma taxa forward pelo método de Ridders."""
     erro_inicial = erro(taxa_inicial)
     if erro_inicial == 0:
         return taxa_inicial
@@ -205,7 +205,7 @@ def taxas_zero(
         \frac{\mathrm{FC}_{i,k}}{(1+y_i)^{t_{i,k}}}
         \]
 
-        Em seguida, busca por bisseção o forward \(f_i\) que zera o erro
+        Em seguida, busca pelo método de Ridders o forward \(f_i\) que zera o erro
         de cotação \(E_i(f_i)\):
 
         \[
@@ -231,19 +231,19 @@ def taxas_zero(
 
         Os forwards e taxas zero já calibrados nos títulos curtos permanecem
         fixos durante a calibração dos títulos longos. Por isso, cada etapa tem
-        apenas uma incógnita e é resolvida por bisseção quando há mudança de
+        apenas uma incógnita e é resolvida por esse método quando há mudança de
         sinal no intervalo pesquisado. A coluna ``taxa_forward`` retorna essa
         incógnita calibrada: em cada linha, ela é constante no trecho que termina
         no respectivo vencimento. O primeiro trecho começa na liquidação.
 
         **Convergência condicional**
 
-        A bisseção é determinística quando encontra um intervalo que contém uma
+        O método é determinístico quando encontra um intervalo que contém uma
         raiz. A função tenta expandir o limite superior para encontrar esse
         intervalo, mas pode não encontrá-lo para entradas incompatíveis ou
         extremos. Nesse caso, a calibração não produz uma curva e lança
         ``RuntimeError``. A mesma exceção é lançada se a avaliação numérica
-        produzir valor não finito ou a bisseção não convergir em 100 iterações.
+        produzir valor não finito ou o método não convergir em 100 iterações.
 
         **Precisão do método**
 
@@ -270,13 +270,13 @@ def taxas_zero(
             taxa for infinita ou menor ou igual a -1.
         RuntimeError: Se não for possível encontrar um intervalo válido para
             alguma taxa forward, ocorrer valor não finito na avaliação ou
-            a bisseção não convergir.
+            a busca não convergir.
 
     Output Columns:
         - data_vencimento (Date): Data do vértice da curva.
         - dias_uteis (Int64): Dias úteis entre liquidação e vértice.
         - taxa_tir (Float64): TIR recebida na entrada, em formato decimal.
-        - taxa_forward (Float64): Parâmetro calibrado por bisseção para o trecho
+        - taxa_forward (Float64): Parâmetro calibrado numericamente para o trecho
             que termina no vencimento, em formato decimal.
         - taxa_zero (Float64): Taxa zero real anualizada, em formato decimal.
 

@@ -72,7 +72,8 @@ def cotacao(
     dias_uteis = du.contar(data_liquidacao, data_vencimento)
     if dias_uteis <= 0:
         return Decimal("NaN")
-    cotacao_percentual = 100 / _utils.fator_desconto(float(taxa_tir), dias_uteis)
+    anos = _utils.anos_uteis(dias_uteis)
+    cotacao_percentual = 100 / _utils.fator_desconto(float(taxa_tir), anos)
     return truncar_decimal(cotacao_percentual, 4)
 
 

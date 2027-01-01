@@ -3,6 +3,9 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 # A partir daqui, os 15 dígitos significativos não deixam casa decimal a arredondar
 _LIMITE_CASAS_DECIMAIS = 1e15
+# Até aqui, ler com 15 dígitos desloca o valor em menos de 0,01 unidade
+_LIMITE_ATALHO = 1e13
+_MARGEM_EMPATE = 0.1
 
 
 def para_decimal(value: float | int | Decimal) -> Decimal:
@@ -50,6 +53,12 @@ def arredondar(valor: float, casas: int) -> float:
     """
     if not abs(valor) < _LIMITE_CASAS_DECIMAIS:
         return valor
+    # Longe do empate, a leitura em 15 dígitos não muda o resultado
+    escala = 10**casas
+    escalado = valor * escala
+    longe_do_empate = abs(escalado % 1 - 0.5) > _MARGEM_EMPATE
+    if longe_do_empate and abs(escalado) < _LIMITE_ATALHO:
+        return round(escalado) / escala
     decimal = Decimal(format(valor, ".15g"))
     return float(decimal.quantize(Decimal(f"1e-{casas}"), rounding=ROUND_HALF_UP))
 

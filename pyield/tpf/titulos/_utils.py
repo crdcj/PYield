@@ -356,10 +356,15 @@ def _encontrar_intervalo_raiz(  # noqa: PLR0911
     return None
 
 
-def _metodo_bissecao(  # noqa: PLR0911
+def _metodo_ridders(  # noqa: PLR0911
     func: Callable[[float], float], a: float, b: float
 ) -> float:
-    """Método da bisseção para encontrar raiz."""
+    """Método de Ridders para encontrar raiz.
+
+    É a bisseção com uma correção: a partir do ponto médio, estima a raiz supondo
+    uma curva exponencial, que é quase a forma do preço em função da taxa. A raiz
+    permanece sempre entre ``a`` e ``b``.
+    """
     TOLERANCIA = 1e-12
     MAX_ITERACOES = 100
     fa, fb = func(a), func(b)
@@ -372,17 +377,32 @@ def _metodo_bissecao(  # noqa: PLR0911
     if (fa < 0) == (fb < 0):
         return float("nan")
 
+    anterior = math.inf
     for _ in range(MAX_ITERACOES):
-        ponto_medio = a / 2 + b / 2
-        fmeio = func(ponto_medio)
+        meio = a / 2 + b / 2
+        fmeio = func(meio)
         if not math.isfinite(fmeio):
             return float("nan")
-        if fmeio == 0 or b / 2 - a / 2 < TOLERANCIA:
-            return ponto_medio
-        if (fmeio < 0) != (fa < 0):
-            b = ponto_medio
+        if fmeio == 0 or abs(b / 2 - a / 2) < TOLERANCIA:
+            return meio
+
+        # fa e fb têm sinais opostos: a raiz quadrada é de fmeio² - fa * fb
+        raiz_quadrada = math.hypot(fmeio, math.sqrt(abs(fa)) * math.sqrt(abs(fb)))
+        correcao = (fmeio if fa > 0 else -fmeio) / raiz_quadrada
+        estimativa = meio + (meio - a) * correcao
+        festimativa = func(estimativa)
+        if not math.isfinite(festimativa):
+            return float("nan")
+        if festimativa == 0 or abs(estimativa - anterior) < TOLERANCIA:
+            return estimativa
+        anterior = estimativa
+
+        if (festimativa < 0) != (fmeio < 0):
+            a, fa, b, fb = meio, fmeio, estimativa, festimativa
+        elif (festimativa < 0) != (fa < 0):
+            b, fb = estimativa, festimativa
         else:
-            a, fa = ponto_medio, fmeio
+            a, fa = estimativa, festimativa
 
     return float("nan")
 
@@ -393,7 +413,7 @@ def encontrar_raiz(
 ) -> float:
     """Encontra a raiz de uma função de diferença de preço.
 
-    Aplica o método da bisseção no intervalo informado. Quando omitido,
+    Aplica o método de Ridders no intervalo informado. Quando omitido,
     procura automaticamente um intervalo válido para a taxa de juros.
 
     Args:
@@ -404,7 +424,8 @@ def encontrar_raiz(
 
     Returns:
         Raiz aproximada, com parada por zero exato da função ou tolerância
-        absoluta de 1e-12 na metade da largura do intervalo. Retorna NaN se não
+        absoluta de 1e-12 na metade da largura do intervalo ou na diferença
+        entre duas estimativas seguidas. Retorna NaN se não
         encontrar mudança de sinal, houver avaliação não finita ou não convergir
         em 100 iterações.
         A busca automática também retorna NaN se a expansão exceder a capacidade
@@ -422,7 +443,7 @@ def encontrar_raiz(
     a, b = intervalo
     if not math.isfinite(a) or not math.isfinite(b) or a > b:
         raise ValueError("Os limites do intervalo devem ser finitos e ordenados.")
-    return _metodo_bissecao(func_diferenca_preco, a, b)
+    return _metodo_ridders(func_diferenca_preco, a, b)
 
 
 def anos_uteis(dias_uteis: int) -> float:
@@ -430,14 +451,16 @@ def anos_uteis(dias_uteis: int) -> float:
     return truncar(dias_uteis / 252, 14)
 
 
-def fator_desconto(taxa: float, dias_uteis: int) -> float:
-    """Fator ``(1 + taxa) ** anos_uteis``, com a potência calculada como no Excel."""
+def fator_desconto(taxa: float, anos: float) -> float:
+    """Fator ``(1 + taxa) ** anos``, com a potência calculada como no Excel."""
     # O Excel calcula a potência por exponencial e logaritmo
-    return math.exp(anos_uteis(dias_uteis) * math.log(1 + taxa))
+    return math.exp(anos * math.log(1 + taxa))
 
 
-def valor_presente_stn(valor: float, dias_uteis: int, taxa: float, casas: int) -> float:
+def valor_presente_stn(valor: float, anos: float, taxa: float, casas: int) -> float:
     """Valor presente de um fluxo pela regra da STN, arredondado em ``casas``.
+
+    ``anos`` é o prazo devolvido por ``anos_uteis``.
 
     Retorna NaN com taxa NaN, menor ou igual a -1 ou quando o desconto excede o
     alcance do float.
@@ -445,16 +468,16 @@ def valor_presente_stn(valor: float, dias_uteis: int, taxa: float, casas: int) -
     if not taxa > -1:
         return float("nan")
     try:
-        return arredondar(valor / fator_desconto(taxa, dias_uteis), casas)
+        return arredondar(valor / fator_desconto(taxa, anos), casas)
     except (OverflowError, ZeroDivisionError):
         return float("nan")
 
 
 def cotacao_por_taxas(
-    valores: list[float], dias_uteis: list[int], taxas: list[float]
+    valores: list[float], anos: list[float], taxas: list[float]
 ) -> float:
     """Soma os valores presentes dos fluxos, cada um descontado pela sua taxa."""
     return sum(
-        valor_presente_stn(valor, dias, taxa, 10)
-        for valor, dias, taxa in zip(valores, dias_uteis, taxas)
+        valor_presente_stn(valor, prazo, taxa, 10)
+        for valor, prazo, taxa in zip(valores, anos, taxas)
     )

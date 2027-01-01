@@ -196,7 +196,9 @@ def pu(
         return Decimal("NaN")
 
     # Trunca o preço em 6 casas conforme a STN
-    return truncar_decimal(VALOR_FACE / _utils.fator_desconto(taxa, dias_uteis), 6)
+    return truncar_decimal(
+        VALOR_FACE / _utils.fator_desconto(taxa, _utils.anos_uteis(dias_uteis)), 6
+    )
 
 
 def taxa(

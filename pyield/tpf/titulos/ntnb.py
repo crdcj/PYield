@@ -346,7 +346,7 @@ def cotacao(
 
     # Soma os VPs arredondados em 10 casas e trunca a cotação em 4 (STN)
     soma = sum(
-        _utils.valor_presente_stn(valor, dias, taxa, 10)
+        _utils.valor_presente_stn(valor, _utils.anos_uteis(dias), taxa, 10)
         for valor, dias in zip(valores, dias_uteis)
     )
     return truncar_decimal(soma, 4)
@@ -819,11 +819,11 @@ def taxa(
 
         >>> from pyield import ntnb
         >>> ntnb.taxa("31-05-2024", "15-05-2035", 4299.160173, 4271.864805)
-        0.06149006550833583
+        0.061490065508243555
         >>> ntnb.taxa("15-08-2024", "15-08-2032", 4315.498383, 4343.156412) * 100
-        5.929006687775254
+        5.9290066877719685
         >>> ntnb.taxa("21-05-2008", "15-08-2010", 1728.461136, 1781.867128) * 100
-        5.234584951922298
+        5.23458495195898
     """
     if any_is_empty(data_liquidacao, data_vencimento, vna, pu):
         return float("nan")

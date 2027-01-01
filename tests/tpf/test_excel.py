@@ -33,7 +33,8 @@ def test_prazo_reproduz_trunc_do_excel():
 def test_valor_presente_reproduz_round_do_excel():
     """ROUND(fluxo/(1+taxa)^TRUNC(DU/252;14);casas)."""
     for valor, taxa, dias, casas, _, esperado in _linhas("arred"):
-        resultado = _utils.valor_presente_stn(valor, int(dias), taxa, int(casas))
+        anos = _utils.anos_uteis(int(dias))
+        resultado = _utils.valor_presente_stn(valor, anos, taxa, int(casas))
         assert resultado == esperado, (valor, taxa, dias)
 
 
@@ -47,7 +48,7 @@ def test_truncar_e_arredondar_reproduzem_excel():
 def test_pu_ltn_reproduz_excel():
     """TRUNC(1000/(1+taxa)^TRUNC(DU/252;14);6)."""
     for dias, taxa, esperado in _linhas("ltn"):
-        pu = ltn.VALOR_FACE / _utils.fator_desconto(taxa, int(dias))
+        pu = ltn.VALOR_FACE / _utils.fator_desconto(taxa, _utils.anos_uteis(int(dias)))
         assert truncar(pu, 6) == esperado, (dias, taxa)
 
 
