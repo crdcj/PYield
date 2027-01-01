@@ -45,11 +45,9 @@ def _calibrar_zero(  # noqa: PLR0917
     taxas: list[float],
     prazo: int,
 ) -> float:
-    from pyield.tpf.titulos.ntnf import fluxos_caixa  # noqa: PLC0415
+    from pyield.tpf.titulos.ntnf import _fluxos  # noqa: PLC0415
 
-    fluxos = fluxos_caixa(liquidacao, vencimento)
-    prazos = du.contar(liquidacao, fluxos["data_pagamento"]).to_list()
-    valores = fluxos["valor_pagamento"].to_list()
+    valores, prazos = _utils.valores_e_dias(_fluxos, liquidacao, vencimento)
     alvo = sum(cf / (1 + tir) ** (t / 252) for cf, t in zip(valores, prazos))
     anterior = dias[-1] if dias else 0
     desconto = (1 + taxas[-1]) ** (-anterior / 252) if dias else 1.0
