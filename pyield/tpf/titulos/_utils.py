@@ -20,9 +20,9 @@ from pyield.tpf import _taxas
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_FLUXOS = {"data_pagamento": pl.Date, "valor_pagamento": pl.Float64}
+_SCHEMA_FLUXOS = {"data_pagamento": pl.Date, "valor_pagamento": pl.Float64}
 
-COLUNAS_DADOS_TPF = (
+_COLUNAS_DADOS_TPF = (
     "data_referencia",
     "titulo",
     "codigo_selic",
@@ -40,7 +40,7 @@ def obter_tpf(
     tipo_titulo: _taxas.TipoTPF,
 ) -> pl.DataFrame:
     """Busca taxas indicativas de TPF com as colunas comuns aos títulos."""
-    return _taxas.taxas(data_referencia, tipo_titulo).select(COLUNAS_DADOS_TPF)
+    return _taxas.taxas(data_referencia, tipo_titulo).select(_COLUNAS_DADOS_TPF)
 
 
 def adicionar_taxa_di(df: pl.DataFrame, data_ref: DateLike) -> pl.DataFrame:
@@ -157,12 +157,12 @@ def gerar_datas_pagamento(inicio: DateLike, fim: DateLike) -> pl.Series:
 
     return pl.Series(
         name="datas_pagamento",
-        values=datas_semestrais(data_inicio, data_pagamento),
+        values=_datas_semestrais(data_inicio, data_pagamento),
         dtype=pl.Date,
     )
 
 
-def datas_semestrais(inicio: dt.date, fim: dt.date) -> list[dt.date]:
+def _datas_semestrais(inicio: dt.date, fim: dt.date) -> list[dt.date]:
     """Datas semestrais, em ordem, entre o início exclusivo e o fim inclusivo.
 
     As datas retrocedem de 6 em 6 meses a partir do fim.
@@ -186,7 +186,7 @@ def fluxos_semestrais(
 
     O último pagamento é o final, no vencimento; os demais são cupons.
     """
-    datas = datas_semestrais(liquidacao, vencimento)
+    datas = _datas_semestrais(liquidacao, vencimento)
     valores = [valor_cupom] * len(datas)
     if valores:
         valores[-1] = valor_final
@@ -214,7 +214,7 @@ def montar_fluxos_caixa(
         if liquidacao is not None and vencimento is not None:
             datas, valores = fluxos(liquidacao, vencimento, *args)
     return pl.DataFrame(
-        {"data_pagamento": datas, "valor_pagamento": valores}, schema=SCHEMA_FLUXOS
+        {"data_pagamento": datas, "valor_pagamento": valores}, schema=_SCHEMA_FLUXOS
     )
 
 
