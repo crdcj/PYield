@@ -313,41 +313,6 @@ def cotacao_curva_zero(
     return _utils.cotacao_por_taxas(valores, anos, taxas)
 
 
-def _resolver_taxa_equivalente(
-    cotacao_alvo: float,
-    valores: list[float],
-    anos: list[float],
-    taxa_inicial: float,
-) -> float:
-    """Resolve pelo método de Ridders a taxa única que reproduz a cotação-alvo.
-
-    Args:
-        cotacao_alvo: Cotação em base 100 a ser reproduzida.
-        valores: Valor de cada fluxo.
-        anos: Prazo de cada fluxo em anos, devolvido por ``anos_uteis``.
-        taxa_inicial: Estimativa inicial usada para dimensionar o limite
-            superior da busca.
-    """
-
-    def erro(taxa: float) -> float:
-        return _utils.somar_vps_stn(valores, anos, taxa, 10) - cotacao_alvo
-
-    limite_inferior = -0.99
-    limite_superior = max(1.0, 2 * taxa_inicial + 0.01)
-    erro_inferior = erro(limite_inferior)
-    erro_superior = erro(limite_superior)
-
-    for _ in range(32):
-        if (erro_inferior < 0) != (erro_superior < 0):
-            break
-        if erro_inferior == 0 or erro_superior == 0:
-            break
-        limite_superior = 2 * limite_superior + 1
-        erro_superior = erro(limite_superior)
-
-    return _utils.encontrar_raiz(erro, intervalo=(limite_inferior, limite_superior))
-
-
 def taxa_curva_zero(
     data_liquidacao: DateLike,
     data_vencimento: DateLike,
@@ -397,12 +362,13 @@ def taxa_curva_zero(
     )
     if not valores:
         return float("nan")
-    return _resolver_taxa_equivalente(
-        cotacao_alvo=_utils.cotacao_por_taxas(valores, anos, taxas),
-        valores=valores,
-        anos=anos,
-        taxa_inicial=taxas[-1],
-    )
+    alvo = _utils.cotacao_por_taxas(valores, anos, taxas)
+
+    def erro(taxa: float) -> float:
+        return _utils.somar_vps_stn(valores, anos, taxa, 10) - alvo
+
+    # A taxa única fica entre a menor e a maior taxa zero dos fluxos
+    return _utils.encontrar_raiz(erro, intervalo=(min(taxas), max(taxas)))
 
 
 def pu(

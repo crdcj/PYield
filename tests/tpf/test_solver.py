@@ -106,13 +106,12 @@ def test_ntnb_forward_fora_do_intervalo():
         yd.ntnb.taxas_zero("21-03-2025", ["15-05-2026", "15-05-2035"], [0.1, -0.995])
 
 
-def test_ntnb1_taxa_fora_do_intervalo():
+def test_ntnb1_taxa_abaixo_de_menos_99_por_cento():
     curva = pl.DataFrame({"dias_uteis": [1, 30000], "taxa_zero": [-0.995, -0.995]})
-    assert math.isnan(
-        yd.ntnb1.taxa_curva_zero(
-            "23-06-2025", "15-12-2084", curva, yd.ntnb1.NomeComercial.RENDA_MAIS
-        )
+    taxa = yd.ntnb1.taxa_curva_zero(
+        "23-06-2025", "15-12-2084", curva, yd.ntnb1.NomeComercial.RENDA_MAIS
     )
+    assert taxa == -0.995  # noqa: PLR2004
 
 
 @pytest.mark.parametrize("valor", [math.nan, math.inf])

@@ -315,7 +315,7 @@ def test_ntnb1_cotacao_curva_zero_reproduz_planilha_td():
             dt.date(2084, 12, 15),
             ntnb1.NomeComercial.RENDA_MAIS,
             3.9492867618,
-            0.0710829913301495,
+            0.07108299133348961,
         ),
     ]
 
